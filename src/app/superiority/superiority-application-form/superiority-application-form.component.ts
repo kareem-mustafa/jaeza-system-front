@@ -153,9 +153,9 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   readonly researcherRoles: Array<{ value: SuperiorityResearcherRole; label: string }> = [
-    { value: 'first_author', label: 'باحث أول' },
+    { value: 'first_author', label: 'باحث وحيد' },
     { value: 'corresponding_author', label: 'باحث مراسل' },
-    { value: 'other', label: 'غير ذلك' },
+    { value: 'other', label: 'باحث مشارك' },
   ];
   readonly quartiles: SuperiorityQuartile[] = ['q1', 'q2', 'q3', 'q4'];
 

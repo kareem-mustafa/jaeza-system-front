@@ -7,7 +7,12 @@
  * ومن عناوين بنود الاستمارات الحالية.
  */
 import { AwardKindKey } from './award-kinds.config';
-import { AWARD_SCORING, COUNCIL_SCORE_TABLE, INTERNATIONAL_SCORE_TABLE } from './award-scoring.config';
+import {
+  AWARD_SCORING,
+  COUNCIL_SCORE_TABLE,
+  INTERNATIONAL_SCORE_TABLE,
+  SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE,
+} from './award-scoring.config';
 
 export interface ScoreHint {
   /** شارة الدرجات الظاهرة في سطر الطي، مثال: «حتى 6 درجات». */
@@ -101,7 +106,7 @@ const DETAIL_TEXT: Readonly<Record<string, Readonly<Record<string, string>>>> = 
     awardsGrantsPatents:
       'دولي=درجتان لكل عنصر، إقليمي=درجة، محلي=نصف درجة؛ لا تُحتسب جوائز النشر العلمي الجامعية، وتُستبعد براءات الاختراع بلا جهة إصدار. بحد أقصى 6 درجات.',
     scientificBodyMembership:
-      'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS=درجتان، عضوية جمعية علمية متخصصة=درجة، هيئة تحرير مجلة محلية=نصف درجة. بحد أقصى 4 درجات.',
+      'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS=درجة، عضوية جمعية علمية متخصصة=درجة، هيئة تحرير مجلة محلية=نصف درجة. بحد أقصى 4 درجات.',
     conferenceParticipation:
       'حضور مؤتمر دولي=درجة، حضور مؤتمر محلي=نصف درجة، تنظيم مؤتمر/ورشة أو رئاسة جلسات=نصف درجة. بحد أقصى 4 درجات.',
     thesisSupervision: 'درجة لكل 3 رسائل ماجستير أو دكتوراه. بحد أقصى 4 درجات.',
@@ -286,35 +291,58 @@ const internationalTableText = (): string => {
     .join('؛ ');
 };
 
+/** جدول الأبحاث الدولية لاستمارة التفوق الإنساني (القيم الناتجة شاملة دور الباحث). */
+const superiorityHumanInternationalTableText = (): string =>
+  (
+    Object.entries(SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE) as unknown as Array<
+      [string, Record<string, [number, number]>]
+    >
+  )
+    .map(([quartile, roles]) =>
+      `${quartile.toUpperCase()}: ` +
+      Object.entries(roles)
+        .map(
+          ([role, [specialized, general]]) =>
+            `${role} متخصصة=${specialized}/غير متخصصة=${general}`,
+        )
+        .join('، '),
+    )
+    .join('؛ ');
+
 const researchHints = (kind: AwardKindKey): Pick<AwardFieldHints, 'councilResearch' | 'internationalResearch' | 'classificationResearch'> => {
   const council: ScoreHint = {
     points:
       kind === 'superiorityHuman'
-        ? 'حتى 20 درجة لقسم المجلس الأعلى'
+        ? 'حتى 20 درجة (بحد أقصى 4 أبحاث)'
         : kind === 'encouragingHuman'
           ? 'ضمن حتى 45 درجة للنشر العلمي'
           : 'ضمن حتى 40 درجة للنشر العلمي',
-    detail: `درجة كل بحث من جدول المجلس الأعلى (${councilTableText()})، لأبحاث آخر 5 سنوات، ويُطبَّق حد القسم الموضح في الشارة.`,
+    detail:
+      kind === 'superiorityHuman'
+        ? `درجة كل بحث من جدول المجلس الأعلى (${councilTableText()})، لأبحاث آخر 5 سنوات، بحد أقصى 4 أبحاث ويُطبَّق حد القسم 20 درجة.`
+        : `درجة كل بحث من جدول المجلس الأعلى (${councilTableText()})، لأبحاث آخر 5 سنوات، ويُطبَّق حد القسم الموضح في الشارة.`,
     upload: UPLOAD_TEXT['research'],
   };
 
   const international: ScoreHint = {
     points:
       kind === 'superiority'
-        ? 'حتى 30 درجة (بحد أقصى 6 أبحاث)'
+        ? 'حتى 30 درجة (بحد أقصى 5 أبحاث)'
         : kind === 'encouraging'
           ? 'حتى 35 درجة (آخر 5 سنوات، بحد أقصى 5 أبحاث)'
           : kind === 'superiorityHuman'
-            ? 'حتى 35 درجة (آخر 5 سنوات)'
+            ? 'حتى 35 درجة (آخر 5 سنوات، بحد أقصى 5 أبحاث)'
             : kind === 'encouragingHuman'
               ? 'ضمن حتى 45 درجة للنشر العلمي (آخر 5 سنوات)'
               : 'ضمن حتى 40 درجة للنشر العلمي (آخر 5 سنوات)',
     detail:
       kind === 'superiority'
-        ? 'درجة الربع لكل بحث: Q1=4، Q2=3، Q3=2، Q4=1 (بحد أقصى 24) + قاعدة الدور: نصف درجة للمؤلف الأول ونصف درجة للمراسل لكل بحث (بحد أقصى 6).'
+        ? 'درجة الربع لكل بحث: Q1=4، Q2=3، Q3=2، Q4=1 لأول 5 أبحاث (بحد أقصى 20) + درجة الدور: الباحث الوحيد=2، الباحث المراسل=1، الباحث المشارك=0.5 (بحد أقصى 10).'
         : kind === 'encouraging'
           ? 'درجة الربع لكل بحث: Q1=6، Q2=5، Q3=4، Q4=3 (بحد أقصى 30) + قاعدة الدور: نصف درجة للمؤلف الأول ونصف درجة للمراسل لكل بحث (بحد أقصى 5).'
-          : `درجة كل بحث من جدول الأبحاث الدولية (الربع × الدور × التخصص): ${internationalTableText()}، بالإضافة لدرجة دور الباحث (وحيد=درجتان، مراسل=درجة، مشارك=صفر)، لأبحاث آخر 5 سنوات وبحد القسم الموضح في الشارة.`,
+          : kind === 'superiorityHuman'
+            ? `درجة كل بحث من جدول الأبحاث الدولية (الربع × الدور × التخصص، والقيم الناتجة شاملة درجة الدور): ${superiorityHumanInternationalTableText()}، ودرجة دور الباحث: وحيد=2، مراسل=1، مشارك=0.5، لأبحاث آخر 5 سنوات بحد أقصى 5 أبحاث وبحد قسم 35 درجة.`
+            : `درجة كل بحث من جدول الأبحاث الدولية (الربع × الدور × التخصص): ${internationalTableText()}، بالإضافة لدرجة دور الباحث (وحيد=درجتان، مراسل=درجة، مشارك=صفر)، لأبحاث آخر 5 سنوات وبحد القسم الموضح في الشارة.`,
     upload: UPLOAD_TEXT['research'],
   };
 

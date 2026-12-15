@@ -1126,6 +1126,31 @@
 
 .he-score-field .he-criterion-hint { margin-bottom: 6px; }
 
+/* الدرجة المحتسبة تلقائياً من اختيارات التصنيف */
+.he-auto-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-md);
+  background: var(--gold-soft);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.he-auto-score strong {
+  color: var(--gold-text);
+  font-weight: 800;
+}
+
+.he-auto-score__total {
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--gold-line);
+}
+
 .he-stepper-line {
   display: flex;
   align-items: center;

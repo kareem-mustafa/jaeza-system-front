@@ -144,7 +144,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
     },
     steps: [PERSONAL_STEP, COUNCIL_STEP, INTERNATIONAL_STEP, HUMAN_ACTIVITY_STEP, REVIEW_STEP],
     research: humanResearch('superiorityHuman', true),
-    maxResearchEntries: 6,
+    maxResearchEntries: 5,
     researchProof: true,
   },
   encouragingHuman: {
@@ -199,7 +199,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
         requiresProof: false,
       },
     },
-    maxResearchEntries: 6,
+    maxResearchEntries: 5,
     researchProof: true,
   },
   encouraging: {

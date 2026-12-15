@@ -428,8 +428,8 @@ export const SUPERIORITY_EVALUATION_GROUPS: readonly SuperiorityEvaluationGroup[
     title: 'الأبحاث الدولية',
     maxTotal: 30,
     criteria: [
-      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 6, hint: '0.5 لكل بحث هو فيه الباحث أول/corresponding (الأبحاث المعتمدة فقط)' },
-      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 24, hint: 'WOS فقط: q1=4، q2=3، q3=2، q4=1 (الأبحاث المعتمدة فقط)' },
+      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 10, hint: 'الباحث الوحيد=2، الباحث المراسل=1، الباحث المشارك=0.5 — بحد أقصى 10 درجات ولأول 5 أبحاث' },
+      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 20, hint: 'WOS فقط: Q1=4، Q2=3، Q3=2، Q4=1 — بحد أقصى 5 أبحاث و20 درجة' },
     ],
   },
   {
@@ -618,14 +618,14 @@ export const SUPERIORITY_RESEARCHER_ROLES: Array<{
   value: SuperiorityResearcherRole;
   label: string;
 }> = [
-  { value: 'first_author', label: 'باحث أول' },
+  { value: 'first_author', label: 'باحث وحيد' },
   { value: 'corresponding_author', label: 'باحث مراسل' },
-  { value: 'other', label: 'غير ذلك' },
+  { value: 'other', label: 'باحث مشارك' },
 ];
 
 export const SUPERIORITY_QUARTILES: SuperiorityQuartile[] = ['q1', 'q2', 'q3', 'q4'];
 
-export const MAX_SUPERIORITY_RESEARCH_ENTRIES = 6;
+export const MAX_SUPERIORITY_RESEARCH_ENTRIES = 5;
 export const MAX_FILE_SIZE = 100 * 1024 * 1024;
 export const ALLOWED_FILE_MIME_TYPES = [
   'application/pdf',

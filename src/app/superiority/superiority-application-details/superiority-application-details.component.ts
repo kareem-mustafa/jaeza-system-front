@@ -2604,24 +2604,24 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     {
       key: 'scipScore.citationsScore',
       max: 15,
-      method: ['درجة لكل 50 استشهاد (Citations)', 'بحد أقصى 15 درجة'],
+      method: ['درجة لكل 50 استشهادًا كاملًا (Citations)', 'بحد أقصى 15 درجة'],
     },
     {
       key: 'internationalResearchEvaluationScore.quartileScore',
-      max: 24,
+      max: 20,
       method: [
-        'حسب تصنيف المجلة وقت النشر في Web of Science (WOS) لمتوسط التخصصات:',
+        'حسب تصنيف المجلة وقت النشر في Web of Science (WOS):',
         'Q1 = 4 درجات، Q2 = 3، Q3 = 2، Q4 = 1 — لكل بحث',
-        'بحد أقصى 6 أبحاث (24 درجة)',
+        'لأول 5 أبحاث فقط، بحد أقصى 20 درجة',
       ],
     },
     {
       key: 'internationalResearchEvaluationScore.researchRoleScore',
-      max: 6,
+      max: 10,
       method: [
-        'نصف درجة إذا كان المتقدم الباحث الأول',
-        'نصف درجة إذا كان باحثًا مراسلًا',
-        'لا يُعطى أي درجة فيما عدا ذلك — بحد أقصى 6 درجات',
+        'الباحث الوحيد = 2 درجات',
+        'الباحث المراسل = درجة واحدة',
+        'الباحث المشارك = نصف درجة — بحد أقصى 10 درجات',
       ],
     },
     {

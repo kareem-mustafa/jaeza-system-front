@@ -37,6 +37,11 @@ import {
   ResearchEvaluationRow,
   ResearchEvaluationMode,
 } from '../../core/award-form/research-evaluation-rows.component';
+import {
+  SUPERIORITY_SCIENCE_QUARTILE_MAX,
+  scienceQuartileScore,
+  scienceResearchTotals,
+} from '../../core/award-form/award-scoring.config';
 import { superiorityEvaluationRoute } from '../utils/superiority-routes';
 
 type ActionBannerTone = 'info' | 'neutral';
@@ -140,7 +145,8 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   researchEvaluations: ResearchEvaluationRow[] = [];
   readonly researchEvaluationMode: ResearchEvaluationMode = 'international';
-  readonly researchScoreMax = 24;
+  readonly researchScoreModel = 'science' as const;
+  readonly researchScoreMax = SUPERIORITY_SCIENCE_QUARTILE_MAX;
   readonly researchMaxPerItem = 4;
 
   ngOnInit(): void {
@@ -989,13 +995,20 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
   private buildResearchEvaluations(saved: any[]): ResearchEvaluationRow[] {
     return this.getJournals().map((journal: any, index) => {
       const previous = saved?.[index] || {};
+      const quartile = this.quartileLabel(previous.quartile ?? journal?.quartile);
+      const role = this.roleLabel(previous.role ?? journal?.researcherRole);
       return {
         researchId: previous.researchId || journal?._id || null,
-        role: previous.role ?? journal?.researcherRole ?? null,
-        quartile: previous.quartile ?? journal?.quartile ?? null,
+        role,
+        quartile,
         councilRating: previous.councilRating ?? null,
         isSpecialized: previous.isSpecialized ?? null,
-        score: typeof previous.score === 'number' ? previous.score : null,
+        // في القطاع العلمي درجة البحث = Quartile فقط، ودور الباحث يُحتسب منفصلًا.
+        score: quartile
+          ? scienceQuartileScore(quartile)
+          : typeof previous.score === 'number'
+            ? previous.score
+            : null,
         note: previous.note ?? null,
       };
     });
@@ -1003,29 +1016,50 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   onResearchEvaluationsChange(rows: ResearchEvaluationRow[]): void {
     this.researchEvaluations = rows;
-    const researchTotal = rows.reduce(
-      (total, row) => total + (Number(row?.score) || 0),
-      0,
-    );
+    const totals = scienceResearchTotals(rows);
     this.form
       .get('internationalResearchEvaluationScore.quartileScore')
-      ?.setValue(Math.min(researchTotal, this.researchScoreMax));
-    const roleTotal = rows.reduce(
-      (total, row) => total + this.rolePoints(row?.role),
-      0,
-    );
+      ?.setValue(totals.quartileScore);
     this.form
       .get('internationalResearchEvaluationScore.researchRoleScore')
-      ?.setValue(Math.min(roleTotal, 6));
+      ?.setValue(totals.researchRoleScore);
     this.form.markAsDirty();
     this.cdr.markForCheck();
   }
 
-  private rolePoints(role?: string | null): number {
-    const value = String(role || '');
-    if (value.includes('وحيد')) return 1;
-    if (value.includes('مراسل') || value.includes('مُراسل')) return 0.5;
-    return 0;
+  /** توحيد قيمة Quartile القادمة من الباك (q1/Q1/1) إلى تسمية القائمة. */
+  private quartileLabel(value?: string | null): string | null {
+    const key = String(value ?? '').trim().toLowerCase();
+    if (key === 'q1' || key === '1') return 'Q1';
+    if (key === 'q2' || key === '2') return 'Q2';
+    if (key === 'q3' || key === '3') return 'Q3';
+    if (key === 'q4' || key === '4') return 'Q4';
+    return value ? String(value) : null;
+  }
+
+  /** توحيد دور الباحث القادم من الباك (first_author/باحث وحيد...) لتسمية القائمة. */
+  private roleLabel(value?: string | null): string | null {
+    const key = String(value ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/[ًٌٍَُِّْـ]/g, '')
+      .replace(/[_-]+/g, ' ');
+    if (!key) return null;
+    if (key.includes('first') || key.includes('single') || key.includes('وحيد') || key === 'author') {
+      return 'باحث وحيد';
+    }
+    if (key.includes('correspond') || key.includes('مراسل')) return 'باحث مراسل';
+    if (
+      key.includes('other') ||
+      key.includes('coauthor') ||
+      key.includes('co author') ||
+      key.includes('مشارك') ||
+      key.includes('غير ذلك')
+    ) {
+      return 'باحث مشارك';
+    }
+    return String(value);
   }
 
   private buildPayload(): SuperiorityEvaluationInput {

@@ -382,7 +382,7 @@
                     <label class="hf-field__label" for="internationalPublishing-citations">مجموع الاستشهادات (Citations) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="citations" min="0" step="1"
                       [class.is-invalid]="!!backendError('internationalPublishing.citations')"  id="internationalPublishing-citations"/>
-                    <span class="hf-field-hint">درجة لكل 50 استشهادًا بحد أقصى 15 درجة.</span>
+                    <span class="hf-field-hint">درجة لكل 50 استشهادًا كاملًا بحد أقصى 15 درجة.</span>
                     <app-field-score-hint title="مجموع الاستشهادات (Citations)" [hint]="fieldHints.publishingCitations" [compact]="true"></app-field-score-hint>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.citations')">
                       {{ backendError('internationalPublishing.citations') }}

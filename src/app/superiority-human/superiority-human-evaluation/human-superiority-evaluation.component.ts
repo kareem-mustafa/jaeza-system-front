@@ -31,6 +31,10 @@ import {
   HumanJournalEntry,
   HumanJudgeProgress,
   HUMAN_EVALUATION_GROUPS,
+  HUMAN_COUNCIL_MAX_RESEARCHES,
+  HUMAN_INTERNATIONAL_MAX_RESEARCHES,
+  HUMAN_INTERNATIONAL_SCORE_TABLE,
+  HUMAN_RESEARCHER_ROLE_POINTS,
 } from '../models/superiority-human.models';
 import { humanDetailsRoute, humanEvaluationRoute } from '../utils/superiority-human-routes';
 
@@ -49,6 +53,30 @@ const SECTION_A_CAP = 55;
 const ACTIVITY_CAP = 35;
 const BLOCK6_CAP = 10;
 const SECTION_B_CAP = 45;
+
+/** جدول أبحاث المجلس الأعلى: التقييم ← (متخصصة / غير متخصصة). */
+const COUNCIL_SCORE_TABLE: Readonly<
+  Record<string, Readonly<{ specialized: number; general: number }>>
+> = {
+  '7': { specialized: 5, general: 4 },
+  '5-6': { specialized: 4, general: 3 },
+  '3-4': { specialized: 3, general: 2 },
+  '1-2': { specialized: 2, general: 1 },
+};
+
+/** النتيجة المحتسبة لصف بحث واحد من بيانات التصنيف في الطلب. */
+interface AutoResearchScore {
+  researchScore: number;
+  roleScore: number | null;
+  total: number;
+}
+
+interface ResearchRowResult {
+  researchScore: number;
+  roleScore: number | null;
+  total: number;
+  auto: boolean;
+}
 
 @Component({
   selector: 'app-human-superiority-evaluation',
@@ -224,8 +252,97 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return this.formRules.researcherRoleScoreMax || 2;
   }
 
+  /** الحدود القصوى لعدد الأبحاث في استمارة التفوق الجديدة. */
+  readonly MAX_COUNCIL_RESEARCHES = HUMAN_COUNCIL_MAX_RESEARCHES;
+  readonly MAX_INTERNATIONAL_RESEARCHES = HUMAN_INTERNATIONAL_MAX_RESEARCHES;
+  readonly rolePointsText = 'وحيد = 2 · مراسل = 1 · مشارك = 0.5';
+
   researchMaxFor(_fromCouncil: boolean): number {
     return this.RESEARCH_SCORE_MAX;
+  }
+
+  get councilOverLimit(): boolean {
+    return this.councilResearchRows.length > this.MAX_COUNCIL_RESEARCHES;
+  }
+
+  get internationalOverLimit(): boolean {
+    return this.internationalResearchRows.length > this.MAX_INTERNATIONAL_RESEARCHES;
+  }
+
+  /** درجة بحث المجلس المحتسبة تلقائياً من تقييم المجلس + التخصص. */
+  private councilAutoScore(entry: any): AutoResearchScore | null {
+    const band = String(entry?.councilRatingBand ?? '').trim();
+    const row = COUNCIL_SCORE_TABLE[band];
+    if (!row) return null;
+    const specialized = entry?.isSpecialized;
+    if (specialized !== true && specialized !== false) return null;
+    const score = specialized ? row.specialized : row.general;
+    return { researchScore: score, roleScore: null, total: score };
+  }
+
+  /**
+   * درجة البحث الدولي المحتسبة تلقائياً من (الربع × الدور × التخصص).
+   * القيم في الجدول هي مجموع درجة البحث + درجة الدور، لذا تُفصل درجة
+   * البحث لإرسالها في الحقل researchScore مع researcherRoleScore.
+   */
+  private internationalAutoScore(entry: any): AutoResearchScore | null {
+    const quartile = String(entry?.quartile ?? '').trim().toLowerCase();
+    const role = String(entry?.researcherRole ?? '').trim();
+    const tableRow = HUMAN_INTERNATIONAL_SCORE_TABLE[quartile];
+    const pair = tableRow?.[role];
+    const roleScore = HUMAN_RESEARCHER_ROLE_POINTS[role];
+    if (!pair || roleScore === undefined) return null;
+    const specialized = entry?.isSpecialized;
+    if (specialized !== true && specialized !== false) return null;
+    const total = specialized ? pair[0] : pair[1];
+    const researchScore = Math.round((total - roleScore) * 100) / 100;
+    return { researchScore, roleScore, total };
+  }
+
+  private autoResearchScoreForIndex(index: number): AutoResearchScore | null {
+    const row = this.researchEntries[index];
+    if (!row) return null;
+    const entry = row.fromCouncil
+      ? this.getCouncilResearch()[index]
+      : this.getJournals()[index - this.getCouncilResearch().length];
+    if (!entry) return null;
+    return row.fromCouncil ? this.councilAutoScore(entry) : this.internationalAutoScore(entry);
+  }
+
+  /** هل صف البحث محسوب تلقائياً من اختيارات التصنيف؟ */
+  isAutoResearch(index: number): boolean {
+    return this.autoResearchScoreForIndex(index) !== null;
+  }
+
+  /** النتيجة النهائية المعروضة لصف البحث (تلقائية أو محفوظة يدوياً). */
+  researchRowResult(index: number): ResearchRowResult {
+    const auto = this.autoResearchScoreForIndex(index);
+    if (auto) return { ...auto, auto: true };
+    const entry = this.researchEntries[index];
+    const researchScore = this.researchValue(index, 'researchScore') ?? 0;
+    const roleScore = entry?.fromCouncil
+      ? null
+      : (this.researchValue(index, 'researcherRoleScore') ?? 0);
+    return {
+      researchScore,
+      roleScore,
+      total: Math.round((researchScore + (roleScore ?? 0)) * 100) / 100,
+      auto: false,
+    };
+  }
+
+  /** وصف مختصر لطريقة احتساب درجة البحث التلقائية. */
+  researchAutoHint(index: number): string {
+    const entry = this.researchEntries[index];
+    if (!entry) return '';
+    if (entry.fromCouncil) {
+      const row = this.getCouncilResearch()[index];
+      const band = row?.councilRatingBand ? `تقييم ${row.councilRatingBand}` : 'التقييم غير محدد';
+      return `${band} · ${this.specializedLabel(row)}`;
+    }
+    const row = this.getJournals()[index - this.getCouncilResearch().length];
+    const q = this.quartileBadge(row?.quartile) || 'الربع غير محدد';
+    return `${q} · ${this.researcherRoleLabel(row?.researcherRole)} · ${this.specializedLabel(row)}`;
   }
 
   /** تفاصيل إضافية للبحث توضّح بياناته وتفسّر سبب الدرجة (تظهر للمحكّم). */
@@ -252,6 +369,15 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         label: 'الفهرسة الدولية (Scopus/WOS)',
         value: entry.isScopusIndexed ? 'مفهرس' : 'غير مفهرس',
       });
+    }
+    if (entry.councilRatingBand) {
+      details.push({ label: 'تقييم المجلس', value: String(entry.councilRatingBand) });
+    }
+    if (entry.quartile) {
+      details.push({ label: 'الربع (Quartile)', value: this.quartileBadge(entry.quartile) });
+    }
+    if (entry.researcherRole) {
+      details.push({ label: 'دور الباحث', value: this.researcherRoleLabel(entry.researcherRole) });
     }
     if (entry.isSpecialized !== undefined && entry.isSpecialized !== null) {
       details.push({
@@ -546,22 +672,34 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
           },
           { emitEvent: false },
         );
-        return;
+      } else {
+        this.researchScoresForm.push(
+          this.fb.group({
+            researchScore: [
+              prev?.researchScore ?? null,
+              this.researchValidator(this.researchMaxFor(row.fromCouncil)),
+            ],
+            researcherRoleScore: [
+              prev?.researcherRoleScore ?? null,
+              this.researchValidator(this.RESEARCH_ROLE_MAX),
+            ],
+            note: [prev?.note ?? ''],
+          }),
+        );
       }
-      this.researchScoresForm.push(
-        this.fb.group({
-          researchScore: [
-            prev?.researchScore ?? null,
-            this.researchValidator(this.researchMaxFor(row.fromCouncil)),
-          ],
-          researcherRoleScore: [
-            prev?.researcherRoleScore ?? null,
-            this.researchValidator(this.RESEARCH_ROLE_MAX),
-          ],
-          note: [prev?.note ?? ''],
-        }),
-      );
+      // الدرجة تُحتسب تلقائياً من اختيارات التصنيف في الطلب (المجلس/الدولي)
+      // متى كانت البيانات مكتملة، ويُحتفظ بالدرجة المحفوظة كبديل عند نقص البيانات.
+      this.applyAutoScoreToRow(idx);
     });
+  }
+
+  /** يضبط درجتي البحث والدور تلقائياً لصف واحد دون إحداث أحداث. */
+  private applyAutoScoreToRow(index: number): void {
+    const auto = this.autoResearchScoreForIndex(index);
+    const group = this.researchScoresForm.at(index) as FormGroup | null;
+    if (!auto || !group) return;
+    group.get('researchScore')?.setValue(auto.researchScore, { emitEvent: false });
+    group.get('researcherRoleScore')?.setValue(auto.roleScore, { emitEvent: false });
   }
 
   onResearchScoreInput(idx: number, path: ResearchPath, event: Event): void {
@@ -696,7 +834,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   stepResearchScore(index: number, path: ResearchPath, delta: number): void {
-    if (!this.canEdit) return;
+    if (!this.canEdit || this.isAutoResearch(index)) return;
     const control = this.researchScoreControls()[index]?.get(path);
     if (!control) return;
     const next = Math.min(
@@ -714,6 +852,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     path: ResearchPath,
     input: HTMLInputElement,
   ): void {
+    if (this.isAutoResearch(index)) return;
     const control = this.researchScoreControls()[index]?.get(path);
     if (!control) return;
     const cleaned = this.cleanScoreInput(input);
@@ -735,7 +874,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   onResearchBlur(index: number, path: ResearchPath, event: Event): void {
     const input = event.target as HTMLInputElement | null;
-    if (!input) return;
+    if (!input || this.isAutoResearch(index)) return;
     this.clampScoreInput(input, this.researchMaxOf(index, path));
     this.setResearchScoreFromInput(index, path, input);
   }

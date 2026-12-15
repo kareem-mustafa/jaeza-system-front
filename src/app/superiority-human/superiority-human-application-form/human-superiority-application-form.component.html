@@ -230,8 +230,11 @@
                 <i class="fa-solid" [ngClass]="allCouncilOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
                 {{ allCouncilOpen ? 'طوي الكل' : 'فتح الكل' }}
               </button>
-              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCouncilEntry()" title="إضافة بحث مجلس جديد">
-                <i class="fa-solid fa-plus"></i> إضافة بحث
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCouncilEntry()"
+                [disabled]="!canAddCouncilEntry"
+                [title]="canAddCouncilEntry ? 'إضافة بحث مجلس جديد' : 'الحد الأقصى 4 أبحاث من المجلس الأعلى'">
+                <i class="fa-solid fa-plus"></i>
+                {{ canAddCouncilEntry ? 'إضافة بحث' : 'اكتمل الحد الأقصى (4)' }}
               </button>
           </app-award-form-header>
 
@@ -353,8 +356,11 @@
             </div>
           </div>
 
-          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCouncilEntry()">
-            <i class="fa-solid fa-plus"></i> إضافة بحث مجلس جديد
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCouncilEntry()"
+            [disabled]="!canAddCouncilEntry"
+            [title]="canAddCouncilEntry ? 'إضافة بحث مجلس جديد' : 'الحد الأقصى 4 أبحاث من المجلس الأعلى'">
+            <i class="fa-solid fa-plus"></i>
+            {{ canAddCouncilEntry ? 'إضافة بحث مجلس جديد' : 'اكتمل الحد الأقصى (4 أبحاث)' }}
           </button>
         </div>
 
@@ -367,8 +373,11 @@
                 <i class="fa-solid" [ngClass]="allEntriesOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
                 {{ allEntriesOpen ? 'طوي الكل' : 'فتح الكل' }}
               </button>
-              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addEntry()" title="إضافة بحث جديد">
-                <i class="fa-solid fa-plus"></i> إضافة بحث
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addEntry()"
+                [disabled]="!canAddInternationalEntry"
+                [title]="canAddInternationalEntry ? 'إضافة بحث جديد' : 'الحد الأقصى 5 أبحاث دولية'">
+                <i class="fa-solid fa-plus"></i>
+                {{ canAddInternationalEntry ? 'إضافة بحث' : 'اكتمل الحد الأقصى (5)' }}
               </button>
           </app-award-form-header>
 
@@ -540,8 +549,11 @@
             </div>
           </div>
 
-          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()">
-            <i class="fa-solid fa-plus"></i> إضافة بحث دولي جديد
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()"
+            [disabled]="!canAddInternationalEntry"
+            [title]="canAddInternationalEntry ? 'إضافة بحث دولي جديد' : 'الحد الأقصى 5 أبحاث دولية'">
+            <i class="fa-solid fa-plus"></i>
+            {{ canAddInternationalEntry ? 'إضافة بحث دولي جديد' : 'اكتمل الحد الأقصى (5 أبحاث)' }}
           </button>
         </div>
       </section>

@@ -102,70 +102,88 @@
                 <span> · {{ specializedLabel(row.entry) }}</span>
                 <span *ngIf="row.entry.researcherRole"> · {{ researcherRoleLabel(row.entry.researcherRole) }}</span>
               </p>
-              <span class="he-max-chip">الدرجة العظمى للبحث: <strong class="he-num">{{ researchMaxFor(isCouncil) }}</strong></span>
+              <span class="he-max-chip" *ngIf="isCouncil">الدرجة العظمى للبحث: <strong class="he-num">{{ researchMaxFor(true) }}</strong></span>
+              <span class="he-max-chip" *ngIf="!isCouncil">
+                درجة البحث: <strong class="he-num">{{ researchMaxFor(false) }}</strong> + درجة الدور (حتى <strong class="he-num">{{ RESEARCH_ROLE_MAX }}</strong>)
+              </span>
             </div>
 
             <div class="he-score-cell">
-              <div class="he-score-field">
-                <label [for]="prefix + '-research-' + row.formIndex">درجة البحث</label>
-                <div class="he-stepper-line">
-                  <div class="he-stepper">
-                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', -0.5)">
-                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                    </button>
-                    <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
-                      [id]="prefix + '-research-' + row.formIndex"
-                      formControlName="researchScore"
-                      [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'درجة البحث'"
-                      (input)="onResearchScoreInput(row.formIndex, 'researchScore', $event)"
-                      (blur)="onResearchBlur(row.formIndex, 'researchScore', $event)"
-                      (keydown.enter)="onResearchBlur(row.formIndex, 'researchScore', $event)" />
-                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', 0.5)">
-                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    </button>
-                  </div>
-                  <div class="he-score-track" aria-hidden="true">
-                    <span [style.width.%]="(researchValue(row.formIndex, 'researchScore') || 0) / researchMaxFor(isCouncil) * 100"></span>
-                  </div>
+              <!-- الصفوف التي تكتمل بيانات تصنيفها تُحتسب درجتها تلقائياً من الجدول. -->
+              <div class="he-score-field" *ngIf="isAutoResearch(row.formIndex); else manualResearchScore">
+                <label>الدرجة المحتسبة تلقائياً</label>
+                <p class="he-criterion-hint">{{ researchAutoHint(row.formIndex) }}</p>
+                <div class="he-auto-score">
+                  <span>درجة البحث: <strong class="he-num">{{ researchRowResult(row.formIndex).researchScore }}</strong></span>
+                  <span *ngIf="!isCouncil">درجة الدور: <strong class="he-num">{{ researchRowResult(row.formIndex).roleScore }}</strong></span>
+                  <span class="he-auto-score__total">الإجمالي: <strong class="he-num">{{ researchRowResult(row.formIndex).total }}</strong></span>
                 </div>
-                <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researchScore')">
-                  {{ researchScoreError(row.formIndex, 'researchScore') }}
-                </span>
               </div>
 
-              <div class="he-score-field" *ngIf="!isCouncil">
-                <label [for]="prefix + '-role-' + row.formIndex">درجة دور الباحث</label>
-                <p class="he-criterion-hint">وحيد = 2 · مراسل = 1 · مشارك = 0</p>
-                <div class="he-stepper-line">
-                  <div class="he-stepper">
-                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', -0.5)">
-                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                    </button>
-                    <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
-                      [id]="prefix + '-role-' + row.formIndex"
-                      formControlName="researcherRoleScore"
-                      [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'درجة دور الباحث'"
-                      (input)="onResearchScoreInput(row.formIndex, 'researcherRoleScore', $event)"
-                      (blur)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)"
-                      (keydown.enter)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)" />
-                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', 0.5)">
-                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    </button>
+              <ng-template #manualResearchScore>
+                <div class="he-score-field">
+                  <label [for]="prefix + '-research-' + row.formIndex">درجة البحث</label>
+                  <p class="he-criterion-hint" *ngIf="!isCouncil">تُحتسب تلقائياً عند اكتمال (الربع + الدور + التخصص)، أو تُدخل يدوياً عند نقص البيانات.</p>
+                  <p class="he-criterion-hint" *ngIf="isCouncil">تُحتسب تلقائياً عند اكتمال (تقييم المجلس + التخصص)، أو تُدخل يدوياً عند نقص البيانات.</p>
+                  <div class="he-stepper-line">
+                    <div class="he-stepper">
+                      <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', -0.5)">
+                        <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                      </button>
+                      <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
+                        [id]="prefix + '-research-' + row.formIndex"
+                        formControlName="researchScore"
+                        [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'درجة البحث'"
+                        (input)="onResearchScoreInput(row.formIndex, 'researchScore', $event)"
+                        (blur)="onResearchBlur(row.formIndex, 'researchScore', $event)"
+                        (keydown.enter)="onResearchBlur(row.formIndex, 'researchScore', $event)" />
+                      <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', 0.5)">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="he-score-track" aria-hidden="true">
+                      <span [style.width.%]="(researchValue(row.formIndex, 'researchScore') || 0) / researchMaxFor(isCouncil) * 100"></span>
+                    </div>
                   </div>
-                  <div class="he-score-track" aria-hidden="true">
-                    <span [style.width.%]="(researchValue(row.formIndex, 'researcherRoleScore') || 0) / RESEARCH_ROLE_MAX * 100"></span>
-                  </div>
+                  <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researchScore')">
+                    {{ researchScoreError(row.formIndex, 'researchScore') }}
+                  </span>
                 </div>
-                <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researcherRoleScore')">
-                  {{ researchScoreError(row.formIndex, 'researcherRoleScore') }}
-                </span>
-              </div>
+
+                <div class="he-score-field" *ngIf="!isCouncil">
+                  <label [for]="prefix + '-role-' + row.formIndex">درجة دور الباحث</label>
+                  <p class="he-criterion-hint">{{ rolePointsText }}</p>
+                  <div class="he-stepper-line">
+                    <div class="he-stepper">
+                      <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', -0.5)">
+                        <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                      </button>
+                      <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
+                        [id]="prefix + '-role-' + row.formIndex"
+                        formControlName="researcherRoleScore"
+                        [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'درجة دور الباحث'"
+                        (input)="onResearchScoreInput(row.formIndex, 'researcherRoleScore', $event)"
+                        (blur)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)"
+                        (keydown.enter)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)" />
+                      <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', 0.5)">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="he-score-track" aria-hidden="true">
+                      <span [style.width.%]="(researchValue(row.formIndex, 'researcherRoleScore') || 0) / RESEARCH_ROLE_MAX * 100"></span>
+                    </div>
+                  </div>
+                  <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researcherRoleScore')">
+                    {{ researchScoreError(row.formIndex, 'researcherRoleScore') }}
+                  </span>
+                </div>
+              </ng-template>
             </div>
 
             <div class="he-notes-cell">
@@ -268,11 +286,11 @@
             <div class="he-section-head__title">
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book"></i></span>
               <div>
-                <h2>النشر العلمي</h2>
+                <h2>النشر العلمي (55 درجة)</h2>
                 <p class="he-section-sub">
                   <span class="he-count-chip">عدد الأبحاث: {{ councilResearchRows.length + internationalResearchRows.length }}</span>
-                  <span class="he-count-chip">مقيم من المجلس الأعلى: {{ councilResearchRows.length }}</span>
-                  <span class="he-count-chip">دولي: {{ internationalResearchRows.length }}</span>
+                  <span class="he-count-chip">أ-1 المجلس الأعلى: {{ councilResearchRows.length }} / {{ MAX_COUNCIL_RESEARCHES }}</span>
+                  <span class="he-count-chip">أ-2 دولي: {{ internationalResearchRows.length }} / {{ MAX_INTERNATIONAL_RESEARCHES }}</span>
                 </p>
               </div>
             </div>
@@ -295,13 +313,16 @@
           <p class="he-empty-note" *ngIf="!councilResearchRows.length && !internationalResearchRows.length">
             لا توجد أبحاث مقدَّمة في هذا القسم.
           </p>
+          <p class="he-empty-note" *ngIf="councilOverLimit || internationalOverLimit">
+            يُحتسب فقط الحد الأقصى المسموح ({{ MAX_COUNCIL_RESEARCHES }} أبحاث للمجلس و{{ MAX_INTERNATIONAL_RESEARCHES }} أبحاث دولية) وتُطبَّق سقوف الدرجات على الإجمالي.
+          </p>
 
           <div class="he-section-foot">
-            <span>أ-1 أبحاث المجلس الأعلى</span>
+            <span>أ-1 أبحاث المجلس الأعلى (بحد أقصى {{ MAX_COUNCIL_RESEARCHES }} أبحاث · 20 درجة)</span>
             <strong class="he-num">{{ councilTotal }} / 20</strong>
           </div>
           <div class="he-section-foot">
-            <span>أ-2 الأبحاث الدولية</span>
+            <span>أ-2 الأبحاث الدولية (بحد أقصى {{ MAX_INTERNATIONAL_RESEARCHES }} أبحاث · 35 درجة)</span>
             <strong class="he-num">{{ internationalTotal }} / 35</strong>
           </div>
           <div class="he-section-foot he-section-foot--grand">
@@ -316,9 +337,10 @@
             <div class="he-section-head__title">
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-microscope"></i></span>
               <div>
-                <h2>الأنشطة العلمية والإدارية والمجتمعية</h2>
+                <h2>الأنشطة العلمية والإدارية والمجتمعية (45 درجة)</h2>
                 <p class="he-section-sub">
                   <span class="he-count-chip">عدد البنود: {{ bGroup.criteria.length + block6Group.criteria.length }}</span>
+                  <span class="he-count-chip">بنود النشاط: 7 + 7 + 7 + 7 + 7 + 10 = 45</span>
                 </p>
               </div>
             </div>
@@ -339,11 +361,11 @@
           </ng-container>
 
           <div class="he-section-foot">
-            <span>ب-1…ب-5 الأنشطة العلمية</span>
+            <span>ب-1…ب-5 الأنشطة العلمية (5 بنود × 7 درجات)</span>
             <strong class="he-num">{{ sectionBScientificTotal }} / 35</strong>
           </div>
           <div class="he-section-foot">
-            <span>ب-6 الأنشطة المجتمعية والمناصب الإدارية</span>
+            <span>ب-6 الأنشطة المجتمعية والمناصب الإدارية (10 درجات)</span>
             <strong class="he-num">{{ sectionBBlock6Total }} / 10</strong>
           </div>
           <div class="he-section-foot he-section-foot--grand">

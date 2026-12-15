@@ -65,7 +65,7 @@ describe('human award form - validation', () => {
   });
 
   it('نموذج التفوق للقطاع الإنساني: يحتفظ بعلامات الإلزام والتلميحات لحقول Human V2', () => {
-    expect(rules.maxEntries('superiorityHuman')).toBe(6); // حد الباك الحالي
+    expect(rules.maxEntries('superiorityHuman')).toBe(5); // حد الأبحاث الدولية في الاستمارة الجديدة
 
     for (const field of [
       'isSpecialized',

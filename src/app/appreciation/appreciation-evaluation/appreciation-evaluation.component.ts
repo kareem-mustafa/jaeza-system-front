@@ -33,6 +33,11 @@ import {
   APPRECIATION_EVALUATION_GROUPS,
 } from '../models/appreciation.models';
 import { appreciationEvaluationRoute } from '../utils/appreciation-routes';
+import {
+  AppreciationEvaluationGroupKey,
+  appreciationCriterionReason,
+  appreciationCriterionScore,
+} from '../utils/appreciation-scoring';
 
 type ActionBannerTone = 'info' | 'neutral';
 
@@ -165,6 +170,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
           this.application = app;
           this.buildForm();
           this.applyMyEvaluation(mine);
+          this.applyDerivedScores();
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -301,6 +307,47 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       }
     }
     return null;
+  }
+
+  /**
+   * الدرجة المحتسبة من بيانات الطلب — مرآة لقواعد باك التقديرية-عام.
+   * `null` تعني أن بيانات المصدر غير متاحة، وحينها تُقبل درجة المحكّم.
+   */
+  derivedScore(groupKey: string, path: string): number | null {
+    return appreciationCriterionScore(
+      this.application,
+      groupKey as AppreciationEvaluationGroupKey,
+      path,
+    );
+  }
+
+  /** هل درجة البند تُحتسب تلقائيًا من بيانات الطلب؟ */
+  isDerived(groupKey: string, path: string): boolean {
+    return this.derivedScore(groupKey, path) !== null;
+  }
+
+  /** شرح الدرجة المحتسبة (الكمية ← الدرجة) لعرضه أسفل البند. */
+  derivedReason(groupKey: string, path: string): string {
+    return appreciationCriterionReason(
+      this.application,
+      groupKey as AppreciationEvaluationGroupKey,
+      path,
+    );
+  }
+
+  /** يضع الدرجات المحتسبة في النموذج حتى تتحدّث إجماليات الأقسام والدرجة النهائية. */
+  private applyDerivedScores(): void {
+    if (!this.form) return;
+    for (const group of this.groups) {
+      for (const criterion of group.criteria) {
+        const derived = this.derivedScore(group.key, criterion.path);
+        if (derived === null) continue;
+        this.form
+          .get(`${group.key}.${criterion.path}`)
+          ?.setValue(derived, { emitEvent: false });
+      }
+    }
+    this.form.markAsPristine();
   }
 
   /**

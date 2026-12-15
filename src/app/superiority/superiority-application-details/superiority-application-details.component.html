@@ -359,7 +359,7 @@
             <h2 class="hd-sec-head__title">النشر العلمي الدولي</h2>
             <p class="hd-sec-head__hint">مؤشر هيرش ومجموع الاستشهادات ومستند الإثبات</p>
           </div>
-          <span class="hd-sec-head__count hd-num">40</span>
+          <span class="hd-sec-head__count hd-num">35</span>
           <button type="button" class="hd-collapse" (click)="toggleSection('sec-research')"
             [attr.aria-expanded]="!isCollapsed('sec-research')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
             <i class="fa-solid" [ngClass]="isCollapsed('sec-research') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
@@ -395,7 +395,7 @@
             <h2 class="hd-sec-head__title">النشاط العلمي</h2>
             <p class="hd-sec-head__hint">البنود المفعّلة والعدد والإثباتات</p>
           </div>
-          <span class="hd-sec-head__count hd-num">40</span>
+          <span class="hd-sec-head__count hd-num">35</span>
           <button type="button" class="hd-collapse" (click)="toggleSection('sec-activity')"
             [attr.aria-expanded]="!isCollapsed('sec-activity')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
             <i class="fa-solid" [ngClass]="isCollapsed('sec-activity') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
@@ -624,15 +624,15 @@
                 <div class="hd-eval-boxes">
                   <div class="hd-eval-box">
                     <span class="hd-eval-box__label">النشر العلمي</span>
-                    <strong class="hd-eval-box__value hd-num">{{ ev.scip.total }} / 40</strong>
+                    <strong class="hd-eval-box__value hd-num">{{ ev.scip.total }} / 35</strong>
+                  </div>
+                  <div class="hd-eval-box">
+                    <span class="hd-eval-box__label">الأبحاث الدولية</span>
+                    <strong class="hd-eval-box__value hd-num">{{ ev.research.total }} / 30</strong>
                   </div>
                   <div class="hd-eval-box">
                     <span class="hd-eval-box__label">النشاط العلمي</span>
-                    <strong class="hd-eval-box__value hd-num">{{ ev.activity.total }} / 40</strong>
-                  </div>
-                  <div class="hd-eval-box">
-                    <span class="hd-eval-box__label">الأنشطة الإدارية والمجتمعية</span>
-                    <strong class="hd-eval-box__value hd-num">{{ ev.community.total }} / 20</strong>
+                    <strong class="hd-eval-box__value hd-num">{{ ev.activity.total }} / 35</strong>
                   </div>
                 </div>
                 <div class="hd-ev-notes" *ngIf="ev.notes?.length">

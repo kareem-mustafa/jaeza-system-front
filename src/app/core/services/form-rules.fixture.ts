@@ -7,7 +7,7 @@ export const FORM_RULES_FIXTURE = {
   "minJudgesCount": 1,
   "scientificPublishingJudgesCount": 1,
   "maxScientificEntries": 3,
-  "maxSuperiorityEntries": 6,
+  "maxSuperiorityEntries": 5,
   "maxEncouragingEntries": 5,
   "passwordMinLength": 6,
   "passwordMaxBytes": 72,
@@ -1293,7 +1293,7 @@ export const FORM_RULES_FIXTURE = {
     "superiority": {
       "key": "superiority",
       "title": "جائزة الجامعة للتفوق",
-      "maxEntries": 6,
+      "maxEntries": 5,
       "fields": {
         "awardId": {
           "type": "objectId",
@@ -1323,12 +1323,12 @@ export const FORM_RULES_FIXTURE = {
         "internationalResearchEvaluation": {
           "type": "array",
           "label": "قائمة الأبحاث العلمية",
-          "maxItems": 6,
+          "maxItems": 5,
           "minItemsOnSubmit": 1,
-          "hint": "يُرجى إضافة بحث واحد على الأقل، وبحد أقصى 6 أبحاث.",
+          "hint": "يُرجى إضافة بحث واحد على الأقل، وبحد أقصى 5 أبحاث.",
           "messages": {
             "required": "قائمة الأبحاث العلمية مطلوبة",
-            "maxItems": "قائمة الأبحاث العلمية يجب ألا تتجاوز 6 عناصر",
+            "maxItems": "قائمة الأبحاث العلمية يجب ألا تتجاوز 5 عناصر",
             "minItems": "قائمة الأبحاث العلمية يجب أن تتضمن عنصر واحد على الأقل"
           }
         },
@@ -2663,7 +2663,7 @@ export const FORM_RULES_FIXTURE = {
     "superiorityHuman": {
       "key": "superiorityHuman",
       "title": "جائزة الجامعة للتفوق",
-      "maxEntries": 6,
+      "maxEntries": 5,
       "fields": {
         "awardId": {
           "type": "objectId",
@@ -2693,13 +2693,23 @@ export const FORM_RULES_FIXTURE = {
         "internationalResearchEvaluation": {
           "type": "array",
           "label": "قائمة الأبحاث العلمية",
-          "maxItems": 6,
+          "maxItems": 5,
           "minItemsOnSubmit": 1,
-          "hint": "يُرجى إضافة بحث واحد على الأقل، وبحد أقصى 6 أبحاث.",
+          "hint": "يُرجى إضافة بحث واحد على الأقل، وبحد أقصى 5 أبحاث دولية.",
           "messages": {
             "required": "قائمة الأبحاث العلمية مطلوبة",
-            "maxItems": "قائمة الأبحاث العلمية يجب ألا تتجاوز 6 عناصر",
+            "maxItems": "قائمة الأبحاث العلمية يجب ألا تتجاوز 5 عناصر",
             "minItems": "قائمة الأبحاث العلمية يجب أن تتضمن عنصر واحد على الأقل"
+          }
+        },
+        "councilApprovedResearch": {
+          "type": "array",
+          "label": "أبحاث المجلس الأعلى للجامعات",
+          "maxItems": 4,
+          "hint": "يُرجى إضافة أبحاث المجلس الأعلى للجامعات (بحد أقصى 4 أبحاث).",
+          "messages": {
+            "required": "أبحاث المجلس الأعلى للجامعات مطلوبة",
+            "maxItems": "أبحاث المجلس الأعلى للجامعات يجب ألا تتجاوز 4 عناصر"
           }
         },
         "scientificActivity": {
@@ -5023,7 +5033,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 20,
-          "integer": true,
           "label": "درجة h-index",
           "hint": "نقطة واحدة لكل درجة h-index (بحد أقصى 20).",
           "messages": {
@@ -5031,7 +5040,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "درجة h-index أقل من الحد الأدنى المسموح (0)",
             "max": "درجة h-index أكبر من الحد الأقصى المسموح (20)",
             "type": "درجة h-index يجب أن تكون رقمًا",
-            "integer": "درجة h-index يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "citationsScore": {
@@ -5039,7 +5047,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 15,
-          "integer": true,
           "label": "درجة الاقتباسات",
           "hint": "نقطة واحدة لكل 50 اقتباسًا كاملًا (بحد أقصى 15).",
           "messages": {
@@ -5047,39 +5054,34 @@ export const FORM_RULES_FIXTURE = {
             "min": "درجة الاقتباسات أقل من الحد الأدنى المسموح (0)",
             "max": "درجة الاقتباسات أكبر من الحد الأقصى المسموح (15)",
             "type": "درجة الاقتباسات يجب أن تكون رقمًا",
-            "integer": "درجة الاقتباسات يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "researchRoleScore": {
           "type": "number",
           "required": true,
           "min": 0,
-          "max": 6,
-          "integer": true,
+          "max": 10,
           "label": "درجة دور الباحث",
-          "hint": "0.5 لكل بحث يكون فيه الباحث الأول أو المراسِل (corresponding)، للأبحاث المعتمدة فقط.",
+          "hint": "الباحث الوحيد = 2، الباحث المراسل = 1، الباحث المشارك = 0.5، بحد أقصى 10 درجات.",
           "messages": {
             "required": "درجة دور الباحث مطلوبة",
             "min": "درجة دور الباحث أقل من الحد الأدنى المسموح (0)",
-            "max": "درجة دور الباحث أكبر من الحد الأقصى المسموح (6)",
+            "max": "درجة دور الباحث أكبر من الحد الأقصى المسموح (10)",
             "type": "درجة دور الباحث يجب أن تكون رقمًا",
-            "integer": "درجة دور الباحث يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "quartileScore": {
           "type": "number",
           "required": true,
           "min": 0,
-          "max": 24,
-          "integer": true,
+          "max": 20,
           "label": "درجة الربع (Quartile)",
-          "hint": "WOS فقط: q1 = 4، q2 = 3، q3 = 2، q4 = 1، other = 0 (للأبحاث المعتمدة فقط).",
+          "hint": "Q1 = 4، Q2 = 3، Q3 = 2، Q4 = 1 (لأفضل 5 أبحاث كحد أقصى)، بحد أقصى 20 درجة.",
           "messages": {
             "required": "درجة الربع (Quartile) مطلوبة",
             "min": "درجة الربع (Quartile) أقل من الحد الأدنى المسموح (0)",
-            "max": "درجة الربع (Quartile) أكبر من الحد الأقصى المسموح (24)",
+            "max": "درجة الربع (Quartile) أكبر من الحد الأقصى المسموح (20)",
             "type": "درجة الربع (Quartile) يجب أن تكون رقمًا",
-            "integer": "درجة الربع (Quartile) يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "awardsGrantsPatents": {
@@ -5087,7 +5089,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 6,
-          "integer": true,
           "label": "الجوائز والمنح وبراءات الاختراع",
           "hint": "عالمي = 2، إقليمي = 1، محلي = 0.5.",
           "messages": {
@@ -5095,7 +5096,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "الجوائز والمنح وبراءات الاختراع أقل من الحد الأدنى المسموح (0)",
             "max": "الجوائز والمنح وبراءات الاختراع أكبر من الحد الأقصى المسموح (6)",
             "type": "الجوائز والمنح وبراءات الاختراع يجب أن تكون رقمًا",
-            "integer": "الجوائز والمنح وبراءات الاختراع يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "scientificBodyMembership": {
@@ -5103,7 +5103,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 4,
-          "integer": true,
           "label": "عضوية الهيئات العلمية",
           "hint": "مجلس تحرير دولي = 1، جمعية متخصصة = 1، مجلس تحرير محلي = 0.5.",
           "messages": {
@@ -5111,7 +5110,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "عضوية الهيئات العلمية أقل من الحد الأدنى المسموح (0)",
             "max": "عضوية الهيئات العلمية أكبر من الحد الأقصى المسموح (4)",
             "type": "عضوية الهيئات العلمية يجب أن تكون رقمًا",
-            "integer": "عضوية الهيئات العلمية يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "conferenceParticipation": {
@@ -5119,7 +5117,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 4,
-          "integer": true,
           "label": "المشاركة في المؤتمرات",
           "hint": "مؤتمر دولي = 1، محلي = 0.5، تنظيم أو رئاسة = 0.5.",
           "messages": {
@@ -5127,7 +5124,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "المشاركة في المؤتمرات أقل من الحد الأدنى المسموح (0)",
             "max": "المشاركة في المؤتمرات أكبر من الحد الأقصى المسموح (4)",
             "type": "المشاركة في المؤتمرات يجب أن تكون رقمًا",
-            "integer": "المشاركة في المؤتمرات يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "thesisSupervision": {
@@ -5135,7 +5131,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 4,
-          "integer": true,
           "label": "الإشراف على الرسائل العلمية",
           "hint": "نقطة واحدة لكل 3 رسائل (نقاط كاملة فقط).",
           "messages": {
@@ -5143,7 +5138,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "الإشراف على الرسائل العلمية أقل من الحد الأدنى المسموح (0)",
             "max": "الإشراف على الرسائل العلمية أكبر من الحد الأقصى المسموح (4)",
             "type": "الإشراف على الرسائل العلمية يجب أن يكون رقمًا",
-            "integer": "الإشراف على الرسائل العلمية يجب أن يكون رقمًا صحيحًا دون كسور"
           }
         },
         "publishedWorks": {
@@ -5151,7 +5145,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 3,
-          "integer": true,
           "label": "المؤلفات العلمية",
           "hint": "دولي = 2، محلي = 1، فصل كتاب = 0.5، مراجعة = 0.5.",
           "messages": {
@@ -5159,7 +5152,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "المؤلفات العلمية أقل من الحد الأدنى المسموح (0)",
             "max": "المؤلفات العلمية أكبر من الحد الأقصى المسموح (3)",
             "type": "المؤلفات العلمية يجب أن تكون رقمًا",
-            "integer": "المؤلفات العلمية يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "reviewActivities": {
@@ -5167,7 +5159,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 3,
-          "integer": true,
           "label": "أنشطة التحكيم",
           "hint": "0.5 لكل مراجعة (دورية أو رسالة أو كتاب).",
           "messages": {
@@ -5175,7 +5166,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "أنشطة التحكيم أقل من الحد الأدنى المسموح (0)",
             "max": "أنشطة التحكيم أكبر من الحد الأقصى المسموح (3)",
             "type": "أنشطة التحكيم يجب أن تكون رقمًا",
-            "integer": "أنشطة التحكيم يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "fundedResearch": {
@@ -5183,7 +5173,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 6,
-          "integer": true,
           "label": "البحث الممول",
           "hint": "باحث رئيسي = 1، مشارك = 0.5، مركز أو معمل = 2.",
           "messages": {
@@ -5191,7 +5180,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "البحث الممول أقل من الحد الأدنى المسموح (0)",
             "max": "البحث الممول أكبر من الحد الأقصى المسموح (6)",
             "type": "البحث الممول يجب أن يكون رقمًا",
-            "integer": "البحث الممول يجب أن يكون رقمًا صحيحًا دون كسور"
           }
         },
         "communityActivities": {
@@ -5199,7 +5187,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "الأنشطة المجتمعية",
           "hint": "نقطة واحدة لكل نشاط.",
           "messages": {
@@ -5207,7 +5194,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "الأنشطة المجتمعية أقل من الحد الأدنى المسموح (0)",
             "max": "الأنشطة المجتمعية أكبر من الحد الأقصى المسموح (5)",
             "type": "الأنشطة المجتمعية يجب أن تكون رقمًا",
-            "integer": "الأنشطة المجتمعية يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         }
       }
@@ -5377,7 +5363,6 @@ export const FORM_RULES_FIXTURE = {
           "type": "number",
           "label": "معامل التأثير",
           "min": 0,
-          "integer": false,
           "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
           "requiredOnSubmit": true,
           "messages": {
@@ -5444,26 +5429,22 @@ export const FORM_RULES_FIXTURE = {
               "type": "number",
               "label": "معامل h-index",
               "min": 0,
-              "integer": true,
               "hint": "يُرجى إدخال معامل h-index كرقم صحيح غير سالب.",
               "messages": {
                 "required": "معامل h-index مطلوب",
                 "min": "معامل h-index أقل من الحد الأدنى المسموح (0)",
                 "type": "معامل h-index يجب أن يكون رقمًا",
-                "integer": "معامل h-index يجب أن يكون رقمًا صحيحًا دون كسور"
               }
             },
             "citations": {
               "type": "number",
               "label": "عدد الاقتباسات",
               "min": 0,
-              "integer": true,
               "hint": "يُرجى إدخال عدد الاقتباسات كرقم صحيح غير سالب.",
               "messages": {
                 "required": "عدد الاقتباسات مطلوب",
                 "min": "عدد الاقتباسات أقل من الحد الأدنى المسموح (0)",
                 "type": "عدد الاقتباسات يجب أن يكون رقمًا",
-                "integer": "عدد الاقتباسات يجب أن يكون رقمًا صحيحًا دون كسور"
               }
             },
             "file": {
@@ -5518,14 +5499,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -5560,14 +5539,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -5602,14 +5579,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -5661,14 +5636,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -5703,14 +5676,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -5762,14 +5733,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -5818,14 +5787,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -5860,14 +5827,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -5902,14 +5867,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -5953,14 +5916,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -5995,14 +5956,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -6037,14 +5996,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -6093,14 +6050,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -6186,14 +6141,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "سنة النشر",
                       "min": 1900,
                       "max": 2100,
-                      "integer": true,
                       "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
                       "messages": {
                         "required": "سنة النشر مطلوبة",
                         "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
                         "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
                         "type": "سنة النشر يجب أن تكون رقمًا",
-                        "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -6233,14 +6186,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -6275,14 +6226,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -6317,14 +6266,12 @@ export const FORM_RULES_FIXTURE = {
                           "label": "العدد",
                           "min": 0,
                           "max": 10,
-                          "integer": true,
                           "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
                             "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
                         "file": {
@@ -6373,14 +6320,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -6415,14 +6360,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -6457,14 +6400,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "العدد",
                       "min": 0,
                       "max": 10,
-                      "integer": true,
                       "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
                         "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "file": {
@@ -6526,14 +6467,12 @@ export const FORM_RULES_FIXTURE = {
                   "label": "العدد",
                   "min": 0,
                   "max": 10,
-                  "integer": true,
                   "hint": "يُرجى ألا يزيد العدد عن 10.",
                   "messages": {
                     "required": "العدد مطلوب",
                     "min": "العدد أقل من الحد الأدنى المسموح (0)",
                     "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                     "type": "العدد يجب أن يكون رقمًا",
-                    "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                   }
                 },
                 "file": {
@@ -6745,14 +6684,12 @@ export const FORM_RULES_FIXTURE = {
                   "label": "سنة النشر",
                   "min": 1900,
                   "max": 2100,
-                  "integer": true,
                   "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
                   "messages": {
                     "required": "سنة النشر مطلوبة",
                     "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
                     "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
                     "type": "سنة النشر يجب أن تكون رقمًا",
-                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
                   }
                 },
                 "link": {
@@ -7239,7 +7176,6 @@ export const FORM_RULES_FIXTURE = {
           "type": "number",
           "label": "معامل التأثير",
           "min": 0,
-          "integer": false,
           "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
           "requiredOnSubmit": true,
           "messages": {
@@ -7481,7 +7417,6 @@ export const FORM_RULES_FIXTURE = {
           "type": "number",
           "label": "معامل التأثير",
           "min": 0,
-          "integer": false,
           "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
           "requiredOnSubmit": true,
           "messages": {
@@ -7565,7 +7500,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 20,
-          "integer": true,
           "label": "درجة h-index",
           "hint": "نقطة ونصف لكل درجة h-index (بحد أقصى 20).",
           "messages": {
@@ -7573,7 +7507,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "درجة h-index أقل من الحد الأدنى المسموح (0)",
             "max": "درجة h-index أكبر من الحد الأقصى المسموح (20)",
             "type": "درجة h-index يجب أن تكون رقمًا",
-            "integer": "درجة h-index يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "citationsScore": {
@@ -7581,7 +7514,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 15,
-          "integer": true,
           "label": "درجة الاقتباسات",
           "hint": "نقطة واحدة لكل 25 اقتباسًا كاملًا (بحد أقصى 15).",
           "messages": {
@@ -7589,7 +7521,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "درجة الاقتباسات أقل من الحد الأدنى المسموح (0)",
             "max": "درجة الاقتباسات أكبر من الحد الأقصى المسموح (15)",
             "type": "درجة الاقتباسات يجب أن تكون رقمًا",
-            "integer": "درجة الاقتباسات يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "researchRoleScore": {
@@ -7597,7 +7528,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "درجة دور الباحث",
           "hint": "0.5 للباحث الأول + 0.5 للباحث المراسل لنفس البحث (بحد أقصى درجة واحدة لكل بحث)، للأبحاث المعتمدة خلال آخر 5 سنوات فقط.",
           "messages": {
@@ -7605,7 +7535,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "درجة دور الباحث أقل من الحد الأدنى المسموح (0)",
             "max": "درجة دور الباحث أكبر من الحد الأقصى المسموح (5)",
             "type": "درجة دور الباحث يجب أن تكون رقمًا",
-            "integer": "درجة دور الباحث يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "quartileScore": {
@@ -7613,7 +7542,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 30,
-          "integer": true,
           "label": "درجة الربع (Quartile)",
           "hint": "WOS فقط: q1 = 6، q2 = 5، q3 = 4، q4 = 3، other = 0 (للأبحاث المعتمدة خلال آخر 5 سنوات فقط).",
           "messages": {
@@ -7621,7 +7549,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "درجة الربع (Quartile) أقل من الحد الأدنى المسموح (0)",
             "max": "درجة الربع (Quartile) أكبر من الحد الأقصى المسموح (30)",
             "type": "درجة الربع (Quartile) يجب أن تكون رقمًا",
-            "integer": "درجة الربع (Quartile) يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "awardsGrantsPatents": {
@@ -7629,7 +7556,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "الجوائز والمنح وبراءات الاختراع",
           "hint": "عالمي = 2، إقليمي = 1، محلي = 0.5.",
           "messages": {
@@ -7637,7 +7563,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "الجوائز والمنح وبراءات الاختراع أقل من الحد الأدنى المسموح (0)",
             "max": "الجوائز والمنح وبراءات الاختراع أكبر من الحد الأقصى المسموح (5)",
             "type": "الجوائز والمنح وبراءات الاختراع يجب أن تكون رقمًا",
-            "integer": "الجوائز والمنح وبراءات الاختراع يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "scientificBodyMembership": {
@@ -7645,7 +7570,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "عضوية الهيئات العلمية",
           "hint": "مجلس تحرير دولي = 1، جمعية متخصصة = 0.5، مجلس تحرير محلي = 0.5.",
           "messages": {
@@ -7653,7 +7577,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "عضوية الهيئات العلمية أقل من الحد الأدنى المسموح (0)",
             "max": "عضوية الهيئات العلمية أكبر من الحد الأقصى المسموح (5)",
             "type": "عضوية الهيئات العلمية يجب أن تكون رقمًا",
-            "integer": "عضوية الهيئات العلمية يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "conferenceParticipation": {
@@ -7661,7 +7584,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "المشاركة في المؤتمرات",
           "hint": "مؤتمر دولي = 1، محلي = 0.5، تنظيم أو رئاسة جلسة = 0.5.",
           "messages": {
@@ -7669,7 +7591,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "المشاركة في المؤتمرات أقل من الحد الأدنى المسموح (0)",
             "max": "المشاركة في المؤتمرات أكبر من الحد الأقصى المسموح (5)",
             "type": "المشاركة في المؤتمرات يجب أن تكون رقمًا",
-            "integer": "المشاركة في المؤتمرات يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "academicActivities": {
@@ -7677,7 +7598,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "الأنشطة الأكاديمية",
           "hint": "درجة لكل رسالتين + مؤلف دولي = 2، محلي = 1، فصل/مراجعة = 0.5 + 0.5 لكل تحكيم مجلة دولية.",
           "messages": {
@@ -7685,7 +7605,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "الأنشطة الأكاديمية أقل من الحد الأدنى المسموح (0)",
             "max": "الأنشطة الأكاديمية أكبر من الحد الأقصى المسموح (5)",
             "type": "الأنشطة الأكاديمية يجب أن تكون رقمًا",
-            "integer": "الأنشطة الأكاديمية يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         },
         "fundedResearch": {
@@ -7693,7 +7612,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "البحث الممول",
           "hint": "باحث رئيسي = 1، مشارك = 0.5، معمل أو مركز = 1.",
           "messages": {
@@ -7701,7 +7619,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "البحث الممول أقل من الحد الأدنى المسموح (0)",
             "max": "البحث الممول أكبر من الحد الأقصى المسموح (5)",
             "type": "البحث الممول يجب أن يكون رقمًا",
-            "integer": "البحث الممول يجب أن يكون رقمًا صحيحًا دون كسور"
           }
         },
         "communityActivities": {
@@ -7709,7 +7626,6 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "min": 0,
           "max": 5,
-          "integer": true,
           "label": "الأنشطة المجتمعية",
           "hint": "نقطة واحدة لكل نشاط مختلف.",
           "messages": {
@@ -7717,7 +7633,6 @@ export const FORM_RULES_FIXTURE = {
             "min": "الأنشطة المجتمعية أقل من الحد الأدنى المسموح (0)",
             "max": "الأنشطة المجتمعية أكبر من الحد الأقصى المسموح (5)",
             "type": "الأنشطة المجتمعية يجب أن تكون رقمًا",
-            "integer": "الأنشطة المجتمعية يجب أن تكون رقمًا صحيحًا دون كسور"
           }
         }
       }
@@ -7865,14 +7780,12 @@ export const FORM_RULES_FIXTURE = {
                   "label": "سنة النشر",
                   "min": 1900,
                   "max": 2100,
-                  "integer": true,
                   "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
                   "messages": {
                     "required": "سنة النشر مطلوبة",
                     "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
                     "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
                     "type": "سنة النشر يجب أن تكون رقمًا",
-                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
                   }
                 },
                 "link": {
@@ -8370,7 +8283,6 @@ export const FORM_RULES_FIXTURE = {
           "type": "number",
           "label": "معامل التأثير",
           "min": 0,
-          "integer": false,
           "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
           "requiredOnSubmit": true,
           "messages": {
@@ -8568,28 +8480,24 @@ export const FORM_RULES_FIXTURE = {
               "type": "number",
               "label": "عدد H-index",
               "min": 0,
-              "integer": true,
               "hint": "درجة واحدة لكل H-index، بحد أقصى 25 درجة.",
               "requiredOnSubmit": true,
               "messages": {
                 "required": "عدد H-index مطلوب",
                 "min": "عدد H-index أقل من الحد الأدنى المسموح (0)",
                 "type": "عدد H-index يجب أن يكون رقمًا",
-                "integer": "عدد H-index يجب أن يكون رقمًا صحيحًا دون كسور"
               }
             },
             "citations": {
               "type": "number",
               "label": "عدد الاستشهادات Citations",
               "min": 0,
-              "integer": true,
               "hint": "درجة واحدة لكل 100 استشهاد Citations، بحد أقصى 15 درجة.",
               "requiredOnSubmit": true,
               "messages": {
                 "required": "عدد الاستشهادات Citations مطلوب",
                 "min": "عدد الاستشهادات Citations أقل من الحد الأدنى المسموح (0)",
                 "type": "عدد الاستشهادات Citations يجب أن يكون رقمًا",
-                "integer": "عدد الاستشهادات Citations يجب أن يكون رقمًا صحيحًا دون كسور"
               }
             },
             "file": {
@@ -9105,14 +9013,12 @@ export const FORM_RULES_FIXTURE = {
                       "label": "سنة النشر",
                       "min": 1900,
                       "max": 2100,
-                      "integer": true,
                       "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
                       "messages": {
                         "required": "سنة النشر مطلوبة",
                         "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
                         "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
                         "type": "سنة النشر يجب أن تكون رقمًا",
-                        "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
                       }
                     },
                     "link": {
@@ -9349,14 +9255,12 @@ export const FORM_RULES_FIXTURE = {
                   "label": "سنة النشر",
                   "min": 1900,
                   "max": 2100,
-                  "integer": true,
                   "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
                   "messages": {
                     "required": "سنة النشر مطلوبة",
                     "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
                     "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
                     "type": "سنة النشر يجب أن تكون رقمًا",
-                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
                   }
                 },
                 "link": {
@@ -9944,12 +9848,12 @@ export const FORM_RULES_FIXTURE = {
       "groups": [
         {
           "key": "councilApprovedResearchScore",
-          "title": "النشر العلمي",
+          "title": "أ- النشر العلمي",
           "maxTotal": 55
         },
         {
           "key": "scientificActivity",
-          "title": "الأنشطة العلمية والمجتمعية",
+          "title": "ب- الأنشطة العلمية والإدارية والمجتمعية",
           "maxTotal": 45
         }
       ],
@@ -9958,14 +9862,28 @@ export const FORM_RULES_FIXTURE = {
           "type": "number",
           "required": true,
           "min": 0,
-          "max": 55,
-          "label": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية)",
-          "hint": "جدول أبحاث المجلس الأعلى (أ-1 بحد أقصى 20) + جدول الأبحاث الدولية (أ-2 بحد أقصى 35)، لآخر 5 سنوات، بحد أقصى 55",
+          "max": 20,
+          "label": "أ-1 أبحاث منشورة في مجالات مخصصة من المجلس الأعلى للجامعات",
+          "hint": "أبحاث المجلس الأعلى للجامعات (آخر 5 سنوات): بحد أقصى 4 أبحاث وبحد أقصى 20 درجة. تقييم 7 = 5 متخصصة / 4 غير متخصصة، 5-6 = 4 / 3، 3-4 = 3 / 2، 2-1 = 2 / 1.",
           "messages": {
-            "required": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) مطلوب",
-            "min": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) أقل من الحد الأدنى المسموح (0)",
-            "max": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) أكبر من الحد الأقصى المسموح (55)",
-            "type": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) يجب أن يكون رقمًا"
+            "required": "أ-1 أبحاث المجلس الأعلى للجامعات مطلوب",
+            "min": "أ-1 أبحاث المجلس الأعلى للجامعات أقل من الحد الأدنى المسموح (0)",
+            "max": "أ-1 أبحاث المجلس الأعلى للجامعات أكبر من الحد الأقصى المسموح (20)",
+            "type": "أ-1 أبحاث المجلس الأعلى للجامعات يجب أن يكون رقمًا"
+          }
+        },
+        "internationalResearchScore": {
+          "type": "number",
+          "required": true,
+          "min": 0,
+          "max": 35,
+          "label": "أ-2 أبحاث منشورة في مجلات دولية",
+          "hint": "أبحاث المجلات الدولية (آخر 5 سنوات): بحد أقصى 5 أبحاث وبحد أقصى 35 درجة. درجة البحث بحسب Q1-Q4 والتخصص + درجة دور الباحث: وحيد=2، مراسل=1، مشارك=0.5.",
+          "messages": {
+            "required": "أ-2 أبحاث منشورة في مجلات دولية مطلوب",
+            "min": "أ-2 أبحاث منشورة في مجلات دولية أقل من الحد الأدنى المسموح (0)",
+            "max": "أ-2 أبحاث منشورة في مجلات دولية أكبر من الحد الأقصى المسموح (35)",
+            "type": "أ-2 أبحاث منشورة في مجلات دولية يجب أن يكون رقمًا"
           }
         },
         "scientificActivity": {

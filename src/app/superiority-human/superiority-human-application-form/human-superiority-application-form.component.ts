@@ -30,6 +30,8 @@ import {
   HumanResearcherRole,
   HumanCouncilRatingBand,
   HUMAN_RESEARCHER_ROLES,
+  HUMAN_COUNCIL_MAX_RESEARCHES,
+  HUMAN_INTERNATIONAL_MAX_RESEARCHES,
   createBlankHumanCouncilEntry,
   createBlankHumanInternationalEntry,
   HUMAN_STATUS_LABELS,
@@ -186,9 +188,10 @@ export class HumanSuperiorityApplicationFormComponent
 
   readonly stepPublishingTitle = 'النشر العلمي';
   readonly stepCouncilTitle =
-    'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)';
-  readonly stepInternationalTitle = 'أبحاث منشورة في مجلات دولية (آخر 5 سنوات)';
-  readonly stepActivityTitle = 'الأنشطة العلمية والأنشطة الإدارية والمجتمعية';
+    'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات — بحد أقصى 4 أبحاث)';
+  readonly stepInternationalTitle =
+    'أبحاث منشورة في مجلات دولية (آخر 5 سنوات — بحد أقصى 5 أبحاث)';
+  readonly stepActivityTitle = 'الأنشطة العلمية والإدارية والمجتمعية';
   readonly stepReviewTitle = this.kind.steps[this.kind.steps.length - 1].title;
 
   isEditMode = false;
@@ -251,20 +254,20 @@ export class HumanSuperiorityApplicationFormComponent
   readonly humanGroups: HumanActivityGroup[] = [
     {
       key: 'scientificBodyMembership',
-      title: 'الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة',
+      title: 'الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية المتخصصة',
       icon: 'fa-solid fa-id-card',
       items: [
-        { key: 'isInternational', label: 'هيئة تحرير مجلة دولية (Scopus/WOS)' },
+        { key: 'isInternational', label: 'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS' },
         { key: 'isSpecial', label: 'جمعية علمية متخصصة' },
-        { key: 'isLocal', label: 'هيئة نشر محلية' },
+        { key: 'isLocal', label: 'هيئة نشر أو تحرير محلية' },
       ],
     },
     {
       key: 'conferenceParticipation',
-      title: 'المشاركة في المؤتمرات أو ورش العمل أو المعارض الفنية',
+      title: 'المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية',
       icon: 'fa-solid fa-users',
       items: [
-        { key: 'isInternationalConference', label: 'مؤتمر دولي' },
+        { key: 'isInternationalConference', label: 'مؤتمر دولي بإلقاء بحث' },
         { key: 'isLocalConference', label: 'مؤتمر محلي' },
         { key: 'isOrganizing', label: 'تنظيم مؤتمر أو ورشة أو رئاسة جلسات' },
         { key: 'isInternationalArtsExhibition', label: 'معارض فنية دولية' },
@@ -279,10 +282,10 @@ export class HumanSuperiorityApplicationFormComponent
     },
     {
       key: 'reviewActivities',
-      title: 'أعمال التحكيم العلمي',
+      title: 'التحكيم الخارجي للرسائل والكتب',
       icon: 'fa-solid fa-scale-balanced',
       items: [
-        { key: 'isInternational', label: 'تحكيم دوريات دولية مفهرسة' },
+        { key: 'isInternational', label: 'تحكيم دوريات دولية مفهرسة أو لجان الترقيات' },
         { key: 'isLocal', label: 'تحكيم دوريات أو جهات محلية' },
         { key: 'isThesis', label: 'تحكيم رسائل علمية' },
         { key: 'isBook', label: 'تحكيم كتب علمية' },
@@ -294,7 +297,7 @@ export class HumanSuperiorityApplicationFormComponent
     },
     {
       key: 'fundedResearch',
-      title: 'المشروعات البحثية الممولة والمراكز والمعامل',
+      title: 'المشاركة في المشروعات البحثية الممولة وتحقيق وترجمة الكتب',
       icon: 'fa-solid fa-money-check-dollar',
       items: [
         { key: 'isMain', label: 'باحث رئيسي' },
@@ -387,8 +390,19 @@ export class HumanSuperiorityApplicationFormComponent
     return 0;
   }
 
+  readonly MAX_COUNCIL_RESEARCHES = HUMAN_COUNCIL_MAX_RESEARCHES;
+  readonly MAX_INTERNATIONAL_RESEARCHES = HUMAN_INTERNATIONAL_MAX_RESEARCHES;
+
   get MAX_ENTRIES(): number | null {
-    return null;
+    return this.MAX_INTERNATIONAL_RESEARCHES;
+  }
+
+  get canAddCouncilEntry(): boolean {
+    return this.councilEntries.length < this.MAX_COUNCIL_RESEARCHES;
+  }
+
+  get canAddInternationalEntry(): boolean {
+    return this.entries.length < this.MAX_INTERNATIONAL_RESEARCHES;
   }
 
   readonly researcherRoles: HumanResearcherRole[] = [...HUMAN_RESEARCHER_ROLES];
@@ -1949,7 +1963,10 @@ export class HumanSuperiorityApplicationFormComponent
   }
 
   addEntry(): void {
-    if (this.MAX_ENTRIES != null && this.entries.length >= this.MAX_ENTRIES)
+    if (
+      this.MAX_INTERNATIONAL_RESEARCHES != null &&
+      this.entries.length >= this.MAX_INTERNATIONAL_RESEARCHES
+    )
       return;
     this.entries.push(this.createEntryGroup());
     this.openEntries.add(this.entries.length - 1);
@@ -1959,8 +1976,8 @@ export class HumanSuperiorityApplicationFormComponent
 
   addCouncilEntry(): void {
     if (
-      this.MAX_ENTRIES != null &&
-      this.councilEntries.length >= this.MAX_ENTRIES
+      this.MAX_COUNCIL_RESEARCHES != null &&
+      this.councilEntries.length >= this.MAX_COUNCIL_RESEARCHES
     )
       return;
     this.councilEntries.push(this.createCouncilEntryGroup());
@@ -4101,9 +4118,8 @@ export class HumanSuperiorityApplicationFormComponent
 
     const b1 = 'الجوائز والمنح وبراءات الاختراع';
     const b5 =
-      'مؤلفات علمية منشورة في دور نشر دولية - التحكيم الخارجي للرسائل والكتب - المشاركة في المشروعات البحثية الممولة';
-    const b6 =
-      'المشاركة في إعداد وتنفيذ البرامج الدراسية والمشروعات القومية والقوافل والاستشارات والخدمات المجتمعية والثقافية وأنشطة الجودة والمناصب الإدارية';
+      'مؤلفات علمية منشورة في دور نشر ودوريات - التحكيم الخارجي للرسائل والكتب - المشاركة في المشروعات البحثية الممولة وتحقيق وترجمة الكتب';
+    const b6 = 'الأنشطة المجتمعية والمناصب الإدارية';
 
     // ب-1: الجوائز والمنح وبراءات الاختراع (كل النطاقات في بند واحد).
     const awards = sa.get('awardsGrantsPatents') as FormGroup | null;
@@ -4136,7 +4152,7 @@ export class HumanSuperiorityApplicationFormComponent
       scientificBodyMembership: {
         id: 'scientificBodyMembership',
         title:
-          'ب-2 الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة',
+          'ب-2 الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية المتخصصة',
       },
       conferenceParticipation: {
         id: 'conferenceParticipation',
@@ -4205,7 +4221,7 @@ export class HumanSuperiorityApplicationFormComponent
       {
         id: 'block6',
         title: b6,
-        sub: 'الأنشطة المجتمعية والثقافية والمناصب الإدارية',
+        sub: 'الأنشطة المجتمعية والمناصب الإدارية',
         array: this.communityActivities,
         prefix: 'scientificActivity.communityActivities.*',
       },

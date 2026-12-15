@@ -98,31 +98,45 @@
 
             <div class="he-score-cell">
               <span class="he-score-label">الدرجة</span>
-              <div class="he-stepper-line">
-                <div class="he-stepper">
-                  <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                    [attr.aria-label]="'إنقاص درجة ' + criterion.label"
-                    (click)="stepScore(g.key, criterion.path, -0.5)">
-                    <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                  </button>
-                  <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
-                    [id]="g.key + '-' + criterion.path"
-                    [formControlName]="criterion.path"
-                    [disabled]="!canEdit || saving"
-                    [attr.aria-label]="criterion.label"
-                    (input)="onScoreInput(g.key, criterion.path, $event)"
-                    (blur)="onScoreBlur(g.key, criterion.path, $event)"
-                    (keydown.enter)="onScoreBlur(g.key, criterion.path, $event)" />
-                  <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                    [attr.aria-label]="'زيادة درجة ' + criterion.label"
-                    (click)="stepScore(g.key, criterion.path, 0.5)">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                  </button>
-                </div>
-                <div class="he-score-track" aria-hidden="true">
-                  <span [style.width.%]="scorePercent(g.key, criterion.path)"></span>
-                </div>
+
+              <!-- البنود التي تُحتسب من بيانات الطلب (كما في الباك) تُعرض للقراءة فقط. -->
+              <div class="he-auto-score" *ngIf="isDerived(g.key, criterion.path); else manualScore">
+                <span>
+                  الدرجة المُحتسبة: <strong class="he-num">{{ scoreOf(g.key, criterion.path) }}</strong> درجة
+                </span>
+                <span class="he-auto-score__reason" *ngIf="derivedReason(g.key, criterion.path) as reason">
+                  {{ reason }}
+                </span>
               </div>
+
+              <ng-template #manualScore>
+                <div class="he-stepper-line">
+                  <div class="he-stepper">
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'إنقاص درجة ' + criterion.label"
+                      (click)="stepScore(g.key, criterion.path, -0.5)">
+                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
+                    <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
+                      [id]="g.key + '-' + criterion.path"
+                      [formControlName]="criterion.path"
+                      [disabled]="!canEdit || saving"
+                      [attr.aria-label]="criterion.label"
+                      (input)="onScoreInput(g.key, criterion.path, $event)"
+                      (blur)="onScoreBlur(g.key, criterion.path, $event)"
+                      (keydown.enter)="onScoreBlur(g.key, criterion.path, $event)" />
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'زيادة درجة ' + criterion.label"
+                      (click)="stepScore(g.key, criterion.path, 0.5)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div class="he-score-track" aria-hidden="true">
+                    <span [style.width.%]="scorePercent(g.key, criterion.path)"></span>
+                  </div>
+                </div>
+              </ng-template>
+
               <span class="he-field-error" *ngIf="scoreError(g.key, criterion.path)">
                 {{ scoreError(g.key, criterion.path) }}
               </span>

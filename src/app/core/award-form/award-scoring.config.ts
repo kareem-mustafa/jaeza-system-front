@@ -41,8 +41,166 @@ export const INTERNATIONAL_SCORE_TABLE = {
   q4: { single: [4, 3], corresponding: [3, 2], participant: [2, 1] },
 } as const;
 
+/**
+ * جدول الأبحاث الدولية لاستمارة التفوق — القطاع الإنساني (النسخة الجديدة).
+ * القيم هي مجموع درجة البحث + درجة دور الباحث، وتشمل كسور الاستمارة
+ * (5.5 / 4.5 / 3.5 / 2.5 / 1.5). لا يُستخدم في تقييم القطاع التطبيقي.
+ */
+export const SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE = {
+  q1: { 'وحيد': [7, 6], 'مراسل': [6, 5], 'مشارك': [5.5, 4.5] },
+  q2: { 'وحيد': [6, 5], 'مراسل': [5, 4], 'مشارك': [4.5, 3.5] },
+  q3: { 'وحيد': [5, 4], 'مراسل': [4, 3], 'مشارك': [3.5, 2.5] },
+  q4: { 'وحيد': [4, 3], 'مراسل': [3, 2], 'مشارك': [2.5, 1.5] },
+} as const;
+
+/** درجات دور الباحث في استمارة التفوق الإنساني (تُضاف لدرجة البحث). */
+export const SUPERIORITY_HUMAN_ROLE_POINTS: Readonly<Record<string, number>> = {
+  'وحيد': 2,
+  'مراسل': 1,
+  'مشارك': 0.5,
+};
+
 /** قاعدة الدور: 0.5 للمؤلف الأول + 0.5 للمراسل (بحد أقصى 1 لكل بحث) */
 export const ROLE_RULE_POINTS = { firstAuthor: 0.5, corresponding: 0.5, maxPerResearch: 1 };
+
+/* ============================================================
+   القطاع العلمي — احتساب العرض (مطابق لـ utils/superiority/general/scoring.js)
+   ============================================================ */
+
+/** أقصى عدد أبحاث تُحتسب في القسم ب. */
+export const SUPERIORITY_SCIENCE_MAX_RESEARCHES = 5;
+
+/** حدود القسم ب في القطاع العلمي. */
+export const SUPERIORITY_SCIENCE_QUARTILE_MAX = 20;
+export const SUPERIORITY_SCIENCE_ROLE_MAX = 10;
+export const SUPERIORITY_SCIENCE_RESEARCH_MAX = 30;
+
+/** درجة البحث الواحد: Q1=4، Q2=3، Q3=2، Q4=1. */
+export const SUPERIORITY_SCIENCE_QUARTILE_POINTS: Readonly<Record<string, number>> = {
+  q1: 4,
+  q2: 3,
+  q3: 2,
+  q4: 1,
+};
+
+/** درجة دور الباحث: وحيد=2، مراسل=1، مشارك=0.5. */
+export const SUPERIORITY_SCIENCE_ROLE_POINTS: Readonly<Record<string, number>> = {
+  first_author: 2,
+  corresponding_author: 1,
+  other: 0.5,
+};
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+const numberOf = (value: unknown): number | null => {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+};
+
+const quartileKeyOf = (quartile: unknown): string => {
+  const value = String(quartile ?? '').trim().toLowerCase().replace(/\s+/g, '');
+  if (/^q?1$/.test(value)) return 'q1';
+  if (/^q?2$/.test(value)) return 'q2';
+  if (/^q?3$/.test(value)) return 'q3';
+  if (/^q?4$/.test(value)) return 'q4';
+  return value;
+};
+
+const roleKeyOf = (role: unknown): string => {
+  const value = String(role ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ًٌٍَُِّْـ]/g, '')
+    .replace(/[_-]+/g, ' ');
+  if (value.includes('first') || value.includes('single') || value.includes('وحيد') || value === 'author') {
+    return 'first_author';
+  }
+  if (value.includes('correspond') || value.includes('مراسل')) return 'corresponding_author';
+  if (
+    value.includes('other') ||
+    value.includes('coauthor') ||
+    value.includes('co author') ||
+    value.includes('مشارك') ||
+    value.includes('غير ذلك')
+  ) {
+    return 'other';
+  }
+  return value;
+};
+
+/** درجة H-index في القطاع العلمي = min(H-index, 20). */
+export const scienceHIndexScore = (value: unknown): number => {
+  const number = numberOf(value);
+  if (number === null) return 0;
+  return Math.max(0, Math.min(Math.floor(number), 20));
+};
+
+/** درجة الاقتباسات = min(floor(Citations / 50), 15) — مجموعات كاملة فقط. */
+export const scienceCitationsScore = (value: unknown): number => {
+  const number = numberOf(value);
+  if (number === null) return 0;
+  return Math.max(0, Math.min(Math.floor(number / 50), 15));
+};
+
+/** درجة Quartile للبحث الواحد. */
+export const scienceQuartileScore = (quartile: unknown): number => {
+  const key = quartileKeyOf(quartile);
+  return SUPERIORITY_SCIENCE_QUARTILE_POINTS[key] ?? 0;
+};
+
+/** درجة دور الباحث الواحد. */
+export const scienceRoleScore = (role: unknown): number => {
+  const key = roleKeyOf(role);
+  return SUPERIORITY_SCIENCE_ROLE_POINTS[key] ?? 0;
+};
+
+/** درجة الإشراف = floor(عدد الرسائل / 3) بحد أقصى 4. */
+export const scienceThesisSupervisionScore = (count: unknown): number => {
+  const number = numberOf(count);
+  if (number === null) return 0;
+  return Math.max(0, Math.min(Math.floor(number / 3), 4));
+};
+
+export interface ScienceResearchTotals {
+  quartileScore: number;
+  researchRoleScore: number;
+  total: number;
+}
+
+/** إجمالي القسم ب لأول 5 أبحاث فقط مع سقف كل بند. */
+export const scienceResearchTotals = (
+  rows: ReadonlyArray<{ quartile?: string | null; role?: string | null } | null | undefined>,
+): ScienceResearchTotals => {
+  const counted = (rows || []).filter(Boolean).slice(0, SUPERIORITY_SCIENCE_MAX_RESEARCHES);
+  const quartileScore = Math.min(
+    SUPERIORITY_SCIENCE_QUARTILE_MAX,
+    round2(counted.reduce((sum, row) => sum + scienceQuartileScore(row?.quartile), 0)),
+  );
+  const researchRoleScore = Math.min(
+    SUPERIORITY_SCIENCE_ROLE_MAX,
+    round2(counted.reduce((sum, row) => sum + scienceRoleScore(row?.role), 0)),
+  );
+  return {
+    quartileScore,
+    researchRoleScore,
+    total: Math.min(
+      SUPERIORITY_SCIENCE_RESEARCH_MAX,
+      round2(quartileScore + researchRoleScore),
+    ),
+  };
+};
+
+/** الدرجة النهائية للقطاع العلمي — مجموع الأقسام بحد أقصى 100. */
+export const scienceFinalScore = (
+  sectionA: unknown,
+  sectionB: unknown,
+  sectionC: unknown,
+): number => {
+  const sum = (numberOf(sectionA) ?? 0) + (numberOf(sectionB) ?? 0) + (numberOf(sectionC) ?? 0);
+  return Math.min(100, round2(Math.max(0, sum)));
+};
 
 const activity = (key: string, label: string, max: number): AwardScoreItem => ({ key, label, max });
 
@@ -63,11 +221,11 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
       },
       {
         key: 'internationalResearchEvaluation',
-        title: 'التقييم العلمي للبحوث الدولية (بحد أقصى 6 أبحاث)',
+        title: 'التقييم العلمي للبحوث الدولية (بحد أقصى 5 أبحاث)',
         max: 30,
         items: [
-          activity('quartileScore', 'درجة Quartile لكل بحث (Q1=4 … Q4=1) حتى 24', 24),
-          activity('researchRoleScore', 'قاعدة الدور: 0.5 أول مؤلف + 0.5 مراسل حتى 6', 6),
+          activity('quartileScore', 'درجة Quartile لكل بحث (Q1=4 … Q4=1) حتى 20', 20),
+          activity('researchRoleScore', 'دور الباحث: وحيد=2، مراسل=1، مشارك=0.5 حتى 10', 10),
         ],
       },
       {
@@ -171,27 +329,27 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
     sections: [
       {
         key: 'councilApprovedResearch',
-        title: 'النشر العلمي: أبحاث المجلس الأعلى للجامعات',
+        title: 'أ-1 النشر العلمي: أبحاث المجلس الأعلى للجامعات (بحد أقصى 4 أبحاث)',
         max: 20,
         items: [activity('councilApprovedResearch', 'أبحاث مجلات المجلس الأعلى (آخر 5 سنوات)', 20)],
       },
       {
         key: 'internationalResearchEvaluation',
-        title: 'النشر العلمي: الأبحاث الدولية',
+        title: 'أ-2 النشر العلمي: الأبحاث الدولية (بحد أقصى 5 أبحاث)',
         max: 35,
         items: [activity('internationalResearchEvaluation', 'أبحاث المجلات الدولية (آخر 5 سنوات)', 35)],
       },
       {
         key: 'scientificActivity',
-        title: 'الأنشطة العلمية والإدارية والمجتمعية',
+        title: 'ب- الأنشطة العلمية والإدارية والمجتمعية',
         max: 45,
         items: [
-          activity('awardsGrantsPatents', 'الجوائز', 7),
-          activity('scientificBodyMembership', 'الانضمام', 7),
-          activity('conferenceParticipation', 'المؤتمرات والمعارض', 7),
-          activity('thesisSupervision', 'الإشراف', 7),
-          activity('combinedGroupScore', 'المؤلفات + التحكيم + المشروعات', 7),
-          activity('block6', 'البرامج والمشاريع والقوافل والاستشارات والجودة والمناصب', 10),
+          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 7),
+          activity('scientificBodyMembership', 'الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية المتخصصة', 7),
+          activity('conferenceParticipation', 'المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية', 7),
+          activity('thesisSupervision', 'الإشراف على الرسائل العلمية', 7),
+          activity('combinedGroupScore', 'المؤلفات العلمية والتحكيم الخارجي والمشروعات البحثية الممولة وتحقيق وترجمة الكتب', 7),
+          activity('block6', 'الأنشطة المجتمعية والمناصب الإدارية', 10),
         ],
       },
     ],

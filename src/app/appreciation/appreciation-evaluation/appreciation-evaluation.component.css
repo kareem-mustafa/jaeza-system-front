@@ -1129,6 +1129,31 @@
 
 .he-score-field .he-criterion-hint { margin-bottom: 6px; }
 
+/* درجة محتسبة تلقائياً من بيانات الطلب (بديل صندوق الإدخال) */
+.he-auto-score {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-md);
+  background: var(--gold-soft);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.he-auto-score strong {
+  color: var(--gold-text);
+  font-weight: 800;
+}
+
+.he-auto-score__reason {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .he-stepper-line {
   display: flex;
   align-items: center;
