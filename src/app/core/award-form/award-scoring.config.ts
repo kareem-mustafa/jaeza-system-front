@@ -90,6 +90,27 @@ export const SUPERIORITY_SCIENCE_ROLE_POINTS: Readonly<Record<string, number>> =
   other: 0.5,
 };
 
+/** حدود القسم ب في التشجيعية العلمية (جدول الربع × الدور الخاص بها فقط). */
+export const ENCOURAGING_SCIENCE_MAX_RESEARCHES = 5;
+export const ENCOURAGING_SCIENCE_QUARTILE_MAX = 25;
+export const ENCOURAGING_SCIENCE_ROLE_MAX = 10;
+export const ENCOURAGING_SCIENCE_RESEARCH_MAX = 35;
+
+/** درجة البحث الواحد في التشجيعية العلمية: Q1=5، Q2=4، Q3=3، Q4=2. */
+export const ENCOURAGING_SCIENCE_QUARTILE_POINTS: Readonly<Record<string, number>> = {
+  q1: 5,
+  q2: 4,
+  q3: 3,
+  q4: 2,
+};
+
+/** درجة دور الباحث في التشجيعية العلمية: وحيد=2، مراسل=1، مشارك=0.5. */
+export const ENCOURAGING_SCIENCE_ROLE_POINTS: Readonly<Record<string, number>> = {
+  first_author: 2,
+  corresponding_author: 1,
+  other: 0.5,
+};
+
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 const numberOf = (value: unknown): number | null => {
@@ -207,7 +228,7 @@ const activity = (key: string, label: string, max: number): AwardScoreItem => ({
 export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
   superiority: {
     key: 'superiority',
-    title: 'جائزة الجامعة للتفوق — العلوم التطبيقية',
+    title: 'جائزة الجامعة للتفوق في العلوم',
     total: 100,
     sections: [
       {
@@ -247,7 +268,7 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
   },
   encouraging: {
     key: 'encouraging',
-    title: 'الجائزة التشجيعية — العلوم التطبيقية',
+    title: 'جائزة الجامعة التشجيعية في العلوم',
     total: 100,
     sections: [
       {
@@ -264,8 +285,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'التقييم العلمي للبحوث الدولية (آخر 5 سنوات، بحد أقصى 5)',
         max: 35,
         items: [
-          activity('quartileScore', 'Quartile لكل بحث (Q1=6 … Q4=3) حتى 30', 30),
-          activity('researchRoleScore', 'قاعدة الدور حتى 5', 5),
+          activity('quartileScore', 'درجة Quartile لكل بحث (Q1=5 … Q4=2) حتى 25، بحد أقصى 5 أبحاث', 25),
+          activity('researchRoleScore', 'دور الباحث: وحيد=2، مراسل=1، مشارك=0.5 حتى 10', 10),
         ],
       },
       {
@@ -285,7 +306,7 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
   },
   appreciation: {
     key: 'appreciation',
-    title: 'الجائزة التقديرية — العلوم التطبيقية',
+    title: 'جائزة الجامعة التقديرية في العلوم',
     total: 100,
     sections: [
       {
@@ -313,10 +334,10 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
       },
       {
         key: 'communityActivity',
-        title: 'الأنشطة الإدارية والمجتمعية (يجب بلوغ 75% من الإجمالي)',
+        title: 'الأنشطة الإدارية والمجتمعية',
         max: 20,
         items: [
-          activity('communityActivities', 'المشاركة المجتمعية (نقطة لكل نشاط)', 15),
+          activity('communityActivitySub', 'المشاركة المجتمعية (نقطة لكل نشاط)', 15),
           activity('administrativePositions', 'المناصب الإدارية', 5),
         ],
       },
@@ -324,7 +345,7 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
   },
   superiorityHuman: {
     key: 'superiorityHuman',
-    title: 'جائزة الجامعة للتفوق — العلوم الإنسانية',
+    title: 'جائزة الجامعة للتفوق في العلوم الإنسانية والتربوية والتجارية',
     total: 100,
     sections: [
       {
@@ -356,24 +377,16 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
   },
   encouragingHuman: {
     key: 'encouragingHuman',
-    title: 'الجائزة التشجيعية — العلوم الإنسانية',
+    title: 'جائزة الجامعة التشجيعية في العلوم الإنسانية والتربوية والتجارية',
     total: 100,
     sections: [
       {
         key: 'scientificPublishing',
-        title: 'النشر العلمي (المجلس الأعلى + الدولي)',
-        max: 45,
+        title: 'النشر العلمي الدولي',
+        max: 60,
         items: [
-          activity('scientificPublishing', 'أبحاث المجلس الأعلى + الأبحاث الدولية (جدولا المجلس والدولي)', 45),
-        ],
-      },
-      {
-        key: 'internationalResearchEvaluationScore',
-        title: 'التقييم العلمي للبحوث الدولية (آخر 5 سنوات)',
-        max: 15,
-        items: [
-          activity('researchScore', 'Scopus = 3 · مجلس 1-3 = 2 · مجلس 4-7 = 2 (حتى 12)', 12),
-          activity('researcherRoleScore', 'قاعدة الدور 0.5+0.5 (حتى 3)', 3),
+          activity('councilApprovedResearch', 'أبحاث المجلس الأعلى — بحد أقصى 5 أبحاث', 25),
+          activity('internationalResearchEvaluation', 'الأبحاث الدولية — بحد أقصى 5 أبحاث', 35),
         ],
       },
       {
@@ -393,7 +406,7 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
   },
   appreciationHuman: {
     key: 'appreciationHuman',
-    title: 'الجائزة التقديرية — العلوم الإنسانية',
+    title: 'جائزة الجامعة التقديرية في العلوم الإنسانية والتربوية والتجارية',
     total: 100,
     sections: [
       {
