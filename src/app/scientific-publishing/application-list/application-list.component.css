@@ -1476,11 +1476,6 @@ app-modal.judge-modal .modal-body {
   min-width: 0;
 }
 
-.admin-apps .sup-role-label {
-  font-size: 16px;
-  font-weight: 800;
-  color: #0f1d3d;
-}
 
 .admin-apps .sup-card.sup-card {
   position: relative;
@@ -1667,4 +1662,195 @@ app-modal.judge-modal .modal-body {
 
 @media (max-width: 600px) {
   .admin-apps .sup-owner-info { text-align: start; }
+}
+
+/* ═════════ توحيد كارت الطلب مع باقي الصفحات (admin-applications-list.css) ═════════
+   قواعد أخيرة بنفس الـ specificity (أو أعلى) فتغلب طبقات الملف القديمة فوق. */
+.admin-apps .sup-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.admin-apps .sup-role-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+
+
+.admin-apps .sup-card.sup-card {
+  --role-color: #3e5a7e;
+  flex: 1 1 auto;
+  block-size: 100%;
+  padding: 22px 18px 16px;
+  border: 1px solid #e3e8f2;
+  border-block-start: 5px solid var(--role-color);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.admin-apps .sup-card.role--admin {
+  --role-color: #3e5a7e;
+}
+
+.admin-apps .sup-card.role--judge {
+  --role-color: #0f766e;
+}
+
+.admin-apps .sup-card.sup-card:hover {
+  transform: none;
+  border-color: #d3ddf2;
+  box-shadow: 0 16px 32px rgba(15, 29, 61, 0.14);
+}
+
+.admin-apps .sup-top {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.admin-apps .sup-owner-info {
+  flex: 1 1 170px;
+  text-align: start;
+}
+
+.admin-apps .sup-owner-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f1d3d;
+  white-space: nowrap;
+}
+
+.admin-apps .sup-owner-email {
+  font-size: 12px;
+  color: #55607a;
+  text-align: start;
+}
+
+.admin-apps .sup-note-toggle {
+  block-size: 40px;
+  padding-inline: 12px;
+  font-size: 12.5px;
+  border-radius: 11px;
+}
+
+/* شريط الجائزة بنفس شكل strip باقي الصفحات */
+.admin-apps .sup-award {
+  align-items: center;
+  padding: 10px 13px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f1d3d;
+  background: #f8f9fc;
+  border: 1px solid #e9edf5;
+  border-radius: 13px;
+}
+
+.admin-apps .sup-award i {
+  margin-top: 0;
+  color: #b98a1e;
+}
+
+/* البيانات: خليتين — عنوان صغير فوق قيمة تلف بأمان */
+.admin-apps .sup-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  min-height: 0;
+}
+
+.admin-apps .sup-card .sup-ref,
+.admin-apps .sup-card .sup-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: #f3f5fa;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #6b7686;
+  white-space: normal;
+}
+
+.admin-apps .sup-card .sup-ref {
+  font-family: inherit;
+}
+
+.admin-apps .sup-card .sup-chip i {
+  display: none;
+}
+
+.admin-apps .sup-card .sup-chip strong,
+.admin-apps .sup-card .sup-ref strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.55;
+  color: #0f1d3d;
+  overflow-wrap: anywhere;
+}
+
+.admin-apps .sup-card .sup-chip--warn {
+  background: #fdf3da;
+  color: #7a5300;
+}
+
+.admin-apps .sup-card .sup-chip--warn strong {
+  color: #7a5300;
+}
+
+.admin-apps .sup-actions .btn {
+  block-size: 44px;
+  height: 44px;
+  min-block-size: 44px;
+  border-radius: 13px;
+}
+
+.admin-apps .sup-actions .btn--primary {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.admin-apps .sup-actions .btn--view {
+  flex: 0 0 auto;
+  min-inline-size: 104px;
+}
+
+@media (max-width: 1024px) {
+  .admin-apps .sup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-apps .sup-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-apps .sup-owner-info {
+    flex-basis: 100%;
+  }
+}
+
+/* الكلية والقسم والدرجة العلمية: سطر واحد كامل العرض — نفس قاعدة المشترك */
+.admin-apps .sup-card .sup-affil {
+  grid-column: 1 / -1;
+  flex-wrap: nowrap;
+  order: -1;
+}
+
+.admin-apps .sup-card .sup-affil strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
 }

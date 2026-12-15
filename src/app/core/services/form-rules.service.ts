@@ -123,6 +123,8 @@ export interface FormRules {
   maxSuperiorityEntries: number;
   researchScoreMax?: number;
   researcherRoleScoreMax?: number;
+  councilResearchScoreMax?: number;
+  internationalResearchScoreMax?: number;
   passwordMinLength: number;
   passwordMaxBytes: number;
   patterns: Record<string, PatternRule>;
@@ -195,6 +197,8 @@ const EMPTY_RULES: FormRules = {
   maxSuperiorityEntries: 0,
   researchScoreMax: 0,
   researcherRoleScoreMax: 0,
+  councilResearchScoreMax: 0,
+  internationalResearchScoreMax: 0,
   passwordMinLength: 0,
   passwordMaxBytes: 0,
   patterns: {},
@@ -317,6 +321,14 @@ export class FormRulesService {
 
   get researcherRoleScoreMax(): number {
     return this.safeRules.researcherRoleScoreMax || 0;
+  }
+
+  get councilResearchScoreMax(): number {
+    return this.safeRules.councilResearchScoreMax || 0;
+  }
+
+  get internationalResearchScoreMax(): number {
+    return this.safeRules.internationalResearchScoreMax || 0;
   }
 
   get maxFileSize(): number {

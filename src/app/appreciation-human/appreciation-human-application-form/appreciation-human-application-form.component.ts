@@ -30,6 +30,7 @@ import {
   HumanResearcherRole,
   HumanCouncilRatingBand,
   HUMAN_RESEARCHER_ROLES,
+  MAX_HUMAN_RESEARCH_ENTRIES,
   createBlankHumanCouncilEntry,
   createBlankHumanInternationalEntry,
   HUMAN_STATUS_LABELS,
@@ -246,8 +247,8 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
           key: 'isParticipatingConference',
           label: 'المشاركة في تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات (نصف درجة)',
         },
-        { key: 'isInternationalArtsExhibition', label: 'معرض فني دولي (درجتان)' },
-        { key: 'isLocalArtsExhibition', label: 'معرض فني محلي (درجة)' },
+        { key: 'isInternationalArtsExhibition', label: 'معرض فني دولي (نصف درجة)' },
+        { key: 'isLocalArtsExhibition', label: 'معرض فني محلي (نصف درجة)' },
       ],
     },
     {
@@ -257,7 +258,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       items: [
         {
           key: 'isSupervised',
-          label: 'الإشراف على الرسائل العلمية — درجة لكل رسالتين (ماجستير أو دكتوراه)',
+          label: 'الإشراف على الرسائل العلمية — درجة لكل رسالة (ماجستير أو دكتوراه)',
         },
       ],
     },
@@ -347,8 +348,17 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     return 0;
   }
 
-  get MAX_ENTRIES(): number | null {
-    return null;
+  /** القسم (أ): 7 أبحاث كحد أقصى إجمالًا (مجلس + دولي) — يُحتسب أفضلها ضمن آخر 5 سنوات. */
+  get MAX_ENTRIES(): number {
+    return MAX_HUMAN_RESEARCH_ENTRIES;
+  }
+
+  get totalResearchEntries(): number {
+    return this.entries.length + this.councilEntries.length;
+  }
+
+  get canAddResearchEntries(): boolean {
+    return this.totalResearchEntries < this.MAX_ENTRIES;
   }
 
   readonly researcherRoles: HumanResearcherRole[] = [...HUMAN_RESEARCHER_ROLES];
@@ -1793,7 +1803,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
   }
 
   addEntry(): void {
-    if (this.MAX_ENTRIES != null && this.entries.length >= this.MAX_ENTRIES) return;
+    if (!this.canAddResearchEntries) return;
     this.entries.push(this.createEntryGroup());
     this.openEntries.add(this.entries.length - 1);
     this.errorMessage = '';
@@ -1801,7 +1811,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
   }
 
   addCouncilEntry(): void {
-    if (this.MAX_ENTRIES != null && this.councilEntries.length >= this.MAX_ENTRIES) return;
+    if (!this.canAddResearchEntries) return;
     this.councilEntries.push(this.createCouncilEntryGroup());
     this.openCouncilEntries.add(this.councilEntries.length - 1);
     this.errorMessage = '';

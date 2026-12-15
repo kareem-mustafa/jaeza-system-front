@@ -100,7 +100,10 @@
                 <span *ngIf="!isCouncil"> · {{ quartileBadge(row.entry.quartile) || '—' }}</span>
                 <span *ngIf="isCouncil"> · {{ councilBandLabel(row.entry.councilRatingBand) }}</span>
               </p>
-              <span class="he-max-chip">الدرجة العظمى للبحث: <strong class="he-num">{{ researchMaxFor(isCouncil) }}</strong></span>
+              <span class="he-max-chip">الدرجة العظمى للبحث: <strong class="he-num">{{ researchTotalMax(row.formIndex, isCouncil) }}</strong></span>
+              <span class="he-max-chip" *ngIf="isResearchCounted(row.formIndex)">محتسب ضمن أفضل 7 أبحاث</span>
+              <span class="he-max-chip" *ngIf="!isResearchCounted(row.formIndex)">خارج الحساب (يُحتسب أفضل 7 أبحاث فقط من آخر 5 سنوات)</span>
+              <p class="he-criterion-hint" *ngIf="researchDerivedReason(row.formIndex)">{{ researchDerivedReason(row.formIndex) }}</p>
             </div>
 
             <div class="he-score-cell">
@@ -136,7 +139,7 @@
 
               <div class="he-score-field" *ngIf="!isCouncil">
                 <label [for]="prefix + '-role-' + row.formIndex">درجة دور الباحث</label>
-                <p class="he-criterion-hint">وحيد = 2 · مراسل = 1 · مشارك = 0</p>
+                <p class="he-criterion-hint">وحيد = 2 · مراسل = 1 · مشارك = 0.5 (درجة البحث = درجة الجدول − درجة الدور)</p>
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
@@ -204,12 +207,13 @@
                   <span class="he-count-chip">عدد الأبحاث: {{ councilResearchRows.length + internationalResearchRows.length }}</span>
                   <span class="he-count-chip">مقيم من المجلس الأعلى: {{ councilResearchRows.length }}</span>
                   <span class="he-count-chip">دولي: {{ internationalResearchRows.length }}</span>
+                  <span class="he-count-chip">المحتسب: أفضل 7 أبحاث من آخر 5 سنوات ({{ countedResearchIndexes.size }})</span>
                 </p>
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ 40</small></strong>
-              <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 40 * 100"></span></div>
+              <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ 35</small></strong>
+              <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 35 * 100"></span></div>
             </div>
           </div>
 
@@ -229,7 +233,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم أ</span>
-            <strong class="he-num">{{ sectionATotal }} / 40</strong>
+            <strong class="he-num">{{ sectionATotal }} / 35</strong>
           </div>
         </section>
 
@@ -246,8 +250,8 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ 35</small></strong>
-              <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 35 * 100"></span></div>
+              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ 40</small></strong>
+              <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 40 * 100"></span></div>
             </div>
           </div>
 
@@ -263,6 +267,7 @@
                 <span class="he-quantity-chip" *ngIf="quantityOf(bGroup.key, criterion.path) !== null">
                   المُحتسب من الطلب: <strong class="he-num">{{ quantityOf(bGroup.key, criterion.path) }}</strong>
                 </span>
+                <p class="he-criterion-hint" *ngIf="derivedReason(bGroup.key, criterion.path)">{{ derivedReason(bGroup.key, criterion.path) }}</p>
                 <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(bGroup.key, criterion.path) }}</strong></span>
               </div>
               <div class="he-score-cell">
@@ -323,7 +328,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم ب</span>
-            <strong class="he-num">{{ sectionBTotal }} / 35</strong>
+            <strong class="he-num">{{ sectionBTotal }} / 40</strong>
           </div>
         </section>
 
@@ -357,6 +362,7 @@
                 <span class="he-quantity-chip" *ngIf="quantityOf(cGroup.key, criterion.path) !== null">
                   المُحتسب من الطلب: <strong class="he-num">{{ quantityOf(cGroup.key, criterion.path) }}</strong>
                 </span>
+                <p class="he-criterion-hint" *ngIf="derivedReason(cGroup.key, criterion.path)">{{ derivedReason(cGroup.key, criterion.path) }}</p>
                 <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(cGroup.key, criterion.path) }}</strong></span>
               </div>
               <div class="he-score-cell">
@@ -445,12 +451,12 @@
 
         <div class="he-sidebar__rows">
           <div class="he-sidebar-row he-sidebar-row--a">
-            <div><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 40</strong></div>
-            <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 40 * 100"></span></div>
+            <div><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 35</strong></div>
+            <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 35 * 100"></span></div>
           </div>
           <div class="he-sidebar-row he-sidebar-row--b">
-            <div><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 35</strong></div>
-            <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 35 * 100"></span></div>
+            <div><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 40</strong></div>
+            <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 40 * 100"></span></div>
           </div>
           <div class="he-sidebar-row he-sidebar-row--c">
             <div><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / 25</strong></div>
@@ -495,8 +501,8 @@
   <div class="he-bottom-bar" *ngIf="!loading && !error && application">
     <div class="he-bottom-bar__inner">
       <div class="he-total-chips">
-        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 40</strong></div>
-        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 35</strong></div>
+        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 35</strong></div>
+        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 40</strong></div>
         <div class="he-total-chip he-total-chip--c"><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / 25</strong></div>
         <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num">{{ draftTotal }} / 100</strong></div>
       </div>

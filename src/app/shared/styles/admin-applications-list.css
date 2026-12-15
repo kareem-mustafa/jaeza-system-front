@@ -1,7 +1,7 @@
 /* ============================================================================
-   admin-applications-list.css — صفحة إدارة الطلبات (مدير / رئيس اللجنة)
-   ستايل موحّد للصفحات الست: التفوق (علمي/إنساني)، التقديرية (علمي/إنساني)،
-   التشجيعية (علمي/إنساني). كل مكوّن قائمة يستورده بـ @import من ملفّه.
+   admin-applications-list.css — ستايل موحّد لصفحات الطلبات كلها (إدارة/رئيس
+   لجنة/محكّم/متقدّم) وكل الجوائز والقطاعات: التفوق والتقديرية والتشجيعية
+   (علمي/إنساني) والنشر العلمي. كل مكوّن قائمة يستورده بـ @import من ملفّه.
 
    يعتمد على نظام الواجهة العام (src/styles/_ui.css): التوكنز (--navy-1,
    --gold-1, --line...) والأزرار (.btn) والهيرو (.hero) والكرت (.card--entity).
@@ -15,7 +15,8 @@
   display: block;
 }
 
-.superiority-list {
+.superiority-list,
+.sup-list-page {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -25,13 +26,16 @@
   padding: 24px 24px 32px;
   box-sizing: border-box;
   color: var(--ink, #1f2e4a);
+  font-variant-numeric: tabular-nums;
 }
 
-.superiority-list .hero {
+.superiority-list .hero,
+.sup-list-page .hero {
   margin-block-end: 0;
 }
 
-.superiority-list :focus-visible {
+.superiority-list :focus-visible,
+.sup-list-page :focus-visible {
   outline: 3px solid rgba(227, 180, 75, 0.45);
   outline-offset: 2px;
 }
@@ -216,6 +220,31 @@
   border-style: dashed;
 }
 
+.sup-search {
+  position: relative;
+  flex: 1 1 260px;
+  min-inline-size: 0;
+}
+
+.sup-search > i {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: #8a97ac;
+  pointer-events: none;
+}
+
+.sup-search__input {
+  padding-inline-start: 36px;
+  inline-size: 100%;
+}
+
+.sup-filters__clear {
+  flex: 0 0 auto;
+}
+
 /* ───────── شريط النتائج ───────── */
 
 .sup-toolbar {
@@ -295,61 +324,80 @@
   flex: 1 1 auto;
 }
 
+/* ───────── شبكة كروت الطلبات — تصميم موحّد لكل الأدوار والجوائز والقطاعات ─────────
+   هيكل الكارت في كل الصفحات: .sup-role-wrap > .sup-card
+   لون الشريط العلوي حسب الدور: إدارة #3e5a7e | رئيس لجنة/محكّم #0f766e | متقدّم ذهبي */
 /* ───────── شبكة كروت الطلبات ───────── */
 
 .sup-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-  align-items: start;
+  gap: 20px;
+  align-items: stretch;
 }
 
-/* غلاف كارت الدور: تسمية فوق الكارت + لون شريط علوي حسب الدور
-   (الإدارة #3e5a7e — رئيس اللجنة/المحكّم #0f766e) */
+/* غلاف الكارت: ارتفاع كامل متساوٍ في الصف (الدور يظهر بلون الشريط العلوي فقط) */
 .sup-role-wrap {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  block-size: 100%;
   min-inline-size: 0;
 }
 
-.sup-role-label {
-  font-size: 16px;
-  font-weight: 800;
-  color: #0f1d3d;
-}
 
-.sup-card.sup-card {
+
+
+body .sup-card.sup-card {
+  --role-color: #3e5a7e;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex: 1 1 auto;
+  block-size: 100%;
   min-block-size: 0;
   min-inline-size: 0;
   margin: 0;
-  padding: 18px;
+  padding: 22px 18px 16px;
   background: #fff;
   border: 1px solid #e3e8f2;
-  border-block-start: 5px solid var(--role-color, #3e5a7e);
+  border-block-start: 5px solid var(--role-color);
   border-radius: 20px;
-  box-shadow: none;
-  transition: box-shadow 200ms ease;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: box-shadow 200ms ease, border-color 200ms ease;
 }
 
-.sup-card.role--head {
+.sup-card.role--head,
+.sup-card.role--judge {
   --role-color: #0f766e;
 }
 
-.sup-card.sup-card:hover {
-  border-color: #e3e8f2;
+.sup-card.role--applicant {
+  --role-color: #c99a2e;
+}
+
+.sup-card.role--admin {
+  --role-color: #3e5a7e;
+}
+
+body .sup-card.sup-card:hover {
+  transform: none;
+  border-color: #d3ddf2;
   box-shadow: 0 16px 32px rgba(15, 29, 61, 0.14);
 }
 
+.sup-card.is-clickable {
+  cursor: pointer;
+}
+
+/* الصف العلوي: الحالة + الملاحظة | المتقدّم */
 .sup-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .sup-owner {
@@ -373,12 +421,14 @@
   line-height: 1;
 }
 
-.sup-owner-text {
+.sup-owner-text,
+.sup-owner-info {
   display: flex;
   flex-direction: column;
   gap: 1px;
+  flex: 1 1 170px;
   min-inline-size: 0;
-  text-align: end;
+  text-align: start;
 }
 
 .sup-owner-name {
@@ -391,7 +441,8 @@
   white-space: nowrap;
 }
 
-.sup-owner-email {
+.sup-owner-email,
+.sup-owner-sub {
   font-size: 12px;
   line-height: 1.45;
   color: #55607a;
@@ -399,6 +450,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* الإيميل LTR داخل عربية: end = الطرف المقابل لبداية الاسم فيتوافق تحته */
+.sup-owner-email[dir="ltr"] {
+  text-align: end;
+}
+
 
 /* مجموعة بداية الصف العلوي: شارة الحالة + زرار الملاحظة */
 .sup-top__start {
@@ -409,20 +466,20 @@
   min-inline-size: 0;
 }
 
-/* زرار «يرجى فتح الملاحظة» — كحلي بأيقونة صفراء زي التصميم */
+/* زرار «يرجى فتح الملاحظة» — هادئ بحجم الشارة، مش زر أساسي منافس */
 .sup-note-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  block-size: 44px;
+  gap: 7px;
+  block-size: 40px;
   padding-inline: 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #fff;
   background: #13234a;
   border: 0;
-  border-radius: 12px;
+  border-radius: 11px;
   cursor: pointer;
   transition: filter 180ms ease;
 }
@@ -433,15 +490,15 @@
 
 .sup-note-toggle i {
   color: #f0c45a;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 /* بوب-أب الملاحظة */
 .sup-note-pop {
   position: absolute;
-  inset-block-start: 70px;
+  inset-block-start: 78px;
   inset-inline-start: 18px;
-  z-index: 3;
+  z-index: 5;
   inline-size: min(340px, calc(100% - 36px));
   box-sizing: border-box;
   padding: 14px 18px;
@@ -474,10 +531,10 @@
   align-items: center;
   flex: 0 0 auto;
   gap: 6px;
-  padding: 4px 14px;
+  padding: 5px 13px;
   border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 800;
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -494,21 +551,29 @@
 .sup-status--pending      { background: #fdf3d7; color: #97700f; }
 .sup-status--under_review { background: #e8effa; color: #2a4a7d; }
 .sup-status--evaluated    { background: #e9f6ee; color: #2f6b45; }
+.sup-status--accepted,
+.sup-status--approved     { background: #e9f6ee; color: #2f6b45; }
+.sup-status--rejected     { background: #fdf2f2; color: #9b1c13; }
 .sup-status--finished     { background: #e6ebf5; color: #16294d; }
+.sup-status--grievance,
+.sup-status--grievance_editing { background: #fdf3e7; color: #9a5b13; }
 
-/* شريط الجائزة الفرعية */
-.sup-award-strip {
+/* شريط الجائزة الفرعية (+ بديل .sup-award المستخدم في النشر العلمي) */
+.sup-award-strip,
+.sup-award {
   display: flex;
   align-items: center;
   gap: 10px;
   min-block-size: 52px;
-  padding: 12px 14px;
+  margin: 0;
+  padding: 10px 13px;
   background: #f8f9fc;
   border: 1px solid #e9edf5;
-  border-radius: 14px;
+  border-radius: 13px;
 }
 
-.sup-award-strip > i {
+.sup-award-strip > i,
+.sup-award > i {
   flex: 0 0 auto;
   color: #b98a1e;
   font-size: 15px;
@@ -521,10 +586,11 @@
   min-inline-size: 0;
 }
 
-.sup-award-main {
-  font-size: 14px;
+.sup-award-main,
+.sup-award span {
+  font-size: 13.5px;
   font-weight: 700;
-  line-height: 1.6;
+  line-height: 1.55;
   color: #0f1d3d;
   display: -webkit-box;
   overflow: hidden;
@@ -533,45 +599,35 @@
 }
 
 .sup-award-sub {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   line-height: 1.5;
   color: var(--ink-3, #8a97ac);
 }
 
-/* الرقم المرجعي + التاريخ + المحكّمون — شرايح موسومة زي التصميم */
+/* البيانات الوصفية — شبكة خليتين مضغوطة: العنوان والقيمة في سطر واحد،
+   والقيمة الطويلة (كلية/قسم/درجة، تواريخ) تلف لسطر ثانٍ بدون فراغات */
 .sup-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  align-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  min-block-size: 58px;
+  align-content: start;
 }
 
 .sup-ref,
 .sup-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  border-radius: 8px;
-  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-inline-size: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f3f5fa;
+  font-size: 11.5px;
   font-weight: 600;
-  line-height: 1.6;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.sup-ref {
-  background: #f3f5fa;
-  color: #47536b;
-  letter-spacing: 0.02em;
-}
-
-.sup-chip {
-  background: #f3f5fa;
-  color: #47536b;
+  line-height: 1.55;
+  color: #6b7686;
 }
 
 .sup-chip i {
@@ -580,8 +636,16 @@
 
 .sup-chip strong,
 .sup-ref strong {
-  color: #0f1d3d;
+  font-size: 12.5px;
   font-weight: 800;
+  line-height: 1.55;
+  color: #0f1d3d;
+  overflow-wrap: anywhere;
+}
+
+.sup-ref strong {
+  font-family: ui-monospace, 'Courier New', monospace;
+  letter-spacing: 0.02em;
 }
 
 /* تنبيه: لا محكّمون بعد / أهلية ممنوعة */
@@ -594,23 +658,37 @@
   color: #7a5300;
 }
 
-/* الشيبس مجموعة واحدة على نفس السطر من غير دفع واحد لآخر الصف */
-.sup-judges-chip {
+/* الكلية والقسم والدرجة العلمية: سطر واحد كامل العرض دائمًا مهما طال النص،
+   وأول صف في الشبكة (النص الكامل في title عند عدم اتساع السطر) */
+.sup-affil {
+  grid-column: 1 / -1;
+  flex-wrap: nowrap;
+  order: -1;
+}
+
+.sup-affil strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+
+.sup-meta__end {
   margin-inline-start: 0;
 }
 
-/* ملاحظة المحكّم */
+/* لافتة حالة/ملاحظة داخل الكارت */
 .sup-note {
   display: flex;
   align-items: flex-start;
   gap: 7px;
   margin: 0;
-  padding: 8px 11px;
+  padding: 9px 11px;
   background: #fffbeb;
   border: 1px solid #f2e6c8;
-  border-radius: 10px;
-  font-size: 11.5px;
-  line-height: 1.7;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.65;
   color: #5a6779;
 }
 
@@ -618,13 +696,7 @@
   flex: 0 0 auto;
   margin-block-start: 3px;
   color: #b98a1e;
-  font-size: 11px;
-}
-
-.sup-note strong {
-  flex: 0 0 auto;
-  color: #8a6212;
-  font-weight: 800;
+  font-size: 12px;
 }
 
 .sup-note span {
@@ -634,6 +706,86 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.sup-note--amber,
+.sup-note--warning {
+  background: #fefcf6;
+  border-color: #f2e6c8;
+  color: #7a5a12;
+}
+
+.sup-note--amber-soft {
+  background: #fdf9ec;
+  border-color: #f5ecc8;
+  color: #8a6d2f;
+}
+
+.sup-note--neutral {
+  background: #f3f5f9;
+  border-color: #e5e7eb;
+  color: #46536b;
+}
+
+.sup-note--neutral i {
+  color: #8a97ac;
+}
+
+.sup-note--danger {
+  background: #fdf2f2;
+  border-color: #f0c9c4;
+  color: #9b1c13;
+}
+
+.sup-note--danger i {
+  color: #b42318;
+}
+
+/* صندوق التظلم داخل الكارت (النشر العلمي — المتقدّم) */
+.sup-grievance {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #fdf6ec;
+  border: 1px dashed #ecd3ac;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.sup-grievance__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sup-grievance__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #9a5b13;
+}
+
+.sup-grievance__reason {
+  margin: 0;
+  color: #46536b;
+  font-size: 12.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.sup-grievance__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a97ac;
+  font-size: 11.5px;
 }
 
 /* ملاحظة على الطلب (من التعديلات الاستثنائية) — شريط واضح ومقروء */
@@ -670,9 +822,6 @@
 .sup-card-note__label {
   display: block;
   margin-block-end: 3px;
-}
-
-.sup-card-note__label {
   font-size: 11px;
   font-weight: 800;
   line-height: 1.5;
@@ -699,7 +848,7 @@
   overflow: hidden;
 }
 
-/* أزرار الكارت — زر أساسي كحلي عريض + ثانوي شفاف زي التصميم */
+/* أزرار الكارت — ارتفاع موحّد 44px، والأساسي ممتد، والباقي تلقائي */
 .sup-actions {
   display: flex;
   align-items: stretch;
@@ -709,49 +858,98 @@
   border-block-start: 1px solid #edf0f7;
 }
 
+.sup-actions .btn {
+  block-size: 44px;
+  height: 44px;
+  min-block-size: 44px;
+  border-radius: 13px;
+}
+
 .sup-actions__main {
   flex: 1 1 auto;
   min-inline-size: 0;
-  block-size: 48px;
-  min-block-size: 48px;
-  border-radius: 14px;
-  font-size: 15px;
-  color: #fff;
-  background: #0f1d3d;
-  border: 1px solid #0f1d3d;
-}
-
-.sup-actions__main:hover:not(:disabled) {
-  background: #1a2c54;
-  border-color: #1a2c54;
+  font-size: 14.5px;
+  font-weight: 700;
 }
 
 .sup-actions__side {
   flex: 0 0 auto;
-  block-size: 48px;
-  min-block-size: 48px;
-  min-inline-size: 92px;
-  border-radius: 14px;
+  min-inline-size: 104px;
   font-size: 14px;
   font-weight: 700;
-  color: #47536b;
-  background: transparent;
-  border-color: transparent;
 }
 
-.sup-actions__side:hover:not(:disabled) {
-  color: #0f1d3d;
-  background: #f3f5fa;
-}
-
-.sup-delete-btn {
+.sup-actions .btn--icon {
   flex: 0 0 auto;
-  block-size: 48px;
-  min-block-size: 48px;
-  min-inline-size: 0;
-  padding-inline: 12px;
-  border-radius: 14px;
+  inline-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
 }
+
+/* غلاف الزر — عشان التولتيب يظهر على الزر المعطّل */
+.sup-actions__wrap {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.sup-actions__wrap .btn {
+  flex: 1 1 auto;
+}
+
+.sup-actions__wrap--icon {
+  flex: 0 0 auto;
+}
+
+.sup-actions__upload {
+  flex: 0 0 auto;
+  display: flex;
+}
+
+.sup-actions__upload ::ng-deep app-upload-signed-report {
+  display: flex;
+}
+
+.sup-actions__upload ::ng-deep .upload-report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  block-size: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #dde5f0;
+  border-radius: 13px;
+  background: #fff;
+  color: #46536b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms, border-color 160ms, color 160ms;
+}
+
+.sup-actions__upload ::ng-deep .upload-report-btn:hover:not(:disabled) {
+  background: #f4f7fc;
+}
+
+.sup-actions__upload ::ng-deep .upload-report-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .sup-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sup-owner-text,
+  .sup-owner-info {
+    flex-basis: 100%;
+  }
+}
+
 
 /* ───────── نافذة تعيين المحكّمين ───────── */
 
@@ -1198,7 +1396,8 @@
 }
 
 @media (max-width: 640px) {
-  .superiority-list {
+  .superiority-list,
+  .sup-list-page {
     padding: 16px 14px 28px;
   }
 
@@ -1216,7 +1415,8 @@
     font-size: 24px;
   }
 
-  .sup-filters app-searchable-select {
+  .sup-filters app-searchable-select,
+  .sup-search {
     flex-basis: 100%;
   }
 
@@ -1274,6 +1474,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .superiority-list *,
+  .sup-list-page *,
   .modal-card {
     transition: none !important;
     animation: none !important;

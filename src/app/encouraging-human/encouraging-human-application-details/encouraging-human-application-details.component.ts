@@ -2742,7 +2742,29 @@ cleanLabel(label: string | null | undefined): string {
     return (evaluations || []).map((ev) => {
       const scores = ev.evaluation || ({} as any);
       const council = this.round2(scores.councilApprovedResearchScore);
-      const research = scores.internationalResearchEvaluationScore || {};
+      // بند الأبحاث الدولية الجديد، أو مشتق من البند المجمّع القديم للتوافق
+      const legacySection = Object.values(scores as Record<string, unknown>).find(
+        (value) =>
+          !!value &&
+          typeof value === 'object' &&
+          !Array.isArray(value) &&
+          ('researchTypeScore' in (value as Record<string, unknown>) ||
+            'researchRoleScore' in (value as Record<string, unknown>)),
+      ) as Record<string, unknown> | undefined;
+      const international =
+        typeof scores.internationalResearchScore === 'number'
+          ? this.round2(scores.internationalResearchScore)
+          : legacySection
+            ? this.round2(
+                Math.min(
+                  35,
+                  typeof legacySection['total'] === 'number'
+                    ? (legacySection['total'] as number)
+                    : (Number(legacySection['researchTypeScore']) || 0) +
+                        (Number(legacySection['researchRoleScore']) || 0),
+                ),
+              )
+            : 0;
       const activity = scores.scientificActivity || {};
       const status = ev.statusOfJudgment || 'قيد المراجعة';
       // أبحاث المجلس من councilApproved، والدولية من researchScores — مجموعتان منفصلتان.
@@ -2769,14 +2791,11 @@ cleanLabel(label: string | null | undefined): string {
         status,
         statusColor: this.evaluationStatusColors[status] || 'blue',
         hasCouncil: !!scores.councilApprovedResearchScore,
-        hasResearchEvaluation: !!scores.internationalResearchEvaluationScore,
+        hasInternationalResearch:
+          typeof scores.internationalResearchScore === 'number' || !!legacySection,
         hasActivity: !!scores.scientificActivity,
         councilApprovedResearchScore: council,
-        researchEvaluation: {
-          researchTypeScore: this.round2(research.researchTypeScore),
-          researchRoleScore: this.round2(research.researchRoleScore),
-          total: this.round2(research.total),
-        },
+        internationalResearchScore: international,
         activity: {
           awardsGrantsPatents: this.round2(activity.awardsGrantsPatents),
           scientificBodyMembership: this.round2(
@@ -2857,8 +2876,8 @@ cleanLabel(label: string | null | undefined): string {
             ? null
             : this.round2(item.researcherRoleScore),
         max: fromCouncil
-          ? (this.formRules.researchScoreMax || 5)
-          : (this.formRules.researchScoreMax || 5),
+          ? (this.formRules.councilResearchScoreMax || 5)
+          : (this.formRules.internationalResearchScoreMax || 7),
         roleMax: this.formRules.researcherRoleScoreMax || 2,
         note: String(item?.note || '').trim(),
       };
@@ -2883,13 +2902,9 @@ cleanLabel(label: string | null | undefined): string {
 
   /** تسميات بنود التقييم — بالصياغة الرسمية من استمارة التشجيعية (بدون حروف ترقيم). */
   readonly scoreDetailLabels: Record<string, string> = {
-    councilApprovedResearchScore: 'النشر العلمي الدولي',
-    'internationalResearchEvaluationScore.researchTypeScore':
-      'التقييم العلمي للبحوث الدولية — نوع البحث',
-    'internationalResearchEvaluationScore.researchRoleScore':
-      'التقييم العلمي للبحوث الدولية — دور الباحث',
-    'internationalResearchEvaluationScore.total':
-      'التقييم العلمي للبحوث الدولية — الإجمالي',
+    councilApprovedResearchScore:
+      'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات',
+    internationalResearchScore: 'أبحاث منشورة في مجلات دولية',
     'scientificActivity.awardsGrantsPatents': 'الجوائز والمنح وبراءات الاختراع',
     'scientificActivity.scientificBodyMembership':
       'الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة',
@@ -2918,29 +2933,21 @@ cleanLabel(label: string | null | undefined): string {
   }> = [
     {
       key: 'councilApprovedResearchScore',
-      max: 45,
+      max: 25,
       method: [
-        'أبحاث المجلس الأعلى للجامعات + الأبحاث الدولية (آخر 5 سنوات).',
-        'درجة البحث + درجة دور الباحث: وحيد = 2، مراسل = 1، مشارك = 0.',
-        'بحد أقصى 45 درجة.',
+        'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات).',
+        'تقييم المجلس × نوع المجلة: 7←5/4، 5-6←4/3، 3-4←3/2، 1-2←2/1.',
+        'بحد أقصى 25 درجة (5 أبحاث كحد أقصى).',
       ],
     },
     {
-      key: 'internationalResearchEvaluationScore.researchTypeScore',
-      max: 12,
+      key: 'internationalResearchScore',
+      max: 35,
       method: [
-        'مفهرسة في Scopus/WOS = 3',
-        'فئة المجلس 4-7 = 2',
-        'فئة المجلس 1-3 = 1',
-        'آخر 5 سنوات، بحد أقصى 12 درجة.',
-      ],
-    },
-    {
-      key: 'internationalResearchEvaluationScore.researchRoleScore',
-      max: 3,
-      method: [
-        'نصف درجة لكل بحث يكون فيه الباحث أول المؤلفين ومراسلًا.',
-        'بحد أقصى 3 درجات.',
+        'أبحاث منشورة في مجلات دولية (آخر 5 سنوات).',
+        'الربع × نوع المجلة × دور الباحث (Q1–Q4 × متخصصة/غير متخصصة × وحيد/مراسل/مشارك).',
+        'درجة البحث + درجة دور الباحث: وحيد = 2، مراسل = 1، مشارك = 0.5.',
+        'بحد أقصى 35 درجة (5 أبحاث كحد أقصى).',
       ],
     },
     {
@@ -3001,14 +3008,13 @@ cleanLabel(label: string | null | undefined): string {
   ];
 
   private readonly totalMethods: Record<string, string[]> = {
-    councilApprovedResearchScore: ['إجمالي النشر العلمي الدولي (من 45)'],
-    'internationalResearchEvaluationScore.total': [
-      'مجموع نوع البحث ودور الباحث (من 15)',
+    councilApprovedResearchScore: [
+      'أبحاث المجلس الأعلى للجامعات (من 25) + الأبحاث الدولية (من 35) = النشر العلمي الدولي (من 60)',
     ],
     'scientificActivity.total': [
       'مجموع بنود النشاط العلمي والمجتمعي (من 40)',
     ],
-    finalScore: ['مجموع الأقسام الثلاثة (من 100)'],
+    finalScore: ['مجموع القسمين أ وب (من 100)'],
   };
 
   /** صفوف جدول الاحتساب: البنود + إجمالي كل قسم + الدرجة النهائية. */
@@ -3032,14 +3038,9 @@ cleanLabel(label: string | null | undefined): string {
           (c) => c.key === 'councilApprovedResearchScore',
         )?.method ??
         [],
-      max: 45,
+      max: 25,
     });
-    rows.push(...criteria('internationalResearchEvaluationScore.'));
-    rows.push({
-      key: 'internationalResearchEvaluationScore.total',
-      method: this.totalMethods['internationalResearchEvaluationScore.total'],
-      max: 15,
-    });
+    rows.push(...criteria('internationalResearchScore'));
     rows.push(...criteria('scientificActivity.'));
     rows.push({
       key: 'scientificActivity.total',

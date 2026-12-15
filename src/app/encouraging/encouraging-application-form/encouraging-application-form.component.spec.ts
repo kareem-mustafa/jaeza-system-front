@@ -266,7 +266,7 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
       journalTitle: 'مجلة علمية',
       publishDate: '2024-01-15',
       quartile: 'q1',
-      researcherRole: 'first_author',
+      researcherRole: 'sole_author',
       isWosIndexed: true,
     });
 
@@ -277,7 +277,7 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
     expect(fd.get('researches[0][journalTitle]')).toBe('مجلة علمية');
     expect(fd.get('researches[0][publishDate]')).toBe('2024-01-15');
     expect(fd.get('researches[0][quartile]')).toBe('q1');
-    expect(fd.get('researches[0][researcherRole]')).toBe('first_author');
+    expect(fd.get('researches[0][researcherRole]')).toBe('sole_author');
     expect(fd.get('researches[0][isWosIndexed]')).toBe('true');
     expect(fd.has('researches[0][attachments][journalFile]')).toBeFalse();
     expect(fd.has('researches[0][attachments][other]')).toBeFalse();

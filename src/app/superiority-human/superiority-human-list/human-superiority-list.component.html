@@ -194,7 +194,7 @@
     <!-- ═════════ بطاقات الطلبات — كارت الدور: تسمية + شريط علوي ملوّن حسب الدور ═════════ -->
   <div class="sup-grid card-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
    <div class="sup-role-wrap" *ngFor="let app of paginatedApplications; trackBy: trackById">
-    <strong class="sup-role-label">{{ currentUserRole === 'supervisor' ? 'رئيس اللجنة' : currentUserRole === 'judge' ? 'المحكّم' : 'الإدارة' }}</strong>
+
     <article
       class="card card--entity sup-card"
       [class.role--head]="currentUserRole === 'supervisor' || currentUserRole === 'judge'"
@@ -248,34 +248,20 @@
         <span class="sup-chip sup-ref">
           رقم الطلب: <strong dir="ltr">{{ app.referenceCode || '—' }}</strong>
         </span>
-        <span class="sup-chip" *ngIf="getApplicantAffiliation(app)" [attr.title]="getApplicantAffiliation(app)">
-          الكلية والدرجة: <strong>{{ getApplicantAffiliation(app) }}</strong>
+        <span class="sup-chip sup-affil" *ngIf="getApplicantAffiliation(app)" [attr.title]="getApplicantAffiliation(app)">
+          الكلية والدرجة العلمية: <strong>{{ getApplicantAffiliation(app) }}</strong>
         </span>
         <span class="sup-chip">
           تاريخ التقديم: <strong>{{ formatDateTime(app.createdAt) }}</strong>
         </span>
-        <span class="sup-chip">
-          الأبحاث: <strong>{{ getResearchCount(app) }}</strong>
-        </span>
-        <span
-          class="sup-chip sup-judges-chip"
-          [class.sup-chip--warn]="getJudgesCount(app) === 0"
-          [attr.title]="getJudgesCount(app) === 0 ? 'لم يُعيَّن محكّم بعد' : ''"
-        >
-          المحكّمون: <strong>{{ getJudgesProgress(app) }}</strong>
-        </span>
-        <span class="sup-chip" *ngIf="getEligibilityLabel(app)" [class.sup-chip--warn]="getEligibilityLabel(app) === 'ممنوع'">
-          أهلية التقديم: <strong>{{ getEligibilityLabel(app) }}</strong>
-        </span>
+        
+        
+        
         <span class="sup-chip" *ngIf="app.updatedAt">
           آخر تحديث: <strong>{{ formatDateTime(app.updatedAt) }}</strong>
         </span>
-        <span class="sup-chip" *ngIf="getFinalScore(app) !== '-' && getFinalScore(app) !== '—'">
-          الدرجة النهائية: <strong>{{ getFinalScore(app) }}</strong>
-        </span>
-        <span class="sup-chip">
-          الخطوة الجاية: <strong>{{ getNextStep(app) }}</strong>
-        </span>
+        
+        
       </div>
 
       <!-- الأزرار -->

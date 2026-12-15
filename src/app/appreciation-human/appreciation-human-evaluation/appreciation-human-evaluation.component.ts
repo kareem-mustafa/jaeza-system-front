@@ -34,6 +34,15 @@ import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { ResearchEvaluationRow } from '../../core/award-form/research-evaluation-rows.component';
 import { humanDetailsRoute, humanEvaluationRoute } from '../utils/appreciation-human-routes';
+import {
+  HUMAN_SCORE_LIMITS,
+  humanCountedResearchIndexes,
+  humanCriterionReason,
+  humanCriterionScore,
+  HumanEvaluationGroupKey,
+  humanResearchDerivedParts,
+  humanResearchReason,
+} from '../utils/appreciation-human-scoring';
 
 type ActionBannerTone = 'info' | 'neutral';
 type ResearchPath = 'researchScore' | 'researcherRoleScore';
@@ -155,6 +164,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
           this.buildForm();
           this.rebuildResearchScoresForm(mine);
           this.applyMyEvaluation(mine);
+          this.applyDerivedScores();
           this.syncPublishingScore();
           this.loadResearchEvaluations();
           this.cdr.markForCheck();
@@ -241,6 +251,93 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   researchMaxFor(fromCouncil: boolean): number {
     return fromCouncil ? this.RESEARCH_COUNCIL_MAX : this.RESEARCH_SCORE_MAX;
+  }
+
+  /** سجل البحث الخام المقابل لصف (مجلس أولًا ثم دولي — نفس ترتيب الصفوف). */
+  researchEntryAt(formIndex: number): any {
+    const entry = this.researchEntries[formIndex];
+    if (!entry) return null;
+    const council = this.getCouncilResearch();
+    if (entry.fromCouncil) {
+      return council[formIndex] ?? null;
+    }
+    return this.getJournals()[formIndex - council.length] ?? null;
+  }
+
+  /** الدرجة المشتقة للبحث من الجدول الرسمي (أو null عند نقص بيانات البحث). */
+  researchPartsAt(formIndex: number): ReturnType<typeof humanResearchDerivedParts> {
+    const entry = this.researchEntries[formIndex];
+    if (!entry) return null;
+    return humanResearchDerivedParts(this.researchEntryAt(formIndex), entry.fromCouncil);
+  }
+
+  /** شرح درجة البحث المشتقة — يُعرض للمحكّم داخل صف البحث. */
+  researchDerivedReason(formIndex: number): string {
+    const entry = this.researchEntries[formIndex];
+    if (!entry) return '';
+    return humanResearchReason(this.researchEntryAt(formIndex), entry.fromCouncil);
+  }
+
+  /** الدرجة العظمى الكلية للبحث: من الجدول الرسمي إن أمكن، وإلا حد الإدخال. */
+  researchTotalMax(formIndex: number, fromCouncil: boolean): number {
+    const parts = this.researchPartsAt(formIndex);
+    if (parts) return parts.total;
+    return this.researchMaxFor(fromCouncil) + (fromCouncil ? 0 : this.RESEARCH_ROLE_MAX);
+  }
+
+  /**
+   * فهارس الأبحاث المحتسبة في القسم (أ): أفضل 7 أبحاث إجمالًا ضمن آخر
+   * 5 سنوات — مرآة لاختيار الباك عند الحفظ (`pickCountedResearchRows`).
+   */
+  get countedResearchIndexes(): Set<number> {
+    const rows = this.researchEntries.map((entry, index) => ({
+      total:
+        (this.researchValue(index, 'researchScore') ?? 0) +
+        (this.researchValue(index, 'researcherRoleScore') ?? 0),
+      publishDate: this.researchEntryAt(index)?.publishDate,
+    }));
+    return humanCountedResearchIndexes(rows, this.application);
+  }
+
+  isResearchCounted(formIndex: number): boolean {
+    return this.countedResearchIndexes.has(formIndex);
+  }
+
+  /**
+   * الدرجة المحتسبة لبند من القسمين (ب)/(ج) من بيانات الطلب —
+   * مرآة لقواعد باك التقديرية الإنسانية. `null` = لا مصدر (تُقبل درجة المحكّم).
+   */
+  derivedScore(groupKey: string, path: string): number | null {
+    return humanCriterionScore(
+      this.application,
+      groupKey as HumanEvaluationGroupKey,
+      path,
+    );
+  }
+
+  derivedReason(groupKey: string, path: string): string {
+    return humanCriterionReason(
+      this.application,
+      groupKey as HumanEvaluationGroupKey,
+      path,
+    );
+  }
+
+  /** يضع الدرجات المحتسبة من الطلب في بنود (ب)/(ج) حتى تتحدث الإجماليات. */
+  private applyDerivedScores(): void {
+    if (!this.form) return;
+    for (const group of this.groups) {
+      if (group.key === COUNCIL_SCORE_GROUP) continue;
+      for (const criterion of group.criteria) {
+        const derived = this.derivedScore(group.key, criterion.path);
+        if (derived === null) continue;
+        this.form
+          .get(`${group.key}.${criterion.path}`)
+          ?.setValue(derived, { emitEvent: false });
+      }
+    }
+    this.form.markAsPristine();
+    this.researchScoresForm.markAsPristine();
   }
 
   /** تفاصيل إضافية للبحث توضّح بياناته وتفسّر سبب الدرجة (تظهر للمحكّم). */
@@ -542,11 +639,20 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     }
     rows.forEach((row, idx) => {
       const prev = existing.find((r: any) => String(r?.researchId || '') === row.id);
+      // بلا درجة محفوظة: تُعبَّأ الدرجة تلقائيًا من الجدول الرسمي
+      // (مجلس: النطاق × التخصص؛ دولي: الربع × الدور × التخصص،
+      // ودرجة البحث = الكلية − درجة الدور) — نفس ما يحسبه الباك عند الحفظ.
+      const derived = prev
+        ? null
+        : humanResearchDerivedParts(this.researchEntryAt(idx), row.fromCouncil);
+      const initialResearchScore = prev?.researchScore ?? derived?.researchScore ?? null;
+      const initialRoleScore =
+        prev?.researcherRoleScore ?? derived?.researcherRoleScore ?? null;
       if (idx < this.researchScoresForm.length) {
         this.researchScoresForm.at(idx)?.patchValue(
           {
-            researchScore: prev?.researchScore ?? null,
-            researcherRoleScore: prev?.researcherRoleScore ?? null,
+            researchScore: initialResearchScore,
+            researcherRoleScore: row.fromCouncil ? null : initialRoleScore,
             note: prev?.note ?? '',
           },
           { emitEvent: false },
@@ -556,11 +662,11 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       this.researchScoresForm.push(
         this.fb.group({
           researchScore: [
-            prev?.researchScore ?? null,
+            initialResearchScore,
             this.researchValidator(this.researchMaxFor(row.fromCouncil)),
           ],
           researcherRoleScore: [
-            prev?.researcherRoleScore ?? null,
+            row.fromCouncil ? null : initialRoleScore,
             this.researchValidator(this.RESEARCH_ROLE_MAX),
           ],
           note: [prev?.note ?? ''],
@@ -768,30 +874,37 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   /* ══════════ إجماليات الأقسام والسقوف ══════════ */
 
   get sectionARaw(): number {
+    // يُحتسب أفضل 7 أبحاث فقط ضمن آخر 5 سنوات (مرآة لاختيار الباك).
+    const counted = this.countedResearchIndexes;
     const total = this.researchEntries.reduce(
       (sum, _entry, index) =>
         sum +
-        (this.researchValue(index, 'researchScore') ?? 0) +
-        (this.researchValue(index, 'researcherRoleScore') ?? 0),
+        (counted.has(index)
+          ? (this.researchValue(index, 'researchScore') ?? 0) +
+            (this.researchValue(index, 'researcherRoleScore') ?? 0)
+          : 0),
       0,
     );
     return Math.round(total * 100) / 100;
   }
 
   get sectionATotal(): number {
-    return Math.min(40, this.sectionARaw);
+    return Math.min(HUMAN_SCORE_LIMITS.publication, this.sectionARaw);
   }
 
   get sectionACapped(): boolean {
-    return this.sectionARaw > 40;
+    return this.sectionARaw > HUMAN_SCORE_LIMITS.publication;
   }
 
   get sectionBTotal(): number {
-    return Math.min(35, this.groupTotalByKey('scientificActivity'));
+    return Math.min(
+      HUMAN_SCORE_LIMITS.scientificActivity,
+      this.groupTotalByKey('scientificActivity'),
+    );
   }
 
   get sectionBCapped(): boolean {
-    return this.groupTotalByKey('scientificActivity') > 35;
+    return this.groupTotalByKey('scientificActivity') > HUMAN_SCORE_LIMITS.scientificActivity;
   }
 
   get sectionCTotal(): number {
@@ -828,13 +941,14 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     return this.researchValue(formIndex, path) === null;
   }
 
-  /** كل البنود المطلوبة: بنود ب/ج + (درجة البحث + درجة الدور) لكل بحث. */
+  /** كل البنود المطلوبة: بنود ب/ج + درجتا الأبحاث المحتسبة فقط (أفضل 7). */
   get criteriaCount(): number {
+    const counted = this.countedResearchIndexes;
     return (
       this.groups
         .filter((g) => g.key !== COUNCIL_SCORE_GROUP)
         .reduce((n, g) => n + g.criteria.length, 0) +
-      this.researchEntries.length * 2
+      counted.size * 2
     );
   }
 
@@ -846,7 +960,9 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
         if (this.scoreOf(group.key, criterion.path) !== null) count++;
       }
     }
+    const counted = this.countedResearchIndexes;
     this.researchEntries.forEach((_entry, index) => {
+      if (!counted.has(index)) return;
       if (this.researchValue(index, 'researchScore') !== null) count++;
       if (this.researchValue(index, 'researcherRoleScore') !== null) count++;
     });
@@ -1216,7 +1332,10 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       }
     }
 
+    // الأبحاث غير المحتسبة (خارج أفضل 7 أو نافذة 5 سنوات) لا تُشترط درجاتها.
+    const counted = this.countedResearchIndexes;
     this.researchEntries.forEach((entry, index) => {
+      if (!counted.has(index)) return;
       if (this.researchValue(index, 'researchScore') === null) {
         missing.push(`درجة البحث رقم ${index + 1}`);
       }

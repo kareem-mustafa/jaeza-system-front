@@ -6,13 +6,13 @@
         <div class="hd-eval-box" *ngIf="ev.hasCouncil">
           <span class="hd-eval-box__label">النشر العلمي الدولي</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.councilApprovedResearchScore }} / 40</strong
+            >{{ ev.councilApprovedResearchScore }} / 35</strong
           >
         </div>
         <div class="hd-eval-box" *ngIf="ev.hasActivity">
           <span class="hd-eval-box__label">الأنشطة العلمية والمجتمعية</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.activity.total }} / 35</strong
+            >{{ ev.activity.total }} / 40</strong
           >
         </div>
         <div class="hd-eval-box" *ngIf="ev.hasCommunity">
@@ -98,7 +98,7 @@
             <span>{{
               getScoreDetailLabel('scientificActivity.thesisSupervision')
             }}</span>
-            <span class="hd-num">{{ ev.activity.thesisSupervision }} / 10</span>
+            <span class="hd-num">{{ ev.activity.thesisSupervision }} / 15</span>
           </div>
           <div class="hd-score-row">
             <span>{{
@@ -1093,7 +1093,7 @@
                     >
                   </td>
                   <td class="hd-center">
-                    <span class="hd-max-badge hd-num">40</span>
+                    <span class="hd-max-badge hd-num">35</span>
                   </td>
                 </tr>
                 <tr>
@@ -1178,7 +1178,7 @@
                     >
                   </td>
                   <td class="hd-center">
-                    <span class="hd-max-badge hd-num">35</span>
+                    <span class="hd-max-badge hd-num">40</span>
                   </td>
                 </tr>
                 <tr>
@@ -1311,7 +1311,7 @@
                     >
                   </td>
                   <td class="hd-center">
-                    <span class="hd-max-badge hd-num">10</span>
+                    <span class="hd-max-badge hd-num">15</span>
                   </td>
                 </tr>
                 <tr>

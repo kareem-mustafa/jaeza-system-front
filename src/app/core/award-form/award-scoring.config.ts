@@ -399,20 +399,20 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
       {
         key: 'scientificPublishing',
         title: 'النشر العلمي (المجلس الأعلى + الدولي)',
-        max: 40,
+        max: 35,
         items: [
-          activity('scientificPublishing', 'أبحاث المجلس الأعلى + الأبحاث الدولية (جدولا المجلس والدولي)', 40),
+          activity('scientificPublishing', 'أبحاث المجلس الأعلى + الأبحاث الدولية (جدولا المجلس والدولي)', 35),
         ],
       },
       {
         key: 'scientificActivity',
         title: 'الأنشطة العلمية والمجتمعية',
-        max: 35,
+        max: 40,
         items: [
           activity('awardsGrantsPatents', 'الجوائز', 5),
           activity('scientificBodyMembership', 'الانضمام', 5),
           activity('conferenceParticipation', 'المؤتمرات وورش العمل والمعارض', 5),
-          activity('thesisSupervision', 'الإشراف', 10),
+          activity('thesisSupervision', 'الإشراف', 15),
           activity('combinedGroupScore', 'المؤلفات + التحكيم + المشروعات + تحقيق وترجمة', 10),
         ],
       },

@@ -4,15 +4,15 @@
     <div class="hd-judge-eval">
       <div class="hd-eval-boxes">
         <div class="hd-eval-box" *ngIf="ev.hasCouncil">
-          <span class="hd-eval-box__label">النشر العلمي الدولي</span>
+          <span class="hd-eval-box__label">أبحاث المجلس الأعلى للجامعات</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.councilApprovedResearchScore }} / 45</strong
+            >{{ ev.councilApprovedResearchScore }} / 25</strong
           >
         </div>
-        <div class="hd-eval-box" *ngIf="ev.hasResearchEvaluation">
-          <span class="hd-eval-box__label">التقييم العلمي للبحوث الدولية</span>
+        <div class="hd-eval-box" *ngIf="ev.hasInternationalResearch">
+          <span class="hd-eval-box__label">أبحاث المجلات الدولية</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.researchEvaluation.total }} / 15</strong
+            >{{ ev.internationalResearchScore }} / 35</strong
           >
         </div>
         <div class="hd-eval-box" *ngIf="ev.hasActivity">
@@ -31,7 +31,7 @@
 
       <div
         class="hd-ev-details"
-        *ngIf="ev.hasActivity || ev.hasResearchEvaluation || ev.researchScores?.length"
+        *ngIf="ev.hasActivity || ev.hasInternationalResearch || ev.researchScores?.length"
       >
         <div class="hd-ev-col" *ngIf="ev.researchScores?.length">
           <h5 class="hd-ev-col__title">النشر العلمي الدولي</h5>
@@ -68,33 +68,13 @@
             </div>
           </div>
         </div>
-        <div class="hd-ev-col" *ngIf="ev.hasResearchEvaluation">
-          <h5 class="hd-ev-col__title">التقييم العلمي للبحوث الدولية</h5>
-          <div class="hd-score-row">
-            <span>{{
-              getScoreDetailLabel(
-                'internationalResearchEvaluationScore.researchTypeScore'
-              )
-            }}</span>
-            <span class="hd-num"
-              >{{ ev.researchEvaluation.researchTypeScore }} / 12</span
-            >
-          </div>
-          <div class="hd-score-row">
-            <span>{{
-              getScoreDetailLabel(
-                'internationalResearchEvaluationScore.researchRoleScore'
-              )
-            }}</span>
-            <span class="hd-num"
-              >{{ ev.researchEvaluation.researchRoleScore }} / 3</span
-            >
-          </div>
+        <div class="hd-ev-col" *ngIf="ev.hasInternationalResearch">
+          <h5 class="hd-ev-col__title">أبحاث المجلات الدولية</h5>
           <div class="hd-score-row hd-score-row--total">
             <span>{{
-              getScoreDetailLabel('internationalResearchEvaluationScore.total')
+              getScoreDetailLabel('internationalResearchScore')
             }}</span>
-            <span class="hd-num">{{ ev.researchEvaluation.total }} / 15</span>
+            <span class="hd-num">{{ ev.internationalResearchScore }} / 35</span>
           </div>
         </div>
         <div class="hd-ev-col" *ngIf="ev.hasActivity">

@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
+import { ApplicantNotesStore } from '../../shared/ui/applicant-notes/applicant-notes.store';
 import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 import { Router } from '@angular/router';
 import { FormControl } from '@angular/forms';
@@ -69,6 +70,7 @@ export interface JudgeApplicationRow extends SuperiorityApplication {
 })
 export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly applicantNotesStore = inject(ApplicantNotesStore);
   private readonly service = inject(SuperiorityService);
   private readonly humanService = inject(SuperiorityHumanService);
   private readonly awardService = inject(AwardService);
@@ -176,6 +178,16 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   }
 
   ngOnInit(): void {
+    this.applicantNotesStore.ensureFresh();
+    this.applicantNotesStore.notes$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((notes) => {
+        this.notedAppIds = new Set(
+          notes.map((n: any) => String(n?.application || n?.targetId || '')).filter(Boolean),
+        );
+        this.cdr.markForCheck();
+      });
+
     this.setupSearchListener();
     this.loadApplications();
   }
@@ -505,11 +517,39 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   }
 
   /** كلية/قسم المتقدم إن كانا معبّأين في بيانات الطلب. */
+  /* -------- ملاحظة الإدارة على الكارت (نفس كارت المشرف: زرار + بوب-أب) -------- */
+
+  private notedAppIds = new Set<string>();
+
+  /** الطلب المفتوحة ملاحظته حاليًا — ملاحظة واحدة في كل مرة. */
+  openNoteId: string | null = null;
+
+  hasCardNote(app: any): boolean {
+    return !!app?._id && this.notedAppIds.has(app._id);
+  }
+
+  isNoteOpen(app: any): boolean {
+    return !!app?._id && this.openNoteId === app._id;
+  }
+
+  toggleNote(app: any, event?: Event): void {
+    event?.stopPropagation();
+    this.openNoteId = this.isNoteOpen(app) ? null : app._id || null;
+  }
+
+  getCardNotes(app: any): any[] {
+    return this.applicantNotesStore.notesFor(app?._id);
+  }
+
+  getCardNoteAuthor(note: any): string {
+    return note?.createdBy?.fullName || note?.createdBy?.email || '';
+  }
+
   getApplicantAffiliation(app: SuperiorityApplication): string {
     const applicant: any = this.getApplicantObj(app);
     const refTitle = (v: any): string =>
       v && typeof v === 'object' ? String(v.title || '').trim() : '';
-    return [refTitle(applicant?.college), refTitle(applicant?.department)]
+    return [refTitle(applicant?.college), refTitle(applicant?.department), this.getApplicantDegree(app)]
       .filter(Boolean)
       .join(' — ');
   }
