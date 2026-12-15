@@ -15,6 +15,8 @@ import { AppComponent } from './app.component';
 import { SignInComponent } from './auth/sign-in/sign-in.component';
 import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
+import { LandingComponent } from './landing/landing.component';
+import { HelpComponent } from './help/help.component';
 
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { GlobalErrorInterceptor } from './core/interceptors/global-error.interceptor';
@@ -150,6 +152,8 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     SignInComponent,
     SignUpComponent,
     ForgotPasswordComponent,
+    LandingComponent,
+    HelpComponent,
     SelectAwardComponent,
     SelectSectorComponent,
     SelectPrizeComponent,

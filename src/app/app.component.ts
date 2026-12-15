@@ -17,6 +17,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   /** 🚫 الصفحات التي لا نريدها بشريط جانبي أو شريط معلومات */
   private readonly blankRoutes = [
+    // الصفحة التعريفية العامة (تُطابق بمسارها الكامل '/' فقط — انظر updateLayout)
+    '/',
+    // مركز المساعدة: صفحة عامة بهيدر/فوتر خاصة بها — بلا شريط جانبي أو شريط معلومات
+    '/help',
     // Auth
     '/sign-in',
     '/sign-up',
@@ -81,8 +85,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
     const cleanUrl = url.split('?')[0]; // شيل الـ query params
 
-    const isBlank = this.blankRoutes.some(
-      (r) => cleanUrl.startsWith(r)
+    // '/' يُطابق فقط عندما يكون المسار هو الجذر نفسه؛ باقي المسارات تبدأ بـ'/'
+    // فلا يجوز استخدام startsWith('/') وإلا اختفت القوائم عن كل الصفحات.
+    const isBlank = this.blankRoutes.some((r) =>
+      r === '/' ? cleanUrl === '/' : cleanUrl.startsWith(r)
     );
 
     const hideSidebar =

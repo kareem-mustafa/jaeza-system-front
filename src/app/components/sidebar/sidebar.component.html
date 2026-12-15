@@ -162,6 +162,19 @@
 
   <!-- Logout at bottom -->
   <div class="sidebar-footer">
+    <a
+      class="nav-link sidebar-help-link"
+      routerLink="/help"
+      routerLinkActive="active"
+      title="مركز المساعدة"
+      (click)="closeSidebarOnMobile()"
+    >
+      <span class="nav-icon">
+        <i class="fa-regular fa-circle-question"></i>
+      </span>
+      <span class="nav-label" *ngIf="!isCollapsed || isMobile">مركز المساعدة</span>
+    </a>
+
     <button class="logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
       <span class="nav-icon">
         <i class="fa-solid fa-right-from-bracket"></i>

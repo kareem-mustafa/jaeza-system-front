@@ -646,6 +646,16 @@
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+.sidebar-help-link {
+  width: 100%;
+  margin-bottom: 8px;
+  color: #cbd5e1;
+}
+
+.sidebar-help-link .nav-icon {
+  color: #fbbf24;
+}
+
 .logout-btn {
   width: 100%;
   display: flex;

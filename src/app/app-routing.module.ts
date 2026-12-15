@@ -5,6 +5,8 @@ import { RouterModule, Routes } from '@angular/router';
 import { SignInComponent } from './auth/sign-in/sign-in.component';
 import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
+import { LandingComponent } from './landing/landing.component';
+import { HelpComponent } from './help/help.component';
 
 // Applicant
 import { SelectAwardComponent } from './components/select-award/select-award.component';
@@ -1278,7 +1280,11 @@ const routes: Routes = [
     canActivate: [AuthGuard],
   },
 
-  { path: '', redirectTo: '/sign-in', pathMatch: 'full' },
+  // الصفحة التعريفية العامة (Landing Page) — زر «تسجيل الدخول» يوجّه إلى /sign-in
+  { path: '', component: LandingComponent, pathMatch: 'full' },
+
+  // مركز المساعدة — عام بدون أي حارس أو صلاحية (متاح للمسجّل وغير المسجّل)
+  { path: 'help', component: HelpComponent },
 
   // 404
   { path: '**', component: NotFoundComponent },

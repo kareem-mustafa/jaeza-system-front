@@ -1,0 +1,1103 @@
+<!-- ============================================================================
+     مركز المساعدة والتوثيق — صفحة عامة (/help)
+     الهوية البصرية موروثة من Landing / auth-shared:
+     كحلي #0f1e3d/#1b2f5c + ذهبي #e3b44b + خلفية #f5f7fb + خط Cairo.
+     المحتوى مستخرج من الكود الفعلي (help-content.ts) ولا يصف ميزات غير موجودة.
+     ============================================================================ -->
+<a class="hp-skip" href="#help-main" (click)="skipToContent($event)">تجاوز إلى المحتوى الرئيسي</a>
+
+<div class="hp-root" dir="rtl">
+
+  <!-- ============================== HEADER ============================== -->
+  <header class="hp-header">
+    <div class="hp-container hp-header__inner">
+      <a
+        class="hp-brand"
+        routerLink="/"
+        aria-label="نظام الجوائز الجامعية — جامعة قنا — الصفحة الرئيسية"
+      >
+        <span class="hp-brand__logo">
+          <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" />
+        </span>
+        <span class="hp-brand__text">
+          <span class="hp-brand__title">نظام تميز</span>
+          <span class="hp-brand__sub">جامعة قنا</span>
+        </span>
+      </a>
+
+      <nav class="hp-nav" aria-label="التنقل الرئيسي">
+        <a class="hp-nav__link" routerLink="/">الرئيسية</a>
+        <a class="hp-nav__link" href="#team" (click)="goToTeam($event)">فريق العمل</a>
+        <a
+          class="hp-nav__link is-active"
+          routerLink="/help"
+          aria-current="page"
+        >المساعدة</a>
+      </nav>
+
+      <a class="hp-header__cta" [routerLink]="portalCta.link">
+        <i [ngClass]="portalCta.icon" aria-hidden="true"></i>
+        <span>{{ portalCta.label }}</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="help-main" class="hp-main" tabindex="-1">
+
+    <!-- =============================== HERO =============================== -->
+    <section class="hp-hero" aria-labelledby="help-title">
+      <div class="hp-container">
+        <span class="hp-hero__badge">
+          <i class="fa-solid fa-book-open-reader" aria-hidden="true"></i>
+          <span>دليل الاستخدام الرسمي</span>
+        </span>
+
+        <h1 id="help-title" class="hp-hero__title">مركز المساعدة والتوثيق</h1>
+
+        <p class="hp-hero__sub">
+          كل ما تحتاجه لاستخدام بوابة الجوائز الجامعية: الأدوار والصلاحيات، خطوات التقديم،
+          الحالات، التحكيم، التظلمات، والتقارير — في صفحة واحدة.
+        </p>
+
+        <ul class="hp-hero__facts" role="list">
+          <li>
+            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+            <span>أربع جوائز جامعية</span>
+          </li>
+          <li>
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            <span>أربعة أدوار</span>
+          </li>
+          <li>
+            <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+            <span>مسار تقديم وتحكيم متكامل</span>
+          </li>
+          <li>
+            <i class="fa-solid fa-language" aria-hidden="true"></i>
+            <span>واجهة عربية RTL</span>
+          </li>
+        </ul>
+
+        <!-- البحث المحلي -->
+        <div class="hp-search" role="search">
+          <label class="hp-search__label" for="help-search">ابحث في مركز المساعدة</label>
+          <div class="hp-search__field">
+            <i class="fa-solid fa-magnifying-glass hp-search__icon" aria-hidden="true"></i>
+            <input
+              id="help-search"
+              class="hp-search__input"
+              type="search"
+              autocomplete="off"
+              placeholder="مثال: تحكيم، تظلم، ملف، حالة الطلب…"
+              [value]="searchTerm"
+              (input)="onSearchInput($event)"
+              (keydown)="onSearchKeydown($event)"
+            />
+            <button
+              *ngIf="searchTerm"
+              type="button"
+              class="hp-search__clear"
+              (click)="clearSearch()"
+              aria-label="مسح البحث"
+            >
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <p class="hp-search__status hp-sr" aria-live="polite">
+            {{ searchResults.length }} نتيجة مطابقة
+          </p>
+
+          <div
+            id="help-search-results"
+            class="hp-search__results"
+            *ngIf="searchOpen"
+          >
+            <ul *ngIf="searchResults.length > 0; else noResults" role="list">
+              <li *ngFor="let result of searchResults; trackBy: trackBySection">
+                <button
+                  type="button"
+                  class="hp-search__result"
+                  (click)="goToSection(result.id); searchOpen = false"
+                >
+                  <span class="hp-search__result-icon" aria-hidden="true">
+                    <i [ngClass]="result.icon"></i>
+                  </span>
+                  <span class="hp-search__result-text">
+                    <span class="hp-search__result-title">{{ result.title }}</span>
+                    <span class="hp-search__result-desc">{{ result.summary }}</span>
+                  </span>
+                  <i class="fa-solid fa-arrow-left hp-search__result-arrow" aria-hidden="true"></i>
+                </button>
+              </li>
+            </ul>
+            <ng-template #noResults>
+              <p class="hp-search__empty">
+                لا توجد نتائج مطابقة. جرّب كلمة أخرى مثل «تحكيم» أو «تقرير».
+              </p>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================== LAYOUT =============================== -->
+    <div class="hp-container">
+      <div class="hp-layout">
+
+        <!-- ------------------------- دليل المحتويات ------------------------- -->
+        <aside class="hp-toc" [class.is-open]="tocOpen" aria-label="فهرس المحتويات">
+          <button
+            type="button"
+            class="hp-toc__toggle"
+            (click)="toggleToc()"
+            [attr.aria-expanded]="tocOpen"
+            aria-controls="toc-nav"
+          >
+            <span class="hp-toc__toggle-text">
+              <i class="fa-solid fa-list-ul" aria-hidden="true"></i>
+              <span>محتويات الصفحة</span>
+            </span>
+            <i
+              class="fa-solid hp-toc__toggle-chevron"
+              [ngClass]="tocOpen ? 'fa-chevron-up' : 'fa-chevron-down'"
+              aria-hidden="true"
+            ></i>
+          </button>
+
+          <nav id="toc-nav" class="hp-toc__nav" aria-label="محتويات الصفحة">
+            <h2 class="hp-toc__title">محتويات الصفحة</h2>
+            <ol class="hp-toc__list">
+              <li *ngFor="let section of sections; trackBy: trackBySection">
+                <a
+                  class="hp-toc__link"
+                  [class.is-active]="isActive(section.id)"
+                  [href]="'#' + section.id"
+                  [attr.aria-current]="isActive(section.id) ? 'true' : null"
+                  (click)="goToSection(section.id, $event)"
+                >
+                  <i [ngClass]="section.icon" aria-hidden="true"></i>
+                  <span>{{ section.title }}</span>
+                </a>
+              </li>
+            </ol>
+
+            <div class="hp-toc__foot">
+              <a class="hp-toc__foot-link" routerLink="/">
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                <span>العودة للصفحة الرئيسية</span>
+              </a>
+            </div>
+          </nav>
+        </aside>
+
+        <!-- ---------------------------- المحتوى ---------------------------- -->
+        <div class="hp-content">
+
+          <!-- 01 · نظرة عامة -->
+          <section id="about" class="hp-section" aria-labelledby="about-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">01</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-circle-info"></i>
+              </span>
+              <h2 id="about-title" class="hp-section__title">نظرة عامة على النظام</h2>
+            </header>
+
+            <p class="hp-lead">
+              «نظام تميز» هو بوابة جامعة قنا لإدارة الجوائز الجامعية إلكترونيًا. تجمع البوابة
+              مسار الجائزة كاملًا في مكان واحد: يختار المتقدم الجائزة ويقدّم طلبه، وتُسند
+              الطلبات إلى المحكّمين، ثم تراجعها اللجنة وتُعتمد النتائج وتُتاح التقارير.
+            </p>
+
+            <div class="hp-grid hp-grid--4">
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">تقديم إلكتروني</h3>
+                <p class="hp-card__text">
+                  نماذج إلكترونية لكل جائزة، مع حفظ كمسودة ثم تقديم نهائي.
+                </p>
+              </article>
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-gavel" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">تحكيم منظّم</h3>
+                <p class="hp-card__text">
+                  إسناد المحكّمين، وإدخال الدرجات، وحسم الحكم، وإنهاء التحكيم.
+                </p>
+              </article>
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">تظلمات</h3>
+                <p class="hp-card__text">
+                  مسار مستقل للتظلم في نظام النشر العلمي مع سبب مكتوب ومراجعة.
+                </p>
+              </article>
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">تقارير</h3>
+                <p class="hp-card__text">
+                  تقارير PDF لكل طلب حسب صلاحية الدور، قابلة للتنزيل.
+                </p>
+              </article>
+            </div>
+
+            <div class="hp-note">
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+              <p>
+                هذه الصفحة عامة ولا تحتاج تسجيل دخول. المعلومات الواردة فيها إرشادية،
+                بينما تبقى القيم الفعلية (المواعيد، الحدود، الصلاحيات) كما يضبطها مسؤول النظام.
+              </p>
+            </div>
+          </section>
+
+          <!-- 02 · البدء والوصول -->
+          <section id="start" class="hp-section" aria-labelledby="start-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">02</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-door-open"></i>
+              </span>
+              <h2 id="start-title" class="hp-section__title">البدء والوصول</h2>
+            </header>
+
+            <p class="hp-lead">
+              للوصول إلى شاشاتك، أنشئ حسابًا بالبريد الجامعي ثم أكّده، وبعد ذلك سجّل الدخول
+              لتنتقل تلقائيًا إلى لوحة دورك.
+            </p>
+
+            <h3 class="hp-h3">إنشاء حساب جديد — أربع خطوات</h3>
+            <ol class="hp-steps">
+              <li class="hp-step">
+                <span class="hp-step__num" aria-hidden="true">1</span>
+                <div>
+                  <h4 class="hp-step__title">البريد الإلكتروني</h4>
+                  <p class="hp-step__text">
+                    أدخل بريدك الجامعي المنتهي بـ <code>svu.edu.eg</code> أو
+                    <code>svnu.edu.eg</code>.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-step">
+                <span class="hp-step__num" aria-hidden="true">2</span>
+                <div>
+                  <h4 class="hp-step__title">التحقق</h4>
+                  <p class="hp-step__text">
+                    يُرسَل رمز تحقق من 6 أرقام إلى بريدك، وتُدخله لتأكيد ملكية البريد.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-step">
+                <span class="hp-step__num" aria-hidden="true">3</span>
+                <div>
+                  <h4 class="hp-step__title">البيانات الشخصية</h4>
+                  <p class="hp-step__text">
+                    الاسم الكامل، رقم الهاتف، الرقم القومي، الدرجة العلمية، والجامعة
+                    والكلية والقسم.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-step">
+                <span class="hp-step__num" aria-hidden="true">4</span>
+                <div>
+                  <h4 class="hp-step__title">تم التسجيل</h4>
+                  <p class="hp-step__text">
+                    بعد اكتمال البيانات يصبح الحساب جاهزًا لتسجيل الدخول.
+                  </p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                  تسجيل الدخول
+                </h3>
+                <ul class="hp-list">
+                  <li>أدخل البريد الجامعي وكلمة المرور من صفحة تسجيل الدخول.</li>
+                  <li>كلمة المرور 6 أحرف على الأقل، ويمكن إظهارها/إخفاؤها أثناء الكتابة.</li>
+                  <li>بعد الدخول تُفتح لوحة دورك مباشرة، ويمكنك التنقل من القائمة.</li>
+                </ul>
+              </article>
+
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-key" aria-hidden="true"></i>
+                  استعادة كلمة المرور
+                </h3>
+                <ul class="hp-list">
+                  <li>من صفحة الدخول اختر «نسيت كلمة المرور؟».</li>
+                  <li>يُرسَل رمز تحقق إلى بريدك الجامعي لتأكيد هويتك.</li>
+                  <li>عيّن كلمة مرور جديدة ثم سجّل الدخول بها.</li>
+                </ul>
+              </article>
+            </div>
+
+            <div class="hp-note hp-note--info">
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+              <p>
+                صفحتا الدخول وإنشاء الحساب مخصصتان لغير المسجّلين؛ وإذا كنت مسجّلًا بالفعل
+                فسيوجّهك النظام إلى لوحة دورك بدلًا منهما.
+              </p>
+            </div>
+          </section>
+
+          <!-- 03 · الأدوار -->
+          <section id="roles" class="hp-section" aria-labelledby="roles-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">03</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-users-gear"></i>
+              </span>
+              <h2 id="roles-title" class="hp-section__title">الأدوار والصلاحيات</h2>
+            </header>
+
+            <p class="hp-lead">
+              يحدد دور الحساب الشاشات المتاحة والأفعال المسموح بها. الأدوار أربعة، وكل دور
+              له لوحة رئيسية وقائمة تنقل خاصة.
+            </p>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-role" *ngFor="let role of roles; trackBy: trackByIndex">
+                <header class="hp-role__head">
+                  <span class="hp-role__icon" aria-hidden="true">
+                    <i [ngClass]="role.icon"></i>
+                  </span>
+                  <div>
+                    <h3 class="hp-role__name">{{ role.name }}</h3>
+                    <p class="hp-role__tag">{{ role.tag }}</p>
+                  </div>
+                </header>
+
+                <p class="hp-role__desc">{{ role.description }}</p>
+
+                <h4 class="hp-role__subtitle">أبرز ما يستطيعه</h4>
+                <ul class="hp-list hp-list--tight">
+                  <li *ngFor="let task of role.tasks">{{ task }}</li>
+                </ul>
+
+                <p class="hp-role__home">
+                  <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                  <span>شاشته الرئيسية: {{ role.homeLabel }}</span>
+                </p>
+              </article>
+            </div>
+
+            <div class="hp-note hp-note--warn">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <p>
+                رئيس اللجنة يدير حسابات المتقدمين والمحكّمين فقط، أما حسابات المديرين
+                ورؤساء اللجان فيديرها المدير. ولا يستطيع أي مستخدم تغيير دوره أو تعطيل
+                حسابه بنفسه، كما لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه.
+              </p>
+            </div>
+          </section>
+
+          <!-- 04 · الجوائز -->
+          <section id="awards" class="hp-section" aria-labelledby="awards-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">04</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-trophy"></i>
+              </span>
+              <h2 id="awards-title" class="hp-section__title">الجوائز والقطاعات</h2>
+            </header>
+
+            <p class="hp-lead">
+              يعمل النظام بأربع جوائز. الجوائز الثلاث الأولى (التفوق، التقديرية، التشجيعية)
+              تتوفر لكل قطاع بنموذج مستقل، أما جائزة النشر العلمي فهي نظام مستقل بذاته.
+            </p>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-award" *ngFor="let award of awards; trackBy: trackByTitle">
+                <span class="hp-award__icon" aria-hidden="true">
+                  <i [ngClass]="award.icon"></i>
+                </span>
+                <h3 class="hp-award__title">{{ award.title }}</h3>
+                <p class="hp-award__sectors">
+                  <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                  <span>{{ award.sectors }}</span>
+                </p>
+                <p class="hp-award__text">{{ award.description }}</p>
+                <p class="hp-award__note">{{ award.notes }}</p>
+              </article>
+            </div>
+
+            <h3 class="hp-h3">كيف تظهر الجوائز لك؟</h3>
+            <ul class="hp-list">
+              <li>تختار أولًا نظام الجائزة، ثم القطاع، ثم الجائزة الفرعية المتاحة.</li>
+              <li>يظهر في القائمة الجانبية ما يخص الجائزة المختارة وقطاعها ودورك فقط.</li>
+              <li>يمكنك دائمًا تغيير الاختيار من زر «تغيير نظام الجائزة».</li>
+              <li>عناصر التظلمات تظهر عند اختيار نظام النشر العلمي فقط.</li>
+            </ul>
+          </section>
+
+          <!-- 05 · لوحات التحكم -->
+          <section id="dashboard" class="hp-section" aria-labelledby="dashboard-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">05</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-gauge-high"></i>
+              </span>
+              <h2 id="dashboard-title" class="hp-section__title">لوحات التحكم</h2>
+            </header>
+
+            <p class="hp-lead">
+              لكل دور لوحة رئيسية تعرض المؤشرات الأهم واختصارات العمل. الأرقام تتحدث
+              تلقائيًا بحسب بيانات الجائزة والقطاع المختارين.
+            </p>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-user-graduate" aria-hidden="true"></i>
+                  لوحة المتقدم
+                </h3>
+                <ul class="hp-list">
+                  <li>إجمالي طلباتك، وعدد الطلبات في كل حالة.</li>
+                  <li>آخر الطلبات مع حالتها الحالية.</li>
+                  <li>اختصارات: الجوائز المتاحة، طلباتي، بدء طلب جديد، الملف الشخصي.</li>
+                  <li>مرشّح لعرض طلبات الجائزة والقطاع المختارين.</li>
+                </ul>
+              </article>
+
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-gavel" aria-hidden="true"></i>
+                  لوحة المحكّم
+                </h3>
+                <ul class="hp-list">
+                  <li>الطلبات المسندة إليك، وعددها في كل حالة.</li>
+                  <li>مؤشرات «معلّق، قيد المراجعة، تم التقييم، قيد تظلم، مكتمل».</li>
+                  <li>اختصر إلى مهام التحكيم والطلبات المسندة في كل جائزة.</li>
+                  <li>إمكانية متابعة طلباتك الشخصية كمتقدم من مجموعة «طلباتي».</li>
+                </ul>
+              </article>
+
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                  لوحة رئيس اللجنة
+                </h3>
+                <ul class="hp-list">
+                  <li>مؤشرات الطلبات موزّعة على الحالات.</li>
+                  <li>الوصول السريع لإدارة الطلبات والتقارير.</li>
+                  <li>متابعة التحكيم والتظلمات وتعديلات الحالات.</li>
+                </ul>
+              </article>
+
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+                  لوحة المدير
+                </h3>
+                <ul class="hp-list">
+                  <li>إجمالي المستخدمين وتوزيعهم: متقدمون، محكّمون، رؤساء لجان، مديرون.</li>
+                  <li>عدد الجوائز والفئات.</li>
+                  <li>توزيع حالات الجوائز الفرعية.</li>
+                </ul>
+              </article>
+            </div>
+
+            <div class="hp-note hp-note--info">
+              <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+              <p>
+                إذا ظهرت الأرقام صفرية، تأكد من اختيار الجائزة والقطاع الصحيحين؛ فمعظم
+                الشاشات تُفلتر بياناتها على نطاق الاختيار الحالي.
+              </p>
+            </div>
+          </section>
+
+          <!-- 06 · دورة حياة الطلب -->
+          <section id="workflow" class="hp-section" aria-labelledby="workflow-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">06</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-diagram-project"></i>
+              </span>
+              <h2 id="workflow-title" class="hp-section__title">دورة حياة الطلب</h2>
+            </header>
+
+            <p class="hp-lead">
+              ينتقل الطلب عبر مراحل واضحة، ولكل مرحلة طرف مسؤول وأثر مباشر على حالة الطلب.
+            </p>
+
+            <ol class="hp-flow">
+              <li class="hp-flow__item" *ngFor="let step of workflow; let i = index; trackBy: trackByIndex">
+                <span class="hp-flow__num" aria-hidden="true">{{ i + 1 }}</span>
+                <span class="hp-flow__icon" aria-hidden="true">
+                  <i [ngClass]="step.icon"></i>
+                </span>
+                <div class="hp-flow__body">
+                  <h3 class="hp-flow__title">{{ step.title }}</h3>
+                  <p class="hp-flow__text">{{ step.description }}</p>
+                  <span class="hp-flow__actor">
+                    <i class="fa-solid fa-user" aria-hidden="true"></i>
+                    {{ step.actor }}
+                  </span>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 07 · الحالات -->
+          <section id="statuses" class="hp-section" aria-labelledby="statuses-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">07</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-tags"></i>
+              </span>
+              <h2 id="statuses-title" class="hp-section__title">الحالات والمصطلحات</h2>
+            </header>
+
+            <p class="hp-lead">
+              تظهر الحالة كشارة ملوّنة على الطلب أو الجائزة. هذه هي الحالات الفعلية في
+              النظام ومعانيها.
+            </p>
+
+            <h3 class="hp-h3">حالات الطلب</h3>
+            <ul class="hp-status-list" role="list">
+              <li class="hp-status" *ngFor="let status of applicationStatuses; trackBy: trackByLabel">
+                <span class="hp-badge" [ngClass]="'hp-badge--' + status.tone">{{ status.label }}</span>
+                <p class="hp-status__text">{{ status.description }}</p>
+              </li>
+            </ul>
+
+            <h3 class="hp-h3">حالات الجائزة الفرعية</h3>
+            <ul class="hp-status-list" role="list">
+              <li class="hp-status" *ngFor="let status of awardStatuses; trackBy: trackByLabel">
+                <span class="hp-badge" [ngClass]="'hp-badge--' + status.tone">{{ status.label }}</span>
+                <p class="hp-status__text">{{ status.description }}</p>
+              </li>
+            </ul>
+
+            <h3 class="hp-h3">حكم المحكّم على التقييم</h3>
+            <ul class="hp-status-list" role="list">
+              <li class="hp-status" *ngFor="let status of judgmentStatuses; trackBy: trackByLabel">
+                <span class="hp-badge" [ngClass]="'hp-badge--' + status.tone">{{ status.label }}</span>
+                <p class="hp-status__text">{{ status.description }}</p>
+              </li>
+            </ul>
+
+            <h3 class="hp-h3">تقدّم المحكّم</h3>
+            <ul class="hp-status-list" role="list">
+              <li class="hp-status" *ngFor="let status of judgeProgress; trackBy: trackByLabel">
+                <span class="hp-badge" [ngClass]="'hp-badge--' + status.tone">{{ status.label }}</span>
+                <p class="hp-status__text">{{ status.description }}</p>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 08 · خطوات التقديم -->
+          <section id="apply" class="hp-section" aria-labelledby="apply-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">08</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-paper-plane"></i>
+              </span>
+              <h2 id="apply-title" class="hp-section__title">خطوات التقديم على جائزة</h2>
+            </header>
+
+            <p class="hp-lead">
+              هذه هي الخطوات التي يمر بها المتقدم فعليًا داخل البوابة، من اختيار الجائزة حتى
+              تقديم الطلب.
+            </p>
+
+            <ol class="hp-checklist">
+              <li class="hp-check">
+                <span class="hp-check__mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                <div>
+                  <h3 class="hp-check__title">اختر نظام الجائزة</h3>
+                  <p class="hp-check__text">
+                    من شاشة اختيار الجائزة، وإذا لم تكن هناك جائزة محددة فسيطلب منك النظام
+                    اختيارها أولًا.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-check">
+                <span class="hp-check__mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                <div>
+                  <h3 class="hp-check__title">اختر القطاع</h3>
+                  <p class="hp-check__text">
+                    القطاع يحدد شكل النموذج: العلوم التطبيقية، أو العلوم الإنسانية والتربوية
+                    والتجارية.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-check">
+                <span class="hp-check__mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                <div>
+                  <h3 class="hp-check__title">اختر الجائزة الفرعية</h3>
+                  <p class="hp-check__text">
+                    تظهر الجوائز المفتوحة أو المتاحة، ويمكنك فتح تفاصيل الجائزة قبل البدء.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-check">
+                <span class="hp-check__mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                <div>
+                  <h3 class="hp-check__title">املأ النموذج</h3>
+                  <p class="hp-check__text">
+                    أضف الأبحاث بحثًا بعد بحث، وأكمل بيانات النشاط العلمي والحقول المطلوبة،
+                    واحفظ كمسودة متى شئت.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-check">
+                <span class="hp-check__mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                <div>
+                  <h3 class="hp-check__title">راجع ثم قدّم</h3>
+                  <p class="hp-check__text">
+                    عند التقديم تُطبَّق كل القواعد ويصبح الطلب «معلّقًا»، ويُقفل التعديل حتى
+                    انتهاء المراجعة.
+                  </p>
+                </div>
+              </li>
+              <li class="hp-check">
+                <span class="hp-check__mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                <div>
+                  <h3 class="hp-check__title">تابع الحالة</h3>
+                  <p class="hp-check__text">
+                    من «طلباتي» أو لوحة التحكم تتابع انتقال الطلب بين الحالات حتى إعلان
+                    النتيجة.
+                  </p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="hp-note hp-note--warn">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <p>
+                التعديل بعد بدء المراجعة غير متاح افتراضيًا؛ وإذا احتجت إلى تعديل جوهري
+                فتواصل مع المشرف.
+              </p>
+            </div>
+          </section>
+
+          <!-- 09 · النماذج والحقول -->
+          <section id="fields" class="hp-section" aria-labelledby="fields-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">09</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-list-check"></i>
+              </span>
+              <h2 id="fields-title" class="hp-section__title">النماذج والحقول</h2>
+            </header>
+
+            <p class="hp-lead">
+              هذه مجاميع الحقول الحقيقية في نماذج الطلبات، وما إذا كانت إلزامية عند التقديم.
+              الحقول الاختيارية يمكن تركها فارغة في المسودة.
+            </p>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-panel" *ngFor="let group of fieldGroups; trackBy: trackByTitle">
+                <h3 class="hp-panel__title">
+                  <i [ngClass]="group.icon" aria-hidden="true"></i>
+                  {{ group.title }}
+                </h3>
+                <p class="hp-panel__scope">{{ group.scope }}</p>
+                <ul class="hp-list hp-list--tight">
+                  <li *ngFor="let field of group.fields">{{ field }}</li>
+                </ul>
+              </article>
+            </div>
+
+            <div class="hp-note hp-note--info">
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+              <p>
+                لا تظهر كل الحقول في كل الجوائز؛ فالنموذج يعرض ما يخص الجائزة والقطاع
+                المختارين فقط.
+              </p>
+            </div>
+          </section>
+
+          <!-- 10 · التحكيم -->
+          <section id="judging" class="hp-section" aria-labelledby="judging-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">10</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-gavel"></i>
+              </span>
+              <h2 id="judging-title" class="hp-section__title">التحكيم والتقييم</h2>
+            </header>
+
+            <p class="hp-lead">
+              التحكيم هو قلب النظام: تُسند الطلبات إلى محكّمين، ويُدخل كل محكّم تقييمه
+              المستقل، ثم تُجمع النتائج لاعتمادها.
+            </p>
+
+            <div class="hp-grid hp-grid--3">
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">الإسناد</h3>
+                <p class="hp-card__text">
+                  من محكّم واحد إلى ثلاثة محكّمين نشطين للطلب، ويُشترط ألا يكون مقدّم الطلب
+                  محكّمًا على طلبه.
+                </p>
+              </article>
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-play" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">بدء التحكيم</h3>
+                <p class="hp-card__text">
+                  لا تبدأ الدرجات قبل ضغط «بدء التحكيم»؛ وتتحوّل حالة تقدّمك إلى «بدأ التحكيم».
+                </p>
+              </article>
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">الإنهاء</h3>
+                <p class="hp-card__text">
+                  بعد إدخال الدرجات واختيار الحكم، أنهِ التحكيم. لا يمكن الرجوع بعد «أنهى
+                  التحكيم».
+                </p>
+              </article>
+            </div>
+
+            <h3 class="hp-h3">ماذا يُقيّم المحكّم؟</h3>
+            <p class="hp-text">
+              تختلف مجموعات التقييم بحسب الجائزة، وتشمل — بحسب النموذج — درجات مثل
+              <strong>h-index</strong>، و<strong>الاقتباسات</strong>، و<strong>دور الباحث</strong>،
+              و<strong>الربع (Quartile)</strong>، و<strong>الجوائز والمنح وبراءات الاختراع</strong>،
+              و<strong>عضوية الهيئات العلمية</strong>، و<strong>المشاركة في المؤتمرات</strong>،
+              و<strong>الإشراف على الرسائل العلمية</strong>، و<strong>المؤلفات العلمية</strong>،
+              و<strong>أنشطة التحكيم</strong>، و<strong>البحث الممول</strong>،
+              و<strong>الأنشطة المجتمعية</strong>.
+            </p>
+
+            <div class="hp-note">
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+              <p>
+                يحفظ النظام الحكم مستقلًا عن الدرجات: «قيد المراجعة» ثم «مقبول» أو «مرفوض»،
+                ويمكن تعديل الحكم ما دام المحكّم لم يُستبدل. درجات التحكيم وحالته قابلة
+                للمراجعة من شاشة التعديلات الاستثنائية عند الحاجة.
+              </p>
+            </div>
+          </section>
+
+          <!-- 11 · التظلمات -->
+          <section id="grievances" class="hp-section" aria-labelledby="grievances-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">11</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-scale-balanced"></i>
+              </span>
+              <h2 id="grievances-title" class="hp-section__title">التظلمات</h2>
+            </header>
+
+            <p class="hp-lead">
+              التظلم وسيلة رسمية لمراجعة نتيجة طلب بعد صدورها. وهو متاح في نظام النشر العلمي
+              فقط، ويُقدَّم بسبب مكتوب.
+            </p>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-user-pen" aria-hidden="true"></i>
+                  للمتقدم
+                </h3>
+                <ul class="hp-list">
+                  <li>افتح «التظلمات» من القائمة الجانبية (تظهر مع نظام النشر العلمي).</li>
+                  <li>اختر الطلب وقدّم التظلم مع كتابة السبب — الحقل إلزامي.</li>
+                  <li>تابع حالة التظلم من نفس الشاشة.</li>
+                  <li>قد يُفتح طلبك للتعديل إذا قُبل التظلم.</li>
+                </ul>
+              </article>
+
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                  للجنة والمحكّم
+                </h3>
+                <ul class="hp-list">
+                  <li>تراجع اللجنة التظلمات على مستوى الجائزة.</li>
+                  <li>يظهر للمحكّم ما أُسند إليه من تظلمات في «تظلمات مسندة إليّ».</li>
+                  <li>يمكن إعادة تقييم البحث/الطلب بعد التظلم وفق قرار اللجنة.</li>
+                </ul>
+              </article>
+            </div>
+
+            <div class="hp-note hp-note--warn">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+              <p>
+                حالة الجائزة «قيد تظلم» متاحة لجوائز النشر العلمي فقط؛ لذلك لا تظهر مسارات
+                التظلم في بقية الجوائز.
+              </p>
+            </div>
+          </section>
+
+          <!-- 12 · التعديلات الاستثنائية -->
+          <section id="exceptions" class="hp-section" aria-labelledby="exceptions-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">12</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </span>
+              <h2 id="exceptions-title" class="hp-section__title">التعديلات الاستثنائية</h2>
+            </header>
+
+            <p class="hp-lead">
+              شاشة مخصّصة لمدير النظام ورئيس اللجنة لمعالجة الحالات الخاصة، مع تسجيل كل تغيير
+              وإمكانية تتبّعه.
+            </p>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">تقييد التقديم</h3>
+                <p class="hp-panel__text">
+                  منع متقدّم من التقديم على جائزة في قطاع محدد حتى سنة الإفراج، مع رفع المنع
+                  أو إعادة فرضه عند الحاجة.
+                </p>
+              </article>
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">درجات التحكيم وحالة التحكيم</h3>
+                <p class="hp-panel__text">
+                  تعديل درجات أي تحكيم، وبدء التحكيم أو إنهاؤه أو إرجاعه للمحكّم، مع احتساب
+                  الإجماليات تلقائيًا.
+                </p>
+              </article>
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">ملاحظات الطلبات والتحكيم</h3>
+                <p class="hp-panel__text">
+                  كتابة ملاحظة على طلب أو تحكيم أو محكّم، مع التحكم في ظهورها لصاحب الطلب
+                  وإشعاره بها.
+                </p>
+              </article>
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">سجل تعديلات الطلبات</h3>
+                <p class="hp-panel__text">
+                  تتبّع أي تعديل على بيانات الطلبات: مَن عدّل ومتى، والحقل المتغيّر وقيمته
+                  قبل التعديل وبعده.
+                </p>
+              </article>
+            </div>
+          </section>
+
+          <!-- 13 · التقارير والإشعارات والملف الشخصي -->
+          <section id="reports" class="hp-section" aria-labelledby="reports-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">13</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-file-lines"></i>
+              </span>
+              <h2 id="reports-title" class="hp-section__title">التقارير والإشعارات والملف الشخصي</h2>
+            </header>
+
+            <div class="hp-grid hp-grid--3">
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">التقارير</h3>
+                <p class="hp-card__text">
+                  تقارير PDF مرتبطة بالطلبات، متاحة لكل دور حسب صلاحيته: تقارير خاصة
+                  للمتقدم والمحكّم، و«إدارة التقارير» للمدير ورئيس اللجنة.
+                </p>
+              </article>
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">الإشعارات</h3>
+                <p class="hp-card__text">
+                  تُنبّهك إلى الأحداث المهمة (مثل الملاحظات وحالات الطلب)، ويمكن فتح صفحة
+                  الإشعارات من الشريط العلوي.
+                </p>
+              </article>
+              <article class="hp-card">
+                <span class="hp-card__icon"><i class="fa-solid fa-id-card-clip" aria-hidden="true"></i></span>
+                <h3 class="hp-card__title">الملف الشخصي</h3>
+                <p class="hp-card__text">
+                  عرض وتحديث الاسم والبريد والهاتف والرقم القومي والدرجة العلمية والجامعة
+                  والكلية والقسم، وتغيير كلمة المرور.
+                </p>
+              </article>
+            </div>
+
+            <ul class="hp-list">
+              <li>زر تنزيل التقرير لا يعمل إذا لم يكن ملف التقرير موجودًا بعد.</li>
+              <li>للمتقدم والمحكّم يظهر التقرير الموقّع من رئيس اللجنة فقط.</li>
+              <li>يمكن البحث في التقارير وفلترتها حسب الصلاحية المتاحة لدورك.</li>
+            </ul>
+          </section>
+
+          <!-- 14 · التحقق -->
+          <section id="validation" class="hp-section" aria-labelledby="validation-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">14</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-shield-halved"></i>
+              </span>
+              <h2 id="validation-title" class="hp-section__title">التحقق من البيانات والملفات</h2>
+            </header>
+
+            <p class="hp-lead">
+              يطبّق النظام قواعد تحقق مختلفة بين «حفظ كمسودة» و«تقديم الطلب»، ليتيح لك العمل
+              على مراحل دون فقدان البيانات.
+            </p>
+
+            <div class="hp-grid hp-grid--2">
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                  حفظ كمسودة
+                </h3>
+                <ul class="hp-list">
+                  <li>يقبل بيانات ناقصة، فلا تُلزمك بكل الحقول المطلوبة.</li>
+                  <li>يتحقق من صحة الصيغة (رقم، تاريخ، رابط) ومن الحدود.</li>
+                  <li>لا يُلزمك بإرفاق ملفات الإثبات.</li>
+                  <li>المسودة لا تُحتسب في قاعدة الأهلية.</li>
+                </ul>
+              </article>
+
+              <article class="hp-panel">
+                <h3 class="hp-panel__title">
+                  <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                  تقديم الطلب
+                </h3>
+                <ul class="hp-list">
+                  <li>يشغّل كل القواعد: الحقول المطلوبة، والصيغ، والحدود.</li>
+                  <li>يُلزم بملفات الإثبات المطلوبة.</li>
+                  <li>يجب إضافة بحث واحد على الأقل.</li>
+                  <li>بعد التقديم يتحول الطلب إلى «معلّق» ويُقفل التعديل.</li>
+                </ul>
+              </article>
+            </div>
+
+            <h3 class="hp-h3">الملفات المقبولة</h3>
+            <div class="hp-file-rules">
+              <span class="hp-chip">
+                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                PDF
+              </span>
+              <span class="hp-chip">
+                <i class="fa-solid fa-image" aria-hidden="true"></i>
+                JPG / PNG / WEBP
+              </span>
+              <span class="hp-chip">
+                <i class="fa-solid fa-weight-hanging" aria-hidden="true"></i>
+                100 ميجابايت كحد أقصى
+              </span>
+            </div>
+            <p class="hp-text">
+              يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت للملف
+              الواحد. الملفات الأكبر أو الأنواع الأخرى تُرفض.
+            </p>
+
+            <h3 class="hp-h3">صيغ الحقول المقبولة</h3>
+            <div class="hp-grid hp-grid--3">
+              <article class="hp-pattern" *ngFor="let pattern of patterns; trackBy: trackByLabel">
+                <span class="hp-pattern__icon" aria-hidden="true">
+                  <i [ngClass]="pattern.icon"></i>
+                </span>
+                <h4 class="hp-pattern__title">{{ pattern.label }}</h4>
+                <code class="hp-pattern__example" dir="ltr">{{ pattern.example }}</code>
+                <p class="hp-pattern__hint">{{ pattern.hint }}</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- 15 · الأخطاء -->
+          <section id="errors" class="hp-section" aria-labelledby="errors-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">15</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-circle-exclamation"></i>
+              </span>
+              <h2 id="errors-title" class="hp-section__title">الأخطاء الشائعة وحلولها</h2>
+            </header>
+
+            <p class="hp-lead">
+              هذه رسائل حقيقية تظهر في النظام، ومع كل رسالة ما ينبغي فعله. ابحث عن نص الرسالة
+              في مربع البحث أعلاه للوصول السريع.
+            </p>
+
+            <div class="hp-error-group" *ngFor="let group of errorGroups; trackBy: trackByTitle">
+              <h3 class="hp-h3">
+                <i [ngClass]="group.icon" aria-hidden="true"></i>
+                {{ group.title }}
+              </h3>
+
+              <div class="hp-grid hp-grid--2">
+                <article class="hp-error" *ngFor="let item of group.items; trackBy: trackByTitle">
+                  <h4 class="hp-error__title">{{ item.title }}</h4>
+                  <p class="hp-error__message">
+                    <i class="fa-solid fa-quote-right" aria-hidden="true"></i>
+                    {{ item.message }}
+                  </p>
+                  <p class="hp-error__hint">
+                    <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+                    {{ item.hint }}
+                  </p>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- 16 · الأسئلة الشائعة -->
+          <section id="faq" class="hp-section" aria-labelledby="faq-title" tabindex="-1">
+            <header class="hp-section__head">
+              <span class="hp-section__num" aria-hidden="true">16</span>
+              <span class="hp-section__icon" aria-hidden="true">
+                <i class="fa-solid fa-circle-question"></i>
+              </span>
+              <h2 id="faq-title" class="hp-section__title">الأسئلة الشائعة</h2>
+            </header>
+
+            <div class="hp-faq">
+              <details class="hp-faq__item" *ngFor="let faq of faqs; trackBy: trackByQuestion">
+                <summary class="hp-faq__question">
+                  <span>{{ faq.question }}</span>
+                  <i class="fa-solid fa-chevron-down hp-faq__chevron" aria-hidden="true"></i>
+                </summary>
+                <p class="hp-faq__answer">{{ faq.answer }}</p>
+              </details>
+            </div>
+
+            <div class="hp-note">
+              <i class="fa-solid fa-headset" aria-hidden="true"></i>
+              <p>
+                لم تجد إجابتك؟ تواصل مع رئيس اللجنة أو مسؤول النظام في جامعتك؛ فهم الجهة
+                المسؤولة عن الحسابات والصلاحيات والمواعيد.
+              </p>
+            </div>
+          </section>
+
+          <button type="button" class="hp-top" (click)="scrollToTop($event)">
+            <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+            <span>إلى أعلى الصفحة</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============================== FOOTER ============================== -->
+  <footer class="hp-footer">
+    <div class="hp-container hp-footer__inner">
+      <div class="hp-footer__brand">
+        <span class="hp-footer__logo">
+          <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" loading="lazy" />
+        </span>
+        <div>
+          <p class="hp-footer__title">نظام الجوائز الجامعية</p>
+          <p class="hp-footer__sub">جامعة قنا</p>
+        </div>
+      </div>
+
+      <p class="hp-footer__blurb">
+        منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة.
+      </p>
+
+      <nav class="hp-footer__nav" aria-label="روابط التذييل">
+        <a routerLink="/">الرئيسية</a>
+        <a href="#team" (click)="goToTeam($event)">فريق العمل</a>
+        <a routerLink="/help" aria-current="page">المساعدة</a>
+        <a [routerLink]="portalCta.link">{{ portalCta.label }}</a>
+      </nav>
+    </div>
+
+    <div class="hp-container hp-footer__bottom">
+      <p>© {{ currentYear }} جامعة قنا — جميع الحقوق محفوظة</p>
+      <p class="hp-footer__security">
+        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        <span>بوابة موحّدة وآمنة</span>
+      </p>
+    </div>
+  </footer>
+
+</div>
