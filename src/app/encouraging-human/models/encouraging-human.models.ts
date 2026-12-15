@@ -125,7 +125,7 @@ export interface HumanResearchEntryBase {
   isSpecialized: boolean;
   /** بحث مفهرس Scopus/WOS درجة واحدة (3 درجات عند الغياب). */
   isScopusIndexed?: boolean;
-  /** تصنيف المجلس الأعلى للجامعات (يُستخدم في التقييم العلمي للبحوث الدولية). */
+  /** تصنيف المجلس الأعلى للجامعات (لأبحاث المجلس). */
   councilRatingBand?: HumanCouncilRatingBand;
   /** legacy — للتوافق فقط */
   journalRole?: HumanJournalRole | '';
@@ -351,13 +351,10 @@ export interface HumanResearchScore {
 
 
 export interface HumanEvaluationInput {
-  /** قسم النشر العلمي الدولي — بحد أقصى 45 */
+  /** أبحاث المجلس الأعلى للجامعات (أ-1) — بحد أقصى 25 */
   councilApprovedResearchScore?: number;
-  /** التقييم العلمي للبحوث الدولية — إجمالي 15 */
-  internationalResearchEvaluationScore?: Partial<{
-    researchTypeScore: number;
-    researchRoleScore: number;
-  }>;
+  /** أبحاث المجلات الدولية (أ-2) — بحد أقصى 35 */
+  internationalResearchScore?: number;
   scientificActivity?: Partial<{
     awardsGrantsPatents: number;
     scientificBodyMembership: number;
@@ -391,32 +388,28 @@ export interface HumanEvaluationGroup {
 }
 
 /*
- * ✅ مجموعات تقييم جائزة الجامعة التشجيعية — القطاع الإنساني (مطابق للباك — استمارة Z2):
- *   أ) النشر العلمي الدولي (45): جدول المجلس + جدول الأرباع (درجة البحث + درجة الدور)
- *   ب) التقييم العلمي للبحوث الدولية (15): نوع البحث (12) + أول باحث ومراسل (3)
- *   ج) النشاط العلمي والمجتمعي (40)
+ * ✅ مجموعات تقييم جائزة الجامعة التشجيعية — القطاع الإنساني (مطابق للباك والملف الرسمي):
+ *   أ) النشر العلمي الدولي (60): أ-1 أبحاث المجلس الأعلى (25) + أ-2 أبحاث المجلات الدولية (35)
+ *   ب) النشاط العلمي والمجتمعي (40)
  */
 export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
-    key: 'councilApprovedResearchScore',
+    key: 'publishing',
     title: 'النشر العلمي الدولي',
-    maxTotal: 45,
+    maxTotal: 60,
     criteria: [
       {
         path: 'councilApprovedResearchScore',
-        label: 'النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
-        max: 45,
-        hint: 'جدول أبحاث المجلس الأعلى + جدول الأبحاث الدولية (درجة البحث + درجة دور الباحث: وحيد=2، مراسل=1، مشارك=0)، لآخر 5 سنوات، بحد أقصى 45',
+        label: 'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات',
+        max: 25,
+        hint: 'جدول تقييم المجلس × نوع المجلة (7←5/4، 5-6←4/3، 3-4←3/2، 1-2←2/1)، بحد أقصى 25 (5 أبحاث كحد أقصى)',
       },
-    ],
-  },
-  {
-    key: 'internationalResearchEvaluationScore',
-    title: 'التقييم العلمي للبحوث الدولية (البحوث المنشورة آخر 5 سنوات)',
-    maxTotal: 15,
-    criteria: [
-      { path: 'researchTypeScore', label: 'أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة', max: 12, hint: 'مفهرسة في Scopus/WOS=3، فئة المجلس 4-7=2، فئة المجلس 1-3=1، لآخر 5 سنوات، بحد أقصى 12' },
-      { path: 'researchRoleScore', label: 'نصف درجة إذا كان اسم الباحث الأول باحث مراسل ولا يعطى أي نقاط إذا كان خلاف ذلك', max: 3, hint: 'نصف درجة لكل بحث يكون فيه الباحث أول المؤلفين ومراسلًا، بحد أقصى 3' },
+      {
+        path: 'internationalResearchScore',
+        label: 'أبحاث منشورة في مجلات دولية',
+        max: 35,
+        hint: 'جدول الربع × نوع المجلة × دور الباحث (Q1–Q4 × متخصصة/غير متخصصة × وحيد/مراسل/مشارك)، بحد أقصى 35 (5 أبحاث كحد أقصى)',
+      },
     ],
   },
   {
@@ -434,7 +427,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
         hint: 'رسالة ماجستير/دكتوراه=1، كتاب دولي=2، محلي/فصل=1؛ تحكيم مجلة دولية Scopus/WOS=1، محلية متخصصة=0.5، رسالة أو كتاب=0.5، لجان ترقيات=1؛ تحقيق وترجمة كتب=3 — بحد أقصى 10',
       },
       { path: 'fundedResearch', label: 'المشروعات البحثية الممولة - إنشاء مراكز ومعامل بحثية بالجامعة', max: 5, hint: 'باحث رئيسي/مركز أو معمل=2، باحث مشارك=1، مشاركة في مشروع جامعي=0.5 — بحد أقصى 5' },
-      { path: 'communityActivities', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاريع القومية - برامج ذات مردود مجتمعي - القوافل - عضوية لجان علمية بالجامعة أو خارجها - استشارات وخدمات مجتمعية - الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني - مشاركة في أعمال إنشائية - المشاركة في أعمال الجودة - الأنشطة الجامعية - مناصب إدارية أو مناصب مرموقة', max: 5, hint: 'أوزان الأنشطة والمناصب معًا (رئيس جامعة/نائب/مرموقة=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3) — بحد أقصى 5' },
+      { path: 'communityActivities', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاريع القومية - برامج ذات مردود مجتمعي - القوافل - عضوية لجان علمية بالجامعة أو خارجها - استشارات وخدمات مجتمعية - الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني - مشاركة في أعمال إنشائية - المشاركة في أعمال الجودة - الأنشطة الجامعية - مناصب إدارية أو مناصب مرموقة', max: 5, hint: 'المناصب الإدارية: رئيس جامعة أو نائب=5، عميد أو وكيل=4، رئيس قسم=3، مدير وحدة جودة=3، مدير برنامج=2، عضو لجان معايير=1 — بحد أقصى 5' },
     ],
   },
 ];
@@ -450,12 +443,10 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
 
 export interface HumanEvaluationScores {
   councilApprovedResearchScore?: number | null;
-  /** التقييم العلمي للبحوث الدولية (التشجيعية فقط) */
-  internationalResearchEvaluationScore?: {
-    total?: number | null;
-    researchTypeScore?: number | null;
-    researchRoleScore?: number | null;
-  } | null;
+  /** أبحاث المجلات الدولية (أ-2) — بحد أقصى 35 */
+  internationalResearchScore?: number | null;
+  /** القيمة القديمة المجمعة قبل الترحيل — للتوافق مع التقييمات المحفوظة */
+  legacyCouncilApprovedResearchScore?: number | null;
   scientificActivity?: {
     awardsGrantsPatents?: number | null;
     scientificBodyMembership?: number | null;
@@ -516,14 +507,10 @@ export interface HumanEvaluationView {
   status: string;
   statusColor: string;
   hasCouncil: boolean;
-  hasResearchEvaluation: boolean;
+  hasInternationalResearch: boolean;
   hasActivity: boolean;
   councilApprovedResearchScore: number;
-  researchEvaluation: {
-    researchTypeScore: number;
-    researchRoleScore: number;
-    total: number;
-  };
+  internationalResearchScore: number;
   activity: {
     awardsGrantsPatents: number;
     scientificBodyMembership: number;
@@ -587,8 +574,13 @@ export const HUMAN_QUARTILE_LABELS: Record<HumanQuartile, string> = {
   q4: 'Q4',
 };
 
-// حدود الباك لجائزة التشجيعية — القطاع الإنساني: 5 أبحاث قصوى
+// حدود الباك لجائزة التشجيعية — القطاع الإنساني: 5 أبحاث قصوى في كل جدول
 export const MAX_HUMAN_RESEARCH_ENTRIES = 5;
+export const MAX_COUNCIL_PAPERS = 5;
+export const MAX_INTERNATIONAL_PAPERS = 5;
+
+/** درجات دور الباحث المسموحة للأبحاث الدولية (وحيد/مراسل/مشارك). */
+export const HUMAN_ROLE_POINTS: readonly number[] = [2, 1, 0.5];
 
 export const MAX_FILE_SIZE = 100 * 1024 * 1024;
 export const ALLOWED_FILE_MIME_TYPES = [

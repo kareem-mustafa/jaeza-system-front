@@ -102,20 +102,44 @@
 
   <div class="sup-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
    <div class="sup-role-wrap" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
-    <strong class="sup-role-label">المحكّم</strong>
-    <article class="card card--entity sup-card">
+
+    <article class="card card--entity sup-card role--head">
 
       <!-- الحالة | المتقدم -->
       <div class="sup-top">
-        <span class="sup-status sup-status--{{ app.status }}">
+        <div class="sup-top__start">
+          <span class="sup-status sup-status--{{ app.status }}">
           <span class="sup-status__dot" aria-hidden="true"></span>
           {{ getStatusLabel(app.status) }}
         </span>
+          <button
+            type="button"
+            class="sup-note-toggle"
+            *ngIf="hasCardNote(app)"
+            [attr.aria-expanded]="isNoteOpen(app)"
+            title="ملاحظة على هذا الطلب"
+            (click)="toggleNote(app, $event)"
+          >
+            <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
+            <span>يرجى فتح الملاحظة</span>
+          </button>
+        </div>
         <span class="sup-owner-text">
           <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
           <span class="sup-owner-email" dir="ltr" *ngIf="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
-          <span class="sup-owner-degree" *ngIf="getApplicantDegree(app)">{{ getApplicantDegree(app) }}</span>
         </span>
+      </div>
+
+      <!-- بوب-أب ملاحظة الإدارة — نفس كارت المشرف -->
+      <div class="sup-note-pop" *ngIf="isNoteOpen(app)" (click)="$event.stopPropagation()">
+        <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
+        <ng-container *ngFor="let note of getCardNotes(app)">
+          <div class="sup-note-pop__meta" *ngIf="getCardNoteAuthor(note) || note.createdAt">
+            <span *ngIf="getCardNoteAuthor(note)">{{ getCardNoteAuthor(note) }}</span>
+            <span *ngIf="note.createdAt as noteDate">— {{ formatDate(noteDate) }}</span>
+          </div>
+          <p class="sup-note-pop__text">{{ note.body }}</p>
+        </ng-container>
       </div>
 
       <!-- الجائزة -->
@@ -131,31 +155,20 @@
         <span class="sup-chip sup-ref">
           رقم الطلب: <strong dir="ltr">{{ app.referenceCode || '—' }}</strong>
         </span>
-        <span class="sup-chip" *ngIf="getApplicantAffiliation(app)" [attr.title]="getApplicantAffiliation(app)">
-          الكلية والدرجة: <strong>{{ getApplicantAffiliation(app) }}</strong>
+        <span class="sup-chip sup-affil" *ngIf="getApplicantAffiliation(app)" [attr.title]="getApplicantAffiliation(app)">
+          الكلية والدرجة العلمية: <strong>{{ getApplicantAffiliation(app) }}</strong>
         </span>
         <span class="sup-chip">
           تاريخ التقديم: <strong>{{ formatDate(app.createdAt) }}</strong>
         </span>
-        <span class="sup-chip">
-          الأبحاث: <strong>{{ getResearchesCount(app) }}</strong>
-        </span>
-        <span class="sup-chip" *ngIf="app.judgmentIds?.length">
-          المحكّمون: <strong>{{ app.judgmentIds.length }}</strong>
-        </span>
-        <span class="sup-chip" *ngIf="app.finalAvgScore != null">
-          الدرجة النهائية: <strong>{{ app.finalAvgScore }}</strong>
-        </span>
+        
+        
+        
         <span class="sup-chip" *ngIf="app.updatedAt">
           آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong>
         </span>
-        <span class="sup-chip">
-          الخطوة الجاية: <strong>{{ getNextStep(app) }}</strong>
-        </span>
+        
       </div>
-
-      <!-- ملاحظات الإدارة — تظهر للمحكّم عند وجود ملاحظة على هذا الطلب -->
-      <app-applicant-notes *ngIf="app._id" [applicationId]="app._id"></app-applicant-notes>
 
       <!-- الأزرار -->
       <div class="sup-actions">

@@ -33,7 +33,6 @@ import {
   MAX_HUMAN_RESEARCH_ENTRIES,
   createBlankHumanCouncilEntry,
   createBlankHumanInternationalEntry,
-  createBlankHumanScientificEntry,
   HUMAN_STATUS_LABELS,
 } from '../models/encouraging-human.models';
 import { FormRulesService } from '../../core/services/form-rules.service';
@@ -48,7 +47,7 @@ import {
 } from '../utils/encouraging-human-routes';
 import { FormFieldError } from '../../core/services/form-rules.service';
 import { toDateInputValue } from '../../core/utils/date-input';
-import { awardKind, AwardResearchSection } from '../../core/award-form/award-kinds.config';
+import { awardKind } from '../../core/award-form/award-kinds.config';
 import { AwardKindKey } from '../../core/award-form/award-kinds.config';
 import { AwardFieldHints, ScoreHint, awardFieldHints, proofScoreHint } from '../../core/award-form/award-field-hints.config';
 import { researchEntriesErrors } from '../../core/award-form/research-requirements';
@@ -129,7 +128,7 @@ interface ReviewSectionVm {
   count: number;
   step: number;
   subStep: number | null;
-  kind: 'research' | 'activities' | 'classification';
+  kind: 'research' | 'activities';
 }
 
 @Component({
@@ -170,15 +169,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   proofHint(key: string): ScoreHint {
     return proofScoreHint(this.awardKindKey, key);
   }
-  readonly scientificSection: AwardResearchSection = {
-    arrayName: 'scientificInternationalResearch',
-    title: 'الأبحاث الدولية (التقييم العلمي)',
-    enabled: true,
-    hasResearcherRole: true,
-    hasQuartile: true,
-    requiresProof: false,
-  };
-
   /* عناوين القسمين الفرعيين للنشر — بصياغة الاستمارة الرسمية (Z2) */
   readonly councilResearchSectionTitle =
     'أبحاث منشورة في مجلات مقيّمة من المجلس الأعلى للجامعات';
@@ -186,12 +176,11 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     'أبحاث منشورة في مجلات دولية (Scopus / WOS)';
 
   readonly stepPublishingTitle = 'النشر العلمي الدولي';
-  readonly stepClassificationTitle = 'التقييم العلمي للبحوث الدولية';
   readonly stepScientificTitle = 'النشاط العلمي والمجتمعي';
 
   readonly stepReviewTitle = this.kind.steps[this.kind.steps.length - 1].title;
 
-  /** بنود قسم ج) النشاط العلمي والمجتمعي — بالترتيب والصياغة الرسمية (Z2). */
+  /** بنود قسم ب) النشاط العلمي والمجتمعي — بالترتيب والصياغة الرسمية (Z2). */
   readonly activityItemsMeta: Array<{
     num: number;
     title: string;
@@ -400,8 +389,8 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private static readonly SCORED_CATS = ['awardsGrantsPatents', 'scientificBodyMembership'];
   private static readonly SCORE_CAP = 5;
 
-  // تقسيمة التشجيعية الرسمية: بيانات شخصية → النشر العلمي الدولي → التقييم العلمي
-  // للبحوث الدولية (15) → النشاط العلمي والمجتمعي (البنود 1–6 بما فيها المجتمعية
+  // تقسيمة التشجيعية الرسمية: بيانات شخصية → النشر العلمي الدولي (القسم أ)
+  // → النشاط العلمي والمجتمعي (القسم ب، البنود 1–6 بما فيها المجتمعية
   // والمناصب الإدارية) → المراجعة والتقديم.
   readonly STEPS = (() => {
     const s = this.kind.steps;
@@ -409,9 +398,8 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     return [
       { num: 1, label: s[0].title, icon: s[0].icon },
       { num: 2, label: this.stepPublishingTitle, icon: s[2].icon },
-      { num: 3, label: this.stepClassificationTitle, icon: 'fa-solid fa-microscope' },
-      { num: 4, label: this.stepScientificTitle, icon: s[3].icon },
-      { num: 5, label: last.title, icon: last.icon },
+      { num: 3, label: this.stepScientificTitle, icon: s[3].icon },
+      { num: 4, label: last.title, icon: last.icon },
     ];
   })();
   readonly TOTAL_STEPS = this.STEPS.length;
@@ -754,7 +742,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
       councilApprovedResearch: this.fb.array([]),
       internationalResearchEvaluation: this.fb.array([]),
-      scientificInternationalResearch: this.fb.array([]),
 
       // internationalPublishing حُذف من استمارة هذه الجائزة في الباك — لا يُبنى ولا يُرسَل.
 
@@ -997,14 +984,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     return this.form.get('councilApprovedResearch') as FormArray;
   }
 
-  get scientificEntries(): FormArray {
-    return this.form.get('scientificInternationalResearch') as FormArray;
-  }
-
-  getScientificEntryGroup(index: number): FormGroup {
-    return this.scientificEntries.at(index) as FormGroup;
-  }
-
   getEntryGroup(index: number): FormGroup {
     return this.entries.at(index) as FormGroup;
   }
@@ -1059,31 +1038,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     );
   }
 
-  private openScientificEntries = new Set<number>([0]);
-
-  isScientificOpen(i: number): boolean {
-    return this.openScientificEntries.has(i);
-  }
-  toggleScientificEntry(i: number): void {
-    if (this.openScientificEntries.has(i)) this.openScientificEntries.delete(i);
-    else this.openScientificEntries.add(i);
-    this.cdr.markForCheck();
-  }
-  openAllScientific(): void {
-    this.scientificEntries.controls.forEach((_, i) => this.openScientificEntries.add(i));
-    this.cdr.markForCheck();
-  }
-  collapseAllScientific(): void {
-    this.openScientificEntries.clear();
-    this.cdr.markForCheck();
-  }
-  get allScientificOpen(): boolean {
-    return (
-      this.scientificEntries.length > 0 &&
-      this.openScientificEntries.size === this.scientificEntries.length
-    );
-  }
-
   private entrySummaryOf(g: FormGroup): string {
     const title = String(g.get('researchTitle')?.value || '').trim();
     const journal = String(g.get('journalTitle')?.value || '').trim();
@@ -1099,10 +1053,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   getCouncilEntrySummary(i: number): string {
     return this.entrySummaryOf(this.getCouncilEntryGroup(i));
   }
-  getScientificEntrySummary(i: number): string {
-    return this.entrySummaryOf(this.getScientificEntryGroup(i));
-  }
-
   /** الحقول المطلوبة في بطاقة الأبحاث الدولية — مطابقة لقواعد researchEntriesErrors. */
   private static readonly INTERNATIONAL_REQUIRED_FIELDS = [
     'researchTitle',
@@ -1158,28 +1108,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     );
   }
 
-  private static readonly SCIENTIFIC_REQUIRED_FIELDS = [
-    'researchTitle',
-    'researchUrl',
-    'journalTitle',
-    'journalUrl',
-    'journal_ISSN',
-    'impactFactor',
-    'pageCountFrom',
-    'pageCountTo',
-    'DOIFactor',
-    'publishDate',
-    'researcherRole',
-    'classification',
-  ];
-
-  getScientificEntryStatus(i: number): 'empty' | 'partial' | 'complete' {
-    return this.entryStatusOf(
-      this.getScientificEntryGroup(i),
-      HumanEncouragingApplicationFormComponent.SCIENTIFIC_REQUIRED_FIELDS,
-    );
-  }
-
   getEntryStatusLabel(i: number): string {
     switch (this.getEntryStatus(i)) {
       case 'complete':
@@ -1212,27 +1140,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   }
   getCouncilEntryStatusColor(i: number): string {
     switch (this.getCouncilEntryStatus(i)) {
-      case 'complete':
-        return 'green';
-      case 'partial':
-        return 'yellow';
-      default:
-        return 'gray';
-    }
-  }
-
-  getScientificEntryStatusLabel(i: number): string {
-    switch (this.getScientificEntryStatus(i)) {
-      case 'complete':
-        return 'مكتمل';
-      case 'partial':
-        return 'غير مكتمل';
-      default:
-        return 'فارغ';
-    }
-  }
-  getScientificEntryStatusColor(i: number): string {
-    switch (this.getScientificEntryStatus(i)) {
       case 'complete':
         return 'green';
       case 'partial':
@@ -1295,8 +1202,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   private groupForPath(path: string): string {
     const p = String(path || '');
-    if (/(\.|^)(councilRatingBand|isScopusIndexed|quartile)$/.test(p)) return 'classification';
-    if (p.startsWith('scientificInternationalResearch')) return 'classification';
     if (p.startsWith('councilApprovedResearch')) return 'council';
     if (p.startsWith('internationalResearchEvaluation')) return 'international';
     if (p.startsWith('scientificActivity.communityActivities')) return 'administrative';
@@ -1447,11 +1352,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const internationalErrors = researchEntriesErrors(this.entries, this.kind.research.international, {
       includeAuthors: false,
     });
-    const scientificErrors = researchEntriesErrors(this.scientificEntries, this.scientificSection, {
-      includeAuthors: false,
-    });
-
-    errors.push(...councilErrors, ...internationalErrors, ...scientificErrors);
+    errors.push(...councilErrors, ...internationalErrors);
 
     return errors;
   }
@@ -1560,17 +1461,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
     // كل بطاقات الأبحاث مفتوحة افتراضيًا عند التحميل
     this.openEntries = new Set<number>(this.entries.controls.map((_, i) => i));
-
-    this.scientificEntries.clear();
-    const scientificEntries = Array.isArray(app.scientificInternationalResearch)
-      ? app.scientificInternationalResearch
-      : [];
-    scientificEntries.forEach((entry) => {
-      this.scientificEntries.push(this.buildScientificEntryGroupFromModel(entry));
-    });
-    this.openScientificEntries = new Set<number>(
-      this.scientificEntries.controls.map((_, i) => i),
-    );
 
     this.patchQuietly(() => this.patchScientificActivity(app.scientificActivity || {}));
     this.restoreSavedProofs(app);
@@ -1826,21 +1716,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     return this.formRules.validators('encouragingHuman', `councilApprovedResearch.*.${field}`);
   }
 
-  private scientificEntryValidators(field: string) {
-    return this.formRules.validators(
-      'encouragingHuman',
-      `scientificInternationalResearch.*.${field}`,
-    );
-  }
-
-  isScientificEntryRequired(field: string): boolean {
-    const rule = this.formRules.field(
-      'encouragingHuman',
-      `scientificInternationalResearch.*.${field}`,
-    );
-    return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
-  }
-
   isEntryRequired(field: string): boolean {
     const rule = this.formRules.field(
       'encouragingHuman',
@@ -1863,7 +1738,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private buildEntryBaseControls(
     entry: any,
     options: {
-      validatorsFor?: 'council' | 'international' | 'scientific' | 'none';
+      validatorsFor?: 'council' | 'international' | 'none';
     } = {},
   ): Record<string, AbstractControl> {
     const { validatorsFor = 'international' } = options;
@@ -1871,7 +1746,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const v = (field: string) => {
       if (validatorsFor === 'none') return undefined;
       if (validatorsFor === 'council') return this.councilEntryValidators(field);
-      if (validatorsFor === 'scientific') return this.scientificEntryValidators(field);
       return this.entryValidators(field);
     };
 
@@ -1945,88 +1819,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     });
 
     return group;
-  }
-
-  private buildScientificEntryGroupFromModel(entry: any): FormGroup {
-    const researcherRole: HumanResearcherRole =
-      (entry.researcherRole as HumanResearcherRole) || 'وحيد';
-    const classification = entry.classification === 'council' ? 'council' : entry.classification === 'scopusWos' ? 'scopusWos' : '';
-    const quartile: HumanQuartile | null =
-      classification === 'scopusWos' && entry.isScopusIndexed === true
-        ? (entry.quartile as HumanQuartile) || 'q1'
-        : null;
-
-    const group = this.fb.group({
-      ...this.buildEntryBaseControls(entry, { validatorsFor: 'scientific' }),
-      quartile: this.fb.control(quartile, (control: AbstractControl) =>
-        control.parent?.get('classification')?.value === 'scopusWos' &&
-        control.parent?.get('isScopusIndexed')?.value === true &&
-        !control.value
-          ? { required: true }
-          : null,
-      ),
-      researcherRole: this.fb.control(researcherRole, Validators.required),
-      classification: this.fb.control(classification, Validators.required),
-      councilRatingBand: this.fb.control(
-        classification === 'council' ? entry.councilRatingBand || '' : '',
-        (control: AbstractControl) =>
-          control.parent?.get('classification')?.value === 'council' && !control.value
-            ? { required: true }
-            : null,
-      ),
-    });
-
-    const classificationCtrl = group.get('classification');
-    const quartileCtrl = group.get('quartile');
-    const councilBandCtrl = group.get('councilRatingBand');
-    classificationCtrl?.valueChanges.subscribe((value) => {
-      if (value !== 'council') councilBandCtrl?.setValue('', { emitEvent: false });
-      if (value !== 'scopusWos') quartileCtrl?.setValue(null, { emitEvent: false });
-      quartileCtrl?.updateValueAndValidity({ emitEvent: false });
-      councilBandCtrl?.updateValueAndValidity({ emitEvent: false });
-      this.cdr.markForCheck();
-    });
-    const scopusCtrl = group.get('isScopusIndexed');
-    scopusCtrl?.valueChanges.subscribe((indexed) => {
-      if (indexed !== true) quartileCtrl?.setValue(null, { emitEvent: false });
-      quartileCtrl?.updateValueAndValidity({ emitEvent: false });
-      this.cdr.markForCheck();
-    });
-
-    return group;
-  }
-
-  private createScientificEntryGroup(): FormGroup {
-    return this.buildScientificEntryGroupFromModel(createBlankHumanScientificEntry());
-  }
-
-  addScientificEntry(): void {
-    if (this.MAX_ENTRIES != null && this.scientificEntries.length >= this.MAX_ENTRIES) return;
-    this.scientificEntries.push(this.createScientificEntryGroup());
-    this.openScientificEntries.add(this.scientificEntries.length - 1);
-    this.errorMessage = '';
-    this.cdr.markForCheck();
-  }
-
-  async removeScientificEntry(index: number): Promise<void> {
-    if (this.scientificEntries.length <= 0) return;
-    const confirmed = await this.confirmationService.confirm('هل أنت متأكد من حذف هذا البحث؟', {
-      title: 'حذف البحث',
-      confirmText: 'نعم، احذف',
-      cancelText: 'إلغاء',
-      tone: 'danger',
-    });
-    if (!confirmed) return;
-
-    this.scientificEntries.removeAt(index);
-    const newOpen = new Set<number>();
-    this.openScientificEntries.forEach((idx) => {
-      if (idx === index) return;
-      newOpen.add(idx > index ? idx - 1 : idx);
-    });
-    this.openScientificEntries = newOpen;
-    this.errorMessage = '';
-    this.cdr.markForCheck();
   }
 
   private createEntryGroup(): FormGroup {
@@ -2873,18 +2665,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       );
     }
 
-    if (parts[0] === 'scientificInternationalResearch') {
-      const idx = Number(parts[1]);
-      if (!Number.isInteger(idx)) return q('.journals-section');
-      const card = byId(`scientific-entry-card-${idx}`);
-      if (!card) return null;
-      return (
-        card.querySelector<HTMLElement>(`[formcontrolname="${last}"]`) ??
-        card.querySelector<HTMLElement>('.research-card-head') ??
-        card
-      );
-    }
-
     if (parts[0] === 'councilApprovedResearch') {
       const idx = Number(parts[1]);
       if (!Number.isInteger(idx)) return q('.journals-section');
@@ -3210,14 +2990,11 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   private stepForPath(path: string): number | null {
     const p = String(path || '');
-    if (p.startsWith('scientificInternationalResearch')) return 3;
     if (p.startsWith('councilApprovedResearch') || p.startsWith('internationalResearchEvaluation')) {
-      // حقول التصنيف (Scopus / المجلس الأعلى / الربع) تُستكمل في خطوة التقييم العلمي (3)
-      if (/(\.|^)(councilRatingBand|isScopusIndexed|quartile)$/.test(p)) return 3;
       return 2;
     }
-    // كل بنود النشاط العلمي والمجتمعي (بما فيها المجتمعية والمناصب) في خطوة واحدة (4)
-    if (p.startsWith('scientificActivity')) return 4;
+    // كل بنود النشاط العلمي والمجتمعي (القسم ب، بما فيها المجتمعية والمناصب) في خطوة واحدة (3)
+    if (p.startsWith('scientificActivity')) return 3;
     return 1;
   }
 
@@ -3296,7 +3073,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
     appendResearchEntries(fd, this.kind.research.council, this.councilEntries);
     appendResearchEntries(fd, this.kind.research.international, this.entries);
-    appendResearchEntries(fd, this.scientificSection, this.scientificEntries);
 
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
     // ⚠️ ملفات الإثبات تُلحق بالـ payload (multipart) — لازم تتضاف بعد باقي الحقول
@@ -3800,20 +3576,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       });
     }
 
-    const classificationCount = this.reviewClassificationRows().length;
-    if (classificationCount > 0) {
-      sections.push({
-        id: 'research-classification',
-        formPath: 'internationalResearchEvaluation',
-        title: this.stepClassificationTitle,
-        icon: 'fa-solid fa-microscope',
-        count: classificationCount,
-        step: 3,
-        subStep: null,
-        kind: 'classification',
-      });
-    }
-
     if (this.reviewActivityCount > 0) {
       sections.push({
         id: 'scientific-activities',
@@ -3821,57 +3583,13 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         title: this.stepScientificTitle,
         icon: this.kind.steps[3]?.icon || 'fa-solid fa-flask',
         count: this.reviewActivityCount,
-        step: 4,
+        step: 3,
         subStep: null,
         kind: 'activities',
       });
     }
 
     return sections;
-  }
-
-  /** صفوف قسم «التقييم العلمي للبحوث الدولية» في صفحة المراجعة — تصنيف كل بحث فقط. */
-  reviewClassificationRows(): Array<{ id: string; title: string; chips: string[] }> {
-    const rows: Array<{ id: string; title: string; chips: string[] }> = [];
-
-    this.councilEntries.controls.forEach((control, index) => {
-      const group = control as FormGroup;
-      if (!this.reviewHasMeaningfulData(group, 'councilApprovedResearch.*')) return;
-      const band = String(group.get('councilRatingBand')?.value || '').trim();
-      const scopus = group.get('isScopusIndexed')?.value === true;
-      rows.push({
-        id: `council-classification-${index}`,
-        title:
-          String(group.get('researchTitle')?.value || '').trim() ||
-          String(group.get('journalTitle')?.value || '').trim() ||
-          `بحث المجلس رقم ${index + 1}`,
-        chips: [
-          scopus ? 'Scopus/WOS' : '',
-          band ? `تصنيف المجلس الأعلى: ${band}` : 'بدون تصنيف مجلس',
-        ].filter(Boolean),
-      });
-    });
-
-    this.entries.controls.forEach((control, index) => {
-      const group = control as FormGroup;
-      if (!this.reviewHasMeaningfulData(group, 'internationalResearchEvaluation.*')) return;
-      const scopus = group.get('isScopusIndexed')?.value === true;
-      const quartile = String(group.get('quartile')?.value || '').trim();
-      const band = String(group.get('councilRatingBand')?.value || '').trim();
-      rows.push({
-        id: `international-classification-${index}`,
-        title:
-          String(group.get('researchTitle')?.value || '').trim() ||
-          String(group.get('journalTitle')?.value || '').trim() ||
-          `البحث الدولي رقم ${index + 1}`,
-        chips: [
-          scopus ? `Scopus/WOS${quartile ? ` — ${quartile.toUpperCase()}` : ''}` : 'غير مفهرسة في Scopus/WOS',
-          band ? `تصنيف المجلس الأعلى: ${band}` : '',
-        ].filter(Boolean),
-      });
-    });
-
-    return rows;
   }
 
   scrollToReviewSection(id: string): void {

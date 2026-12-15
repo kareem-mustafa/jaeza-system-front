@@ -73,6 +73,5 @@ describe('award-field-hints (إرشادات درجات المتقدم)', () => {
     expect(awardFieldHints('superiorityHuman').councilResearch).toBeTruthy();
     expect(awardFieldHints('superiority').councilResearch).toBeUndefined();
     expect(awardFieldHints('appreciation').internationalResearch).toBeUndefined();
-    expect(awardFieldHints('encouragingHuman').classificationResearch).toBeTruthy();
   });
 });

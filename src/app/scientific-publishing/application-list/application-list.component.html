@@ -148,7 +148,7 @@
   <!-- Cards — كارت الدور: تسمية فوق الكارت + شريط علوي ملوّن حسب الدور -->
   <div class="sup-grid card-grid" *ngIf="!loading && filteredApplications.length > 0">
    <div class="sup-role-wrap" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
-    <strong class="sup-role-label">{{ roleArea === 'judge' ? 'المحكّم' : 'الإدارة' }}</strong>
+
     <article
       class="card card--entity sup-card is-clickable"
       [class.role--judge]="roleArea === 'judge'"
@@ -202,36 +202,20 @@
         <span class="sup-chip sup-ref">
           رقم الطلب: <strong dir="ltr">{{ app.referenceCode || '—' }}</strong>
         </span>
-        <span class="sup-chip" *ngIf="getApplicantAffiliation(app)" [title]="getApplicantAffiliation(app)">
-          الكلية والدرجة: <strong>{{ getApplicantAffiliation(app) }}</strong>
+        <span class="sup-chip sup-affil" *ngIf="getApplicantAffiliation(app)" [title]="getApplicantAffiliation(app)">
+          الكلية والدرجة العلمية: <strong>{{ getApplicantAffiliation(app) }}</strong>
         </span>
         <span class="sup-chip">
           تاريخ التقديم: <strong>{{ formatDateTime(app.createdAt) }}</strong>
         </span>
-        <span class="sup-chip">
-          الأبحاث: <strong>{{ getJournalsCount(app) }}</strong>
-        </span>
-        <span
-          class="sup-chip"
-          *ngIf="roleArea !== 'judge'"
-          [class.sup-chip--warn]="getJudgesCount(app) === 0"
-          [title]="getJudgesCount(app) === 0 ? 'لم يُعيَّن محكّم بعد' : ''"
-        >
-          المحكّمون: <strong>{{ getJudgesProgress(app) }}</strong>
-        </span>
-        <span class="sup-chip" *ngIf="getEligibilityLabel(app)" [class.sup-chip--warn]="getEligibilityLabel(app) === 'ممنوع'">
-          أهلية التقديم: <strong>{{ getEligibilityLabel(app) }}</strong>
-        </span>
+        
+        
+        
         <span class="sup-chip" *ngIf="app.updatedAt">
           آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong>
         </span>
-        <span class="sup-chip">
-          الخطوة الجاية: <strong>{{ getNextStep(app) }}</strong>
-        </span>
+        
       </div>
-
-      <!-- ملاحظات المحكّم في وضع المحكّم -->
-      <app-applicant-notes *ngIf="roleArea === 'judge' && app._id" [applicationId]="app._id"></app-applicant-notes>
 
       <!-- الأزرار -->
       <div class="sup-actions" (click)="$event.stopPropagation()">

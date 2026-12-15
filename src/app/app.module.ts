@@ -77,6 +77,7 @@ import { FileItemComponent } from './shared/ui/file-item/file-item.component';
 import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-header.component';
 import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
 import { FieldScoreHintComponent } from './shared/ui/award-form/field-score-hint.component';
+import { AwardScoringGuideComponent } from './shared/ui/award-scoring-guide/award-scoring-guide.component';
 import { SearchableSelectComponent } from './shared/ui/searchable-select/searchable-select.component';
 import { ApplicantNotesComponent } from './shared/ui/applicant-notes/applicant-notes.component';
 import { ExcHeaderComponent } from './exceptions/shared/exc-header.component';
@@ -201,6 +202,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     AwardFormHeaderComponent,
     AwardFormSectionComponent,
     FieldScoreHintComponent,
+    AwardScoringGuideComponent,
     SearchableSelectComponent,
     ApplicantNotesComponent,
 

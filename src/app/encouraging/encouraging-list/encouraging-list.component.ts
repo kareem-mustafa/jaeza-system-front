@@ -511,7 +511,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
     if (!applicant || typeof applicant === 'string') return '';
     const fmt = (v: any): string =>
       !v ? '' : typeof v === 'string' ? v : v.title || v.name || '';
-    return [fmt(applicant.college), fmt(applicant.scientificDegree) || fmt(applicant.department)]
+    return [fmt(applicant.college), fmt(applicant.department), fmt(applicant.scientificDegree) || fmt(applicant.degree)]
       .filter(Boolean)
       .join(' — ');
   }

@@ -1,0 +1,142 @@
+<section
+  *ngIf="isScientificPublishing"
+  class="hd-panel guide-panel guide-panel--plain"
+  id="sec-scoring-guide"
+  dir="rtl"
+>
+  <p class="guide-plain-text">هذه الجائزة لا تُقيَّم بدرجات — المحكّم يقبل أو يرفض كل بحث</p>
+</section>
+
+<section
+  *ngIf="!isScientificPublishing && config"
+  class="hd-panel guide-panel"
+  [class.guide-panel--compact]="compact"
+  id="sec-scoring-guide"
+  dir="rtl"
+>
+  <div class="guide-head">
+    <div class="guide-head__text">
+      <h2 class="guide-title">كيفية احتساب وتقييم الدرجات</h2>
+      <p class="guide-subtitle">{{ config.title }}</p>
+    </div>
+    <span class="guide-total-badge">{{ config.total }} درجة</span>
+  </div>
+
+  <!-- الجداول المرجعية -->
+  <div class="guide-refs" *ngIf="showCouncilTable || showInternationalTable || showScienceTables">
+    <div class="guide-ref" *ngIf="showCouncilTable">
+      <h3 class="guide-ref__title">جدول أبحاث المجلس الأعلى للجامعات</h3>
+      <div class="guide-table-wrap">
+        <table class="ds-table guide-table">
+          <thead>
+            <tr>
+              <th>نطاق المجلس</th>
+              <th>مجلة متخصصة</th>
+              <th>مجلة غير متخصصة</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of councilRows; trackBy: trackRow">
+              <td dir="ltr">{{ row.band }}</td>
+              <td dir="ltr">{{ row.specialized }}</td>
+              <td dir="ltr">{{ row.general }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="guide-ref" *ngIf="showInternationalTable">
+      <h3 class="guide-ref__title">جدول الأبحاث الدولية (الربع × الدور × التخصص)</h3>
+      <div class="guide-table-wrap">
+        <table class="ds-table guide-table">
+          <thead>
+            <tr>
+              <th>الربع</th>
+              <th>الدور</th>
+              <th>متخصصة</th>
+              <th>غير متخصصة</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of internationalRows; trackBy: trackRow">
+              <td dir="ltr">{{ row.quartile }}</td>
+              <td>{{ row.roleLabel }}</td>
+              <td dir="ltr">{{ row.specialized }}</td>
+              <td dir="ltr">{{ row.general }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="guide-ref" *ngIf="showScienceTables">
+      <h3 class="guide-ref__title">جدول الربع والدور</h3>
+      <div class="guide-table-wrap">
+        <table class="ds-table guide-table">
+          <thead>
+            <tr>
+              <th>الربع</th>
+              <th>درجة البحث</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of scienceQuartileRows; trackBy: trackRow">
+              <td dir="ltr">{{ row.label }}</td>
+              <td dir="ltr">{{ row.points }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="guide-table-wrap">
+        <table class="ds-table guide-table">
+          <thead>
+            <tr>
+              <th>دور الباحث</th>
+              <th>درجة الدور</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of scienceRoleRows; trackBy: trackRow">
+              <td>{{ row.label }}</td>
+              <td dir="ltr">{{ row.points }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- الأقسام والبنود -->
+  <div class="guide-section" *ngFor="let section of sections; trackBy: trackSection">
+    <div class="guide-section__head">
+      <h3 class="guide-section__title">{{ section.displayTitle }}</h3>
+      <span class="guide-section__max">{{ section.maxLabel }}</span>
+    </div>
+    <div class="guide-table-wrap">
+      <table class="ds-table guide-table">
+        <thead>
+          <tr>
+            <th>البند</th>
+            <th>كيف يُحتسب</th>
+            <th>الحد الأقصى</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of section.items; trackBy: trackItem">
+            <td>{{ item.label }}</td>
+            <td>
+              <span class="guide-detail">{{ item.detail }}</span>
+            </td>
+            <td class="guide-max-cell">{{ item.maxLabel }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="guide-foot">
+    <span>الإجمالي {{ config.total }} درجة</span>
+    <span class="guide-equation" dir="ltr">{{ totalEquation }}</span>
+  </div>
+</section>

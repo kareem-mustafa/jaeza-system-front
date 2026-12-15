@@ -7,7 +7,7 @@ import {
   inject,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormBuilder, FormGroup } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { Observable, Subject, forkJoin, of } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 
@@ -30,7 +30,11 @@ import {
   EncouragingEvaluationGroup,
   EncouragingEvaluationInput,
   EncouragingJudgeProgress,
+  EncouragingResearchEntry,
+  COMBINED_PAPER_TABLE,
   ENCOURAGING_EVALUATION_GROUPS,
+  PAPER_QUARTILE_POINTS,
+  PAPER_ROLE_POINTS,
 } from '../models/encouraging.models';
 import { encouragingEvaluationRoute } from '../utils/encouraging-routes';
 
@@ -131,6 +135,15 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   form!: FormGroup;
   notesForm!: FormGroup;
+  /** درجات الأبحاث لكل بحث (القسم ب) — researchScore بسقف 5 + researcherRoleScore بسقف 2. */
+  researchScoresForm: FormArray = this.fb.array([]);
+  /** تقييم محفوظ بالنموذج القديم بلا صفوف أبحاث ( quartileScore بسقف 30). */
+  isLegacyEvaluation = false;
+
+  readonly researchScoreMax = 5;
+  readonly researchRoleScoreMax = 2;
+  readonly maxResearchRows = 5;
+  readonly allowedRoleScores = [2, 1, 0.5];
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -197,6 +210,227 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       notes[`n${index}`] = this.fb.control('');
     });
     this.notesForm = this.fb.group(notes);
+
+    this.researchScoresForm = this.fb.array([]);
+    this.researchScoresForm.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.syncResearchScores();
+        this.cdr.markForCheck();
+      });
+  }
+
+  /* ══════════ جدول الأبحاث (القسم ب) — لكل بحث درجة ربع + درجة دور ══════════ */
+
+  get researchEntries(): EncouragingResearchEntry[] {
+    const list = (this.application as any)?.researches;
+    return Array.isArray(list) ? list.slice(0, this.maxResearchRows) : [];
+  }
+
+  researchEntryAt(index: number): EncouragingResearchEntry | null {
+    return this.researchEntries[index] || null;
+  }
+
+  researchScoreControls(): Array<FormGroup> {
+    return (this.researchScoresForm?.controls || []) as Array<FormGroup>;
+  }
+
+  researchScoreGroup(index: number): FormGroup {
+    return (this.researchScoresForm.at(index) as FormGroup) || this.fb.group({
+      researchId: this.fb.control<string | null>(null),
+      researchScore: this.fb.control<number | null>(null),
+      researcherRoleScore: this.fb.control<number | null>(null),
+      note: this.fb.control(''),
+    });
+  }
+
+  private defaultQuartileScore(entry: any): number | null {
+    const q = String(entry?.quartile || '').toLowerCase();
+    return PAPER_QUARTILE_POINTS[q] ?? null;
+  }
+
+  private defaultRoleScore(entry: any): number | null {
+    const role = String(entry?.researcherRole || '');
+    if (PAPER_ROLE_POINTS[role] !== undefined) return PAPER_ROLE_POINTS[role];
+    // أدوار النموذج القديم (first_author/other) تُعامل كمشارك 0.5 لحين المراجعة.
+    if (role === 'first_author' || role === 'other') return 0.5;
+    return null;
+  }
+
+  private researchRowValidator(kind: 'quartile' | 'role') {
+    return (control: { value: unknown }): Record<string, string> | null => {
+      const raw = control.value;
+      if (raw === null || raw === undefined || raw === '') return null;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) return { numeric: 'يُرجى إدخال الدرجة كرقم.' };
+      if (value < 0) return { min: 'يُرجى ألا تقل الدرجة عن 0.' };
+      if (kind === 'quartile') {
+        if (value > this.researchScoreMax) return { max: 'يُرجى ألا تزيد درجة الربع للبحث الواحد عن 5.' };
+        if (![0, 2, 3, 4, 5].includes(value)) return { step: 'يُرجى اختيار درجة ربع صحيحة: 5 (Q1)، 4 (Q2)، 3 (Q3)، 2 (Q4).' };
+      } else {
+        if (value > this.researchRoleScoreMax) return { max: 'يُرجى ألا تزيد درجة دور الباحث للبحث الواحد عن 2.' };
+        if (![0, 0.5, 1, 2].includes(value)) return { step: 'يُرجى اختيار درجة دور الباحث: 2 (وحيد)، 1 (مراسل)، 0.5 (مشارك).' };
+      }
+      return null;
+    };
+  }
+
+  private newResearchScoreGroup(row: any = {}): FormGroup {
+    return this.fb.group({
+      researchId: this.fb.control<string | null>(row.researchId || row._id || null),
+      researchScore: this.fb.control<number | null>(
+        row.researchScore ?? null,
+        { validators: [this.researchRowValidator('quartile')] },
+      ),
+      researcherRoleScore: this.fb.control<number | null>(
+        row.researcherRoleScore ?? null,
+        { validators: [this.researchRowValidator('role')] },
+      ),
+      note: this.fb.control(String(row.note || '')),
+    });
+  }
+
+  /** بناء صفوف الأبحاث من الطلب، مع استبدالها بدرجات محفوظة إن وُجدت. */
+  rebuildResearchScoresForm(savedRows: any[] | null): void {
+    const entries = this.researchEntries;
+    const saved = Array.isArray(savedRows) ? savedRows : [];
+    const byId = new Map(saved.map((r: any) => [String(r?.researchId || ''), r]));
+    this.researchScoresForm.clear({ emitEvent: false });
+    const count = Math.max(entries.length, saved.length);
+    for (let i = 0; i < Math.min(count, this.maxResearchRows); i++) {
+      const entry = entries[i];
+      const prev = entry?._id ? byId.get(String(entry._id)) : saved[i];
+      this.researchScoresForm.push(
+        this.newResearchScoreGroup({
+          researchId: entry?._id || prev?.researchId || null,
+          researchScore: prev?.researchScore ?? this.defaultQuartileScore(entry),
+          researcherRoleScore:
+            prev?.researcherRoleScore ?? this.defaultRoleScore(entry),
+          note: prev?.note || '',
+        }),
+        { emitEvent: false },
+      );
+    }
+    this.syncResearchScores();
+  }
+
+  addResearchRow(): void {
+    if (!this.canEdit || this.researchScoresForm.length >= this.maxResearchRows) return;
+    this.researchScoresForm.push(this.newResearchScoreGroup());
+    this.researchScoresForm.markAsDirty();
+    this.syncResearchScores();
+    this.cdr.markForCheck();
+  }
+
+  removeResearchRow(index: number): void {
+    if (!this.canEdit) return;
+    this.researchScoresForm.removeAt(index);
+    this.researchScoresForm.markAsDirty();
+    this.syncResearchScores();
+    this.cdr.markForCheck();
+  }
+
+  get canAddResearchRow(): boolean {
+    return this.canEdit && this.researchScoresForm.length < this.maxResearchRows;
+  }
+
+  researchRowValue(index: number, path: 'researchScore' | 'researcherRoleScore'): number | null {
+    const value = this.researchScoreControls()[index]?.get(path)?.value;
+    return value === null || value === undefined || value === '' ? null : Number(value);
+  }
+
+  /** إجمالي درجة البحث الواحد من الجدول المدمج الرسمي (ربع + دور). */
+  researchRowTotal(index: number): number {
+    const q = this.researchRowValue(index, 'researchScore') ?? 0;
+    const r = this.researchRowValue(index, 'researcherRoleScore') ?? 0;
+    return Math.round((q + r) * 100) / 100;
+  }
+
+  researchRowError(index: number, path: 'researchScore' | 'researcherRoleScore'): string {
+    const errors = this.researchScoreControls()[index]?.get(path)?.errors;
+    if (!errors) return '';
+    return String(errors['max'] || errors['step'] || errors['numeric'] || errors['min'] || '');
+  }
+
+  onResearchScoreInput(index: number, path: 'researchScore' | 'researcherRoleScore', event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const cleaned = this.cleanScoreInput(input);
+    const control = this.researchScoreControls()[index]?.get(path);
+    if (!control) return;
+    if (cleaned === '' || cleaned.endsWith('.')) {
+      if (cleaned === '') control.setValue(null);
+      return;
+    }
+    const value = Number(cleaned);
+    if (Number.isFinite(value)) control.setValue(value);
+  }
+
+  /** تصحيح درجة الدور لأقرب قيمة مسموحة (2/1/0.5) مع رسالة عربية عند الخروج من الحقل. */
+  onResearchScoreBlur(index: number, path: 'researchScore' | 'researcherRoleScore', event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const control = this.researchScoreControls()[index]?.get(path);
+    if (!input || !control) return;
+    this.onResearchScoreInput(index, path, event);
+    const value = control.value;
+    if (value === null || value === undefined || value === '') return;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return;
+    if (path === 'researcherRoleScore' && ![0, 2, 1, 0.5].includes(n)) {
+      const nearest = [...this.allowedRoleScores, 0].sort(
+        (a, b) => Math.abs(a - n) - Math.abs(b - n),
+      )[0];
+      control.setValue(nearest);
+      control.markAsDirty();
+      this.notificationService.showWarning(
+        'درجة دور الباحث المسموحة هي 2 (وحيد) أو 1 (مراسل) أو 0.5 (مشارك) — تم تصحيح الدرجة لأقرب قيمة مسموحة.',
+        'تصحيح درجة الدور',
+      );
+      input.value = String(nearest);
+    } else if (path === 'researchScore') {
+      const clamped = Math.min(5, Math.max(0, n));
+      if (clamped !== n) {
+        control.setValue(clamped);
+        input.value = String(clamped);
+      }
+    }
+    this.syncResearchScores();
+    this.cdr.markForCheck();
+  }
+
+  stepResearchScore(index: number, path: 'researchScore' | 'researcherRoleScore', delta: number): void {
+    if (!this.canEdit) return;
+    const control = this.researchScoreControls()[index]?.get(path);
+    if (!control) return;
+    const max = path === 'researchScore' ? this.researchScoreMax : this.researchRoleScoreMax;
+    const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), max);
+    control.setValue(next);
+    control.markAsDirty();
+    this.syncResearchScores();
+    this.cdr.markForCheck();
+  }
+
+  /** مزامنة البندين المجمعين من الصفوف بسقفي 25 و10 قبل العرض والحفظ. */
+  syncResearchScores(): void {
+    if (!this.form || !this.researchScoresForm?.length) return;
+    let qSum = 0;
+    let rSum = 0;
+    let anyValue = false;
+    for (const row of this.researchScoreControls()) {
+      if (row.get('researchScore')?.value !== null && row.get('researchScore')?.value !== '') {
+        qSum += Number(row.get('researchScore')?.value) || 0;
+        anyValue = true;
+      }
+      if (row.get('researcherRoleScore')?.value !== null && row.get('researcherRoleScore')?.value !== '') {
+        rSum += Number(row.get('researcherRoleScore')?.value) || 0;
+        anyValue = true;
+      }
+    }
+    if (!anyValue) return;
+    const quartile = Math.round(Math.min(25, qSum) * 100) / 100;
+    const role = Math.round(Math.min(10, rSum) * 100) / 100;
+    this.form.get('internationalResearchEvaluationScore.quartileScore')?.setValue(quartile, { emitEvent: false });
+    this.form.get('internationalResearchEvaluationScore.researchRoleScore')?.setValue(role, { emitEvent: false });
   }
 
   noteControlName(groupKey: string, path: string): string {
@@ -543,14 +777,14 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
     return Math.round(total * 100) / 100;
   }
 
-  /** إجمالي القسم أ بعد تطبيق سقف القسم. */
+  /** إجمالي القسم أ (النشر العلمي الدولي) بعد تطبيق سقف القسم. */
   get sectionATotal(): number {
-    return Math.min(this.aGroup?.maxTotal ?? 35, this.groupTotalByKey('internationalResearchEvaluationScore'));
+    return Math.min(this.aGroup?.maxTotal ?? 35, this.groupTotalByKey('scipScore'));
   }
 
-  /** إجمالي القسم ب بعد تطبيق سقف القسم. */
+  /** إجمالي القسم ب (التقييم العلمي للبحوث الدولية) بعد تطبيق سقف القسم. */
   get sectionBTotal(): number {
-    return Math.min(this.bGroup?.maxTotal ?? 35, this.groupTotalByKey('scipScore'));
+    return Math.min(this.bGroup?.maxTotal ?? 35, this.groupTotalByKey('internationalResearchEvaluationScore'));
   }
 
   /** إجمالي القسم ج بعد تطبيق سقف القسم. */
@@ -559,11 +793,11 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get sectionACapped(): boolean {
-    return this.groupTotalByKey('internationalResearchEvaluationScore') > (this.aGroup?.maxTotal ?? 35);
+    return this.groupTotalByKey('scipScore') > (this.aGroup?.maxTotal ?? 35);
   }
 
   get sectionBCapped(): boolean {
-    return this.groupTotalByKey('scipScore') > (this.bGroup?.maxTotal ?? 35);
+    return this.groupTotalByKey('internationalResearchEvaluationScore') > (this.bGroup?.maxTotal ?? 35);
   }
 
   get sectionCCapped(): boolean {
@@ -591,7 +825,7 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get hasUnsavedChanges(): boolean {
-    return !!this.form?.dirty || !!this.notesForm?.dirty;
+    return !!this.form?.dirty || !!this.notesForm?.dirty || !!this.researchScoresForm?.dirty;
   }
 
   get hasEvaluation(): boolean {
@@ -741,6 +975,10 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
       this.mySavedFinalScore = null;
+      this.isLegacyEvaluation = false;
+      this.rebuildResearchScoresForm(null);
+      this.form?.markAsPristine();
+      this.researchScoresForm?.markAsPristine();
       return;
     }
 
@@ -760,6 +998,13 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       }
     }
 
+    // صفوف الأبحاث: المحفوظة إن وُجدت، وإلا تُشتق من أبحاث الطلب (تقييم قديم).
+    const savedRows = (scores as any).researchScores ?? evaluation.researchScores ?? null;
+    this.isLegacyEvaluation = !Array.isArray(savedRows) || savedRows.length === 0;
+    this.rebuildResearchScoresForm(savedRows);
+    // عند وجود صفوف محفوظة نُبقي القيم المجمعة المحفوظة كما هي؛ وبدونها
+    // تكون القيم مشتقة من الصفوف (syncResearchScores داخل rebuildResearchScoresForm).
+
     const notes = (scores as any).notes ?? (evaluation as any).notes;
     if (notes && typeof notes === 'object') {
       this.noteTargets.forEach((target, index) => {
@@ -772,18 +1017,19 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
     this.form.markAsPristine();
     this.notesForm.markAsPristine();
+    this.researchScoresForm.markAsPristine();
   }
 
   /* ══════════ أقسام الاستمارة (أ/ب/ج) ══════════ */
 
   get aGroup(): EncouragingEvaluationGroup {
-    return this.groups.find(
-      (g) => g.key === 'internationalResearchEvaluationScore',
-    ) as EncouragingEvaluationGroup;
+    return this.groups.find((g) => g.key === 'scipScore') as EncouragingEvaluationGroup;
   }
 
   get bGroup(): EncouragingEvaluationGroup {
-    return this.groups.find((g) => g.key === 'scipScore') as EncouragingEvaluationGroup;
+    return this.groups.find(
+      (g) => g.key === 'internationalResearchEvaluationScore',
+    ) as EncouragingEvaluationGroup;
   }
 
   get cGroup(): EncouragingEvaluationGroup {
@@ -843,6 +1089,16 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
         }
       }
     }
+    this.researchScoreControls().forEach((row, idx) => {
+      if (
+        row.get('researchScore')?.value === null ||
+        row.get('researchScore')?.value === '' ||
+        row.get('researcherRoleScore')?.value === null ||
+        row.get('researcherRoleScore')?.value === ''
+      ) {
+        missing.push(`درجات البحث رقم ${idx + 1}`);
+      }
+    });
     return missing;
   }
 
@@ -862,8 +1118,9 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
   save(mode: 'draft' | 'submit', after?: () => void): void {
     if (!this.applicationId || this.saving || !this.canEdit) return;
 
-    if (this.form.invalid) {
+    if (this.form.invalid || this.researchScoresForm?.invalid) {
       this.form.markAllAsTouched();
+      this.researchScoresForm?.markAllAsTouched();
       this.focusFirstInvalid();
       this.notificationService.showWarning(
         'في درجات خارج النطاق المسموح — يرجى مراجعة الحقول المميزة.',
@@ -924,6 +1181,7 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
           // بعد نجاح الحفظ/التقديم لا يوجد ما يستدعي تحذير الرجوع.
           this.form.markAsPristine();
           this.notesForm.markAsPristine();
+          this.researchScoresForm.markAsPristine();
 
           if (after) {
             after();
@@ -975,6 +1233,7 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private buildPayload(): EncouragingEvaluationInput {
+    this.syncResearchScores();
     const out: Record<string, unknown> = {};
 
     for (const g of this.groups) {
@@ -992,6 +1251,33 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       if (text) notes[this.noteKeyOf(target.groupKey, target.path)] = text;
     });
     if (Object.keys(notes).length > 0) out['notes'] = notes;
+
+    const researchScores: Array<Record<string, unknown>> = [];
+    this.researchScoreControls().forEach((rowGroup, idx) => {
+      const researchScore = rowGroup.get('researchScore')?.value;
+      const researcherRoleScore = rowGroup.get('researcherRoleScore')?.value;
+      const note = String(rowGroup.get('note')?.value || '').trim();
+      if (
+        researchScore === null || researchScore === undefined || researchScore === ''
+      ) {
+        if (researcherRoleScore === null || researcherRoleScore === undefined || researcherRoleScore === '') {
+          if (!note) return;
+        }
+      }
+      const row: Record<string, unknown> = {};
+      const researchId = rowGroup.get('researchId')?.value;
+      if (researchId) row['researchId'] = researchId;
+      if (researchScore !== null && researchScore !== undefined && researchScore !== '') {
+        row['researchScore'] = Number(researchScore);
+      }
+      if (researcherRoleScore !== null && researcherRoleScore !== undefined && researcherRoleScore !== '') {
+        row['researcherRoleScore'] = Number(researcherRoleScore);
+      }
+      if (note) row['note'] = note;
+      row['total'] = this.researchRowTotal(idx);
+      researchScores.push(row);
+    });
+    if (researchScores.length > 0) out['researchScores'] = researchScores;
 
     return out as EncouragingEvaluationInput;
   }
@@ -1238,6 +1524,10 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   trackByRow(index: number, row: any): string {
     return `${row.path}_${index}`;
+  }
+
+  trackByResearchRow(index: number): number {
+    return index;
   }
 
   trackByFile(index: number, file: EncouragingAttachment): string {

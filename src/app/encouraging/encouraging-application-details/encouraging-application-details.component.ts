@@ -52,6 +52,9 @@ import {
   EncouragingResearchEntry,
   ENCOURAGING_RESEARCH_FILE_LABELS,
   ENCOURAGING_APPLICANT_ROLES,
+  ENCOURAGING_LEGACY_APPLICANT_ROLE_LABELS,
+  PAPER_QUARTILE_POINTS,
+  PAPER_ROLE_POINTS,
 } from '../models/encouraging.models';
 import {
   getComponentErrorMessage,
@@ -2186,8 +2189,27 @@ export class EncouragingApplicationDetailsComponent
     const key = String(value || '');
     return (
       ENCOURAGING_APPLICANT_ROLES.find((role) => role.value === key)?.label ||
+      ENCOURAGING_LEGACY_APPLICANT_ROLE_LABELS[key] ||
       '—'
     );
+  }
+
+  /** درجة ربع البحث الواحد من الجدول الرسمي (Q1=5..Q4=2). */
+  paperQuartileScore(entry: EncouragingResearchEntry): number {
+    return PAPER_QUARTILE_POINTS[String(entry?.quartile || '').toLowerCase()] ?? 0;
+  }
+
+  /** درجة دور الباحث للبحث الواحد (وحيد=2، مراسل=1، مشارك=0.5؛ القديم=0.5). */
+  paperRoleScore(entry: EncouragingResearchEntry): number {
+    const role = String(entry?.researcherRole || '');
+    if (PAPER_ROLE_POINTS[role] !== undefined) return PAPER_ROLE_POINTS[role];
+    if (role === 'first_author' || role === 'other') return 0.5;
+    return 0;
+  }
+
+  /** إجمالي درجة البحث الواحد (ربع + دور). */
+  paperTotalScore(entry: EncouragingResearchEntry): number {
+    return Math.round((this.paperQuartileScore(entry) + this.paperRoleScore(entry)) * 100) / 100;
   }
 
   /** مرفقات البحث الجاهزة للعرض (ملف المجلة / شهادة النشر / مرفق آخر). */
@@ -3167,16 +3189,16 @@ export class EncouragingApplicationDetailsComponent
     },
     {
       key: 'internationalResearchEvaluationScore.researchRoleScore',
-      max: 5,
+      max: 10,
       method: [
-        '0.5 للباحث الأول + 0.5 للباحث المراسل لكل بحث',
-        'آخر 5 سنوات، بحد أقصى درجة لكل بحث',
+        'باحث وحيد=2، باحث مراسل=1، باحث مشارك=0.5',
+        'آخر 5 سنوات، بحد أقصى 5 أبحاث وبحد أقصى 10 درجات',
       ],
     },
     {
       key: 'internationalResearchEvaluationScore.quartileScore',
-      max: 30,
-      method: ['WOS فقط: q1 = 6، q2 = 5، q3 = 4، q4 = 3', 'آخر 5 سنوات'],
+      max: 25,
+      method: ['Q1=5، Q2=4، Q3=3، Q4=2', 'آخر 5 سنوات، بحد أقصى 5 أبحاث وبحد أقصى 25 درجة'],
     },
     {
       key: 'scientificActivity.awardsGrantsPatents',
@@ -3210,8 +3232,8 @@ export class EncouragingApplicationDetailsComponent
       key: 'scientificActivity.fundedResearch',
       max: 5,
       method: [
-        'باحث رئيسي = 1',
-        'باحث مشارك = 0.5',
+        'باحث رئيسي = 1.5',
+        'باحث مشارك = 1',
         'مركز/معمل بحثي = 1',
       ],
     },

@@ -37,8 +37,15 @@ import { humanDetailsRoute, humanEvaluationRoute } from '../utils/encouraging-hu
 type ActionBannerTone = 'info' | 'neutral';
 type ResearchPath = 'researchScore' | 'researcherRoleScore';
 
-/** المجموعة التي تُحسب درجتها تلقائيًا من صفوف الأبحاث (القسم أ). */
-const COUNCIL_SCORE_GROUP = 'councilApprovedResearchScore';
+/** مجموعة النشر العلمي الدولي (القسم أ) — درجتان تُحسبان تلقائيًا من الصفوف. */
+const PUBLISHING_GROUP = 'publishing';
+const COUNCIL_PATH = 'councilApprovedResearchScore';
+const INTERNATIONAL_PATH = 'internationalResearchScore';
+const COUNCIL_CAP = 25;
+const INTERNATIONAL_CAP = 35;
+const PUBLISHING_CAP = 60;
+const MAX_PAPERS_PER_TABLE = 5;
+const ROLE_POINTS: readonly number[] = [2, 1, 0.5];
 
 @Component({
   selector: 'app-encouraging-human-evaluation',
@@ -77,6 +84,9 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
 
+  /** التقييم المحمّل محفوظ بالنموذج القديم (قبل تقسيم القسم أ) — يُعرض بتحذير مراجعة. */
+  legacyEvaluation = false;
+
   judgmentStatus: string | null = null;
   /** درجة المحكّم النهائية المحفوظة على تقييمه (myFinalScore). */
   mySavedFinalScore: number | null = null;
@@ -85,10 +95,8 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   form!: FormGroup;
   notesForm!: FormGroup;
 
-  /** أهداف الملاحظات: كل بند في القسمين ب/ج. */
+  /** أهداف الملاحظات: بنود القسم ب فقط (القسم أ درجاته من صفوف الأبحاث). */
   readonly noteTargets: ReadonlyArray<{ groupKey: string; path: string }> = [
-    { groupKey: 'internationalResearchEvaluationScore', path: 'researchTypeScore' },
-    { groupKey: 'internationalResearchEvaluationScore', path: 'researchRoleScore' },
     { groupKey: 'scientificActivity', path: 'awardsGrantsPatents' },
     { groupKey: 'scientificActivity', path: 'scientificBodyMembership' },
     { groupKey: 'scientificActivity', path: 'conferenceParticipation' },
@@ -206,7 +214,8 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   get researchEntries(): Array<{ id: string; title: string; fromCouncil: boolean }> {
     const app = this.application as any;
     const rows: Array<{ id: string; title: string; fromCouncil: boolean }> = [];
-    (app?.councilApprovedResearch || []).forEach((e: any) =>
+    // حد أقصى 5 أبحاث في كل جدول — لو الطلب فيه أكثر تُعرض أول 5 فقط.
+    (app?.councilApprovedResearch || []).slice(0, MAX_PAPERS_PER_TABLE).forEach((e: any) =>
       rows.push({
         id: String(e?._id || ''),
         title:
@@ -216,22 +225,35 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
         fromCouncil: true,
       }),
     );
-    (app?.internationalResearchEvaluation || []).forEach((e: any) =>
-      rows.push({
-        id: String(e?._id || ''),
-        title: e?.researchTitle || e?.journalTitle || 'بحث مقيم دوليًا',
-        fromCouncil: false,
-      }),
-    );
+    (app?.internationalResearchEvaluation || [])
+      .slice(0, MAX_PAPERS_PER_TABLE)
+      .forEach((e: any) =>
+        rows.push({
+          id: String(e?._id || ''),
+          title: e?.researchTitle || e?.journalTitle || 'بحث مقيم دوليًا',
+          fromCouncil: false,
+        }),
+      );
     return rows;
   }
 
-  get RESEARCH_SCORE_MAX(): number {
-    return this.formRules.researchScoreMax || 5;
+  /** الطلب فيه أبحاث أكثر من حد الجدول (5) — تُعرض أول 5 مع تحذير. */
+  get excessPapersWarning(): boolean {
+    const app = this.application as any;
+    return (
+      (app?.councilApprovedResearch?.length || 0) > MAX_PAPERS_PER_TABLE ||
+      (app?.internationalResearchEvaluation?.length || 0) > MAX_PAPERS_PER_TABLE
+    );
   }
 
+  /** الدرجة العظمى لبحث دولي (جدول الأرباع: أقصى 7). */
+  get RESEARCH_SCORE_MAX(): number {
+    return this.formRules.internationalResearchScoreMax || 7;
+  }
+
+  /** الدرجة العظمى لبحث مجلس (جدول المجلس في الملف الرسمي: أقصى 5). */
   get RESEARCH_COUNCIL_MAX(): number {
-    return this.formRules.researchScoreMax || 5;
+    return this.formRules.councilResearchScoreMax || 5;
   }
 
   get RESEARCH_ROLE_MAX(): number {
@@ -499,18 +521,22 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get councilResearchRows(): Array<{ entry: any; formIndex: number }> {
-    return this.getCouncilResearch().map((entry, index) => ({
-      entry,
-      formIndex: index,
-    }));
+    return this.getCouncilResearch()
+      .slice(0, MAX_PAPERS_PER_TABLE)
+      .map((entry, index) => ({
+        entry,
+        formIndex: index,
+      }));
   }
 
   get internationalResearchRows(): Array<{ entry: any; formIndex: number }> {
-    const offset = this.getCouncilResearch().length;
-    return this.getJournals().map((entry, index) => ({
-      entry,
-      formIndex: offset + index,
-    }));
+    const offset = this.councilResearchRows.length;
+    return this.getJournals()
+      .slice(0, MAX_PAPERS_PER_TABLE)
+      .map((entry, index) => ({
+        entry,
+        formIndex: offset + index,
+      }));
   }
 
   researchValue(formIndex: number, path: ResearchPath): number | null {
@@ -596,11 +622,28 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
       : this.RESEARCH_ROLE_MAX;
   }
 
-  /** يُحدِّث درجة قسم (أ) المحسوبة من صفوف الأبحاث. */
+  /** يُحدِّث درجتي القسم (أ) المحسوبتين من صفوف الأبحاث بسقفيهما. */
   private syncPublishingScore(): void {
     this.form
-      ?.get(`${COUNCIL_SCORE_GROUP}.${COUNCIL_SCORE_GROUP}`)
-      ?.setValue(this.sectionATotal, { emitEvent: false });
+      ?.get(`${PUBLISHING_GROUP}.${COUNCIL_PATH}`)
+      ?.setValue(this.sectionA1Total, { emitEvent: false });
+    this.form
+      ?.get(`${PUBLISHING_GROUP}.${INTERNATIONAL_PATH}`)
+      ?.setValue(this.sectionA2Total, { emitEvent: false });
+  }
+
+  /** أقرب قيمة مسموحة لدرجة دور الباحث من {2, 1, 0.5}. */
+  private snapRoleScore(value: number): number {
+    let best = ROLE_POINTS[ROLE_POINTS.length - 1];
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (const allowed of ROLE_POINTS) {
+      const dist = Math.abs(allowed - value);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = allowed;
+      }
+    }
+    return best;
   }
 
   /* ══════════ بنود القسمين ب وج ══════════ */
@@ -702,7 +745,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     if (!input) return;
     this.clampScoreInput(input, this.maxOf(groupKey, path));
     this.onScoreInput(groupKey, path, event);
-    if (groupKey === COUNCIL_SCORE_GROUP) this.syncPublishingScore();
+    if (groupKey === PUBLISHING_GROUP) this.syncPublishingScore();
   }
 
   stepScore(groupKey: string, path: string, delta: number): void {
@@ -713,7 +756,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), max);
     control.setValue(next);
     control.markAsDirty();
-    if (groupKey === COUNCIL_SCORE_GROUP) this.syncPublishingScore();
+    if (groupKey === PUBLISHING_GROUP) this.syncPublishingScore();
     this.cdr.markForCheck();
   }
 
@@ -721,14 +764,16 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     if (!this.canEdit) return;
     const control = this.researchScoreControls()[index]?.get(path);
     if (!control) return;
-    const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), this.researchMaxOf(index, path));
+    let next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), this.researchMaxOf(index, path));
+    // درجة دور الباحث تتحرك بين القيم المسموحة {2, 1, 0.5} فقط.
+    if (path === 'researcherRoleScore') next = this.snapRoleScore(next);
     control.setValue(next);
     control.markAsDirty();
     this.syncPublishingScore();
     this.cdr.markForCheck();
   }
 
-  private setResearchScoreFromInput(index: number, path: ResearchPath, input: HTMLInputElement): void {
+  private setResearchScoreFromInput(index: number, path: ResearchPath, input: HTMLInputElement, snapRole = false): void {
     const control = this.researchScoreControls()[index]?.get(path);
     if (!control) return;
     const cleaned = this.cleanScoreInput(input);
@@ -741,8 +786,17 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     // ننتظر اكتمال الكسر: لو المستخدم لسه كتب النقطة فقط (مثل «2.»)
     // لا نحدّث القيمة حتى لا يمسح Angular النقطة من الحقل.
     if (cleaned.endsWith('.')) return;
-    const value = Number(cleaned);
+    let value = Number(cleaned);
     if (!Number.isFinite(value)) return;
+    if (snapRole && path === 'researcherRoleScore' && !ROLE_POINTS.includes(value)) {
+      const snapped = this.snapRoleScore(value);
+      this.notificationService.showWarning(
+        'درجة دور الباحث يجب أن تكون 2 (وحيد) أو 1 (مراسل) أو 0.5 (مشارك) — تم تصحيحها لأقرب قيمة مسموحة.',
+        'تصحيح درجة الدور',
+      );
+      value = snapped;
+      input.value = String(snapped);
+    }
     control.setValue(value);
     control.markAsDirty();
     this.syncPublishingScore();
@@ -752,7 +806,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
     this.clampScoreInput(input, this.researchMaxOf(index, path));
-    this.setResearchScoreFromInput(index, path, input);
+    this.setResearchScoreFromInput(index, path, input, true);
   }
 
   get hasUnsavedChanges(): boolean {
@@ -773,49 +827,65 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get bGroup(): HumanEvaluationGroup {
-    return this.groups.find(
-      (g) => g.key === 'internationalResearchEvaluationScore',
-    ) as HumanEvaluationGroup;
-  }
-
-  get cGroup(): HumanEvaluationGroup {
     return this.groups.find((g) => g.key === 'scientificActivity') as HumanEvaluationGroup;
   }
 
   /* ══════════ إجماليات الأقسام والسقوف ══════════ */
 
-  get sectionARaw(): number {
+  /** مجموع صفوف المجلس الخام (بلا دور باحث). */
+  get sectionA1Raw(): number {
     const total = this.researchEntries.reduce(
-      (sum, _entry, index) =>
-        sum +
-        (this.researchValue(index, 'researchScore') ?? 0) +
-        (this.researchValue(index, 'researcherRoleScore') ?? 0),
+      (sum, entry, index) =>
+        entry.fromCouncil
+          ? sum + (this.researchValue(index, 'researchScore') ?? 0)
+          : sum,
       0,
     );
     return Math.round(total * 100) / 100;
   }
 
+  /** مجموع صفوف الأبحاث الدولية الخام (درجة البحث + درجة الدور). */
+  get sectionA2Raw(): number {
+    const total = this.researchEntries.reduce(
+      (sum, entry, index) =>
+        entry.fromCouncil
+          ? sum
+          : sum +
+            (this.researchValue(index, 'researchScore') ?? 0) +
+            (this.researchValue(index, 'researcherRoleScore') ?? 0),
+      0,
+    );
+    return Math.round(total * 100) / 100;
+  }
+
+  get sectionA1Total(): number {
+    return Math.min(COUNCIL_CAP, this.sectionA1Raw);
+  }
+
+  get sectionA2Total(): number {
+    return Math.min(INTERNATIONAL_CAP, this.sectionA2Raw);
+  }
+
+  get sectionARaw(): number {
+    return Math.round((this.sectionA1Raw + this.sectionA2Raw) * 100) / 100;
+  }
+
   get sectionATotal(): number {
-    return Math.min(45, this.sectionARaw);
+    return Math.min(
+      PUBLISHING_CAP,
+      Math.round((this.sectionA1Total + this.sectionA2Total) * 100) / 100,
+    );
   }
 
   get sectionACapped(): boolean {
-    return this.sectionARaw > 45;
+    return this.sectionA1Raw > COUNCIL_CAP || this.sectionA2Raw > INTERNATIONAL_CAP;
   }
 
   get sectionBTotal(): number {
-    return Math.min(15, this.groupTotalByKey('internationalResearchEvaluationScore'));
-  }
-
-  get sectionBCapped(): boolean {
-    return this.groupTotalByKey('internationalResearchEvaluationScore') > 15;
-  }
-
-  get sectionCTotal(): number {
     return Math.min(40, this.groupTotalByKey('scientificActivity'));
   }
 
-  get sectionCCapped(): boolean {
+  get sectionBCapped(): boolean {
     return this.groupTotalByKey('scientificActivity') > 40;
   }
 
@@ -825,19 +895,19 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get draftTotal(): number {
-    const total = this.sectionATotal + this.sectionBTotal + this.sectionCTotal;
+    const total = this.sectionATotal + this.sectionBTotal;
     return Math.min(100, Math.round(total * 100) / 100);
   }
 
   get totalCapped(): boolean {
-    return this.sectionATotal + this.sectionBTotal + this.sectionCTotal > 100;
+    return this.sectionATotal + this.sectionBTotal > 100;
   }
 
   /* ══════════ التقدم والاكتمال ══════════ */
 
   /** هل قيمة البند فارغة؟ (لتظليل الحقول التي تحتاج إدخالًا) */
   isScoreMissing(groupKey: string, path: string): boolean {
-    if (groupKey === COUNCIL_SCORE_GROUP) return false;
+    if (groupKey === PUBLISHING_GROUP) return false;
     return this.scoreOf(groupKey, path) === null;
   }
 
@@ -845,27 +915,30 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     return this.researchValue(formIndex, path) === null;
   }
 
-  /** كل البنود المطلوبة: بنود ب/ج + (درجة البحث + درجة الدور) لكل بحث. */
+  /** كل البنود المطلوبة: بنود ج + درجة البحث لكل بحث + درجة الدور للأبحاث الدولية فقط. */
   get criteriaCount(): number {
+    const researchCriteria = this.researchEntries.reduce(
+      (n, entry) => n + (entry.fromCouncil ? 1 : 2),
+      0,
+    );
     return (
       this.groups
-        .filter((g) => g.key !== COUNCIL_SCORE_GROUP)
-        .reduce((n, g) => n + g.criteria.length, 0) +
-      this.researchEntries.length * 2
+        .filter((g) => g.key !== PUBLISHING_GROUP)
+        .reduce((n, g) => n + g.criteria.length, 0) + researchCriteria
     );
   }
 
   get filledCount(): number {
     let count = 0;
     for (const group of this.groups) {
-      if (group.key === COUNCIL_SCORE_GROUP) continue;
+      if (group.key === PUBLISHING_GROUP) continue;
       for (const criterion of group.criteria) {
         if (this.scoreOf(group.key, criterion.path) !== null) count++;
       }
     }
-    this.researchEntries.forEach((_entry, index) => {
+    this.researchEntries.forEach((entry, index) => {
       if (this.researchValue(index, 'researchScore') !== null) count++;
-      if (this.researchValue(index, 'researcherRoleScore') !== null) count++;
+      if (!entry.fromCouncil && this.researchValue(index, 'researcherRoleScore') !== null) count++;
     });
     return count;
   }
@@ -1030,14 +1103,37 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     this.mySavedFinalScore = typeof savedScore === 'number' ? savedScore : null;
 
     const scores = evaluation.evaluation || {};
+    this.legacyEvaluation = false;
+
+    // تقييم قديم بالنموذج السابق: بند الأبحاث الدولية المجمّع القديم يُشتق
+    // منه البند الجديد (نوع + دور) كقيمة مبدئية عند غياب البند الجديد،
+    // ويظهر بانر مراجعة حتى لا تُعتمد الدرجات القديمة بصمت.
+    const legacySection = Object.values(scores as Record<string, unknown>).find(
+      (value) =>
+        !!value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        ('researchTypeScore' in (value as Record<string, unknown>) ||
+          'researchRoleScore' in (value as Record<string, unknown>)),
+    ) as Record<string, unknown> | undefined;
+    if (typeof scores.internationalResearchScore !== 'number' && legacySection) {
+      const legacyTotal =
+        typeof legacySection['total'] === 'number'
+          ? (legacySection['total'] as number)
+          : (Number(legacySection['researchTypeScore']) || 0) +
+            (Number(legacySection['researchRoleScore']) || 0);
+      scores.internationalResearchScore = Math.min(INTERNATIONAL_CAP, legacyTotal);
+      this.legacyEvaluation = true;
+    }
 
     for (const g of this.groups) {
       for (const c of g.criteria) {
-        // councilApprovedResearchScore رقم مباشر في المستوى الأعلى،
+        // بندا النشر العلمي رقمان مباشران في المستوى الأعلى،
         // وباقي المجموعات تُخزَّن كائنات تحت مفتاحها كما تستقبلها الخلفية
-        const raw = (scores as any)[g.key];
         const value =
-          typeof raw === 'number' ? (c.path === g.key ? raw : null) : ((raw || {})[c.path] ?? null);
+          g.key === PUBLISHING_GROUP
+            ? ((scores as any)[c.path] ?? null)
+            : (((scores as any)[g.key] || {})[c.path] ?? null);
         this.form.get(`${g.key}.${c.path}`)?.setValue(typeof value === 'number' ? value : null);
       }
     }
@@ -1205,8 +1301,10 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
    */
   private hasAnyScore(): boolean {
     for (const g of this.groups) {
-      if (g.key === COUNCIL_SCORE_GROUP) {
-        if (this.scoreOf(g.key, COUNCIL_SCORE_GROUP) !== null) return true;
+      if (g.key === PUBLISHING_GROUP) {
+        for (const c of g.criteria) {
+          if (this.scoreOf(g.key, c.path) !== null) return true;
+        }
         continue;
       }
       for (const c of g.criteria) {
@@ -1228,7 +1326,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     const missing: string[] = [];
 
     for (const group of this.groups) {
-      if (group.key === COUNCIL_SCORE_GROUP) continue;
+      if (group.key === PUBLISHING_GROUP) continue;
       for (const criterion of group.criteria) {
         if (this.scoreOf(group.key, criterion.path) === null) {
           missing.push(criterion.label);
@@ -1253,10 +1351,12 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     const out: Record<string, unknown> = {};
 
     for (const g of this.groups) {
-      // درجة النشر العلمي الدولي تُرسل رقمًا مباشرًا في المستوى الأعلى
-      if (g.key === COUNCIL_SCORE_GROUP) {
-        const value = this.scoreOf(g.key, COUNCIL_SCORE_GROUP);
-        if (value !== null) out[g.key] = value;
+      // درجتا النشر العلمي الدولي تُرسلان رقمين مباشرين في المستوى الأعلى
+      if (g.key === PUBLISHING_GROUP) {
+        for (const c of g.criteria) {
+          const value = this.scoreOf(g.key, c.path);
+          if (value !== null) out[c.path] = value;
+        }
         continue;
       }
 
@@ -1318,8 +1418,8 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     });
     if (Object.keys(notes).length > 0) out['notes'] = notes;
 
-    // لا يوجد حقل researchEvaluations في الباك: التخزين القانوني هو
-    // councilApproved + researchScores أعلاه، فلا نرسل مصفوفة متوازية تُهمَل.
+    // التخزين القانوني هو councilApproved + researchScores أعلاه،
+    // فلا نرسل مصفوفة متوازية تُهمَل.
     return out as HumanEvaluationInput;
   }
 

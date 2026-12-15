@@ -230,7 +230,7 @@
                 <i class="fa-solid" [ngClass]="allCouncilOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
                 {{ allCouncilOpen ? 'طوي الكل' : 'فتح الكل' }}
               </button>
-              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCouncilEntry()" title="إضافة بحث مقيم من المجلس الأعلى للجامعات">
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCouncilEntry()" [disabled]="!canAddResearchEntries" title="إضافة بحث مقيم من المجلس الأعلى للجامعات (بحد أقصى 7 أبحاث إجمالًا)">
                 <i class="fa-solid fa-plus"></i> إضافة بحث
               </button>
           </app-award-form-header>
@@ -355,7 +355,7 @@
             </div>
           </div>
 
-          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCouncilEntry()">
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCouncilEntry()" [disabled]="!canAddResearchEntries">
             <i class="fa-solid fa-plus"></i> إضافة بحث مقيم من المجلس الأعلى للجامعات
           </button>
         </div>
@@ -369,7 +369,7 @@
                 <i class="fa-solid" [ngClass]="allEntriesOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
                 {{ allEntriesOpen ? 'طوي الكل' : 'فتح الكل' }}
               </button>
-              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addEntry()" title="إضافة بحث جديد">
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addEntry()" [disabled]="!canAddResearchEntries" title="إضافة بحث جديد (بحد أقصى 7 أبحاث إجمالًا)">
                 <i class="fa-solid fa-plus"></i> إضافة بحث
               </button>
           </app-award-form-header>
@@ -542,9 +542,12 @@
             </div>
           </div>
 
-          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()">
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()" [disabled]="!canAddResearchEntries">
             <i class="fa-solid fa-plus"></i> إضافة بحث مقيم دوليًا
           </button>
+          <p class="hf-scope-hint" *ngIf="!canAddResearchEntries">
+            بلغتم الحد الأقصى لعدد الأبحاث في هذا القسم (7 أبحاث إجمالًا: أبحاث مجلس + أبحاث دولية) من آخر 5 سنوات.
+          </p>
         </div>
       </section>
 

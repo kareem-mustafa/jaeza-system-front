@@ -455,7 +455,9 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     const applicant = this.getApplicantObj(app);
     const college = academicTitle(applicant?.college);
     const department = academicTitle(applicant?.department);
-    return [college, department].filter(Boolean).join(' — ');
+    const degreeRaw: any = (applicant as any)?.scientificDegree || (applicant as any)?.degree;
+    const degree = typeof degreeRaw === 'string' ? degreeRaw.trim() : academicTitle(degreeRaw);
+    return [college, department, degree].filter(Boolean).join(' — ');
   }
 
   /** تقدّم تعيين المحكّمين بصيغة «المُعيَّن من المطلوب» — مثل «0 من 3». */

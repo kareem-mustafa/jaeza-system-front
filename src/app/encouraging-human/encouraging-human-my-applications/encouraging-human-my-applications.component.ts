@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
+import { ApplicantNotesStore } from '../../shared/ui/applicant-notes/applicant-notes.store';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -65,6 +66,7 @@ interface Notice {
 })
 export class HumanEncouragingMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly applicantNotesStore = inject(ApplicantNotesStore);
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly service = inject(HumanEncouragingService);
@@ -180,6 +182,16 @@ export class HumanEncouragingMyApplicationsComponent implements OnInit, OnDestro
   }
 
   ngOnInit(): void {
+    this.applicantNotesStore.ensureFresh();
+    this.applicantNotesStore.notes$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((notes) => {
+        this.notedAppIds = new Set(
+          notes.map((n: any) => String(n?.application || n?.targetId || '')).filter(Boolean),
+        );
+        this.cdr.markForCheck();
+      });
+
     this.loadApplications();
   }
 
@@ -675,6 +687,33 @@ export class HumanEncouragingMyApplicationsComponent implements OnInit, OnDestro
 
   trackById(_: number, app: HumanEncouragingApplication): string {
     return app._id || String(_);
+  }
+
+  /** الكلية والقسم والدرجة العلمية للمتقدّم — بنفس بيانات كروت الإدارة والمحكّم. */
+  /* -------- ملاحظة الإدارة على الكارت (نفس كارت المشرف: زرار + بوب-أب) -------- */
+
+  private notedAppIds = new Set<string>();
+
+  hasCardNote(app: any): boolean {
+    return !!app?._id && this.notedAppIds.has(app._id);
+  }
+
+  getCardNotes(app: any): any[] {
+    return this.applicantNotesStore.notesFor(app?._id);
+  }
+
+  getCardNoteAuthor(note: any): string {
+    return note?.createdBy?.fullName || note?.createdBy?.email || '';
+  }
+
+  getApplicantAffiliation(app: any): string {
+    const applicant: any = (app as any)?.applicantId || (app as any)?.applicant;
+    if (!applicant || typeof applicant === 'string') return '';
+    const fmt = (v: any): string =>
+      !v ? '' : typeof v === 'string' ? v : v.title || v.name || '';
+    return [fmt(applicant.college), fmt(applicant.department), fmt(applicant.scientificDegree) || fmt(applicant.degree)]
+      .filter(Boolean)
+      .join(' — ');
   }
 
   getAwardTitle(app: HumanEncouragingApplication): string {

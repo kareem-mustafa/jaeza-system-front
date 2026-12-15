@@ -23,10 +23,14 @@ export type EncouragingResearchStatus = 'pending' | 'approved' | 'rejected';
 /** دور الباحث في البحث */
 export type EncouragingJournalRole = 'باحث اول' | 'باحث مراسل' | 'غير ذلك';
 
-/** دور الباحث في استمارة Z1 (القطاع العلمي) — قيم الباك القياسية. */
+/** دور الباحث في استمارة التشجيعية في العلوم:
+ *  القيم الجديدة sole_author / corresponding_author / co_author،
+ *  وfirst_author / other قيم قديمة legacy للعرض فقط. */
 export type EncouragingApplicantRole =
-  | 'first_author'
+  | 'sole_author'
   | 'corresponding_author'
+  | 'co_author'
+  | 'first_author'
   | 'other';
 
 /** تصنيف WOS/Scopus */
@@ -402,6 +406,8 @@ export interface EncouragingEvaluationInput {
     fundedResearch?: number;
     communityActivities?: number;
   };
+  researchScores?: EncouragingResearchScoreRow[];
+  notes?: Record<string, string>;
 }
 
 export interface EncouragingMyEvaluation {
@@ -427,36 +433,60 @@ export interface EncouragingEvaluationGroup {
 export const ENCOURAGING_EVALUATION_GROUPS: readonly EncouragingEvaluationGroup[] = [
   {
     key: 'scipScore',
-    title: 'النشر العلمي',
+    title: 'أ- النشر العلمي الدولي',
     maxTotal: 35,
     criteria: [
-      { path: 'hindexScore', label: 'درجة مؤشر هيرش (H-index)', max: 20, hint: 'نقطة ونصف لكل درجة h-index (بحد أقصى 20)' },
-      { path: 'citationsScore', label: 'درجة الاقتباسات', max: 15, hint: 'نقطة لكل 25 اقتباسًا كاملًا (بحد أقصى 15)' },
+      { path: 'hindexScore', label: 'عدد H-index', max: 20, hint: 'بواقع درجة ونصف لكل H-index واحد، بحد أقصى 20 درجة' },
+      { path: 'citationsScore', label: 'مجمل عدد الاستشهادات Citations', max: 15, hint: 'بواقع درجة لكل 25 استشهاد، بحد أقصى 15 درجة' },
     ],
   },
   {
     key: 'internationalResearchEvaluationScore',
-    title: 'الأبحاث الدولية',
+    title: 'ب- التقييم العلمي للبحوث الدولية (آخر 5 سنوات)',
     maxTotal: 35,
     criteria: [
-      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 5, hint: '0.5 للباحث الأول + 0.5 للباحث المراسل لنفس البحث (بحد أقصى درجة لكل بحث، آخر 5 سنوات)' },
-      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 30, hint: 'WOS فقط: q1=6، q2=5، q3=4، q4=3 (آخر 5 سنوات)' },
+      { path: 'quartileScore', label: 'تصنيف المجلة وفق الـQuartile في WOS', max: 25, hint: 'Q1=5، Q2=4، Q3=3، Q4=2، بحد أقصى 5 أبحاث وبحد أقصى 25 درجة' },
+      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 10, hint: 'باحث وحيد=2، باحث مراسل=1، باحث مشارك=0.5، بحد أقصى 5 أبحاث وبحد أقصى 10 درجات' },
     ],
   },
   {
     key: 'scientificActivity',
-    title: 'النشاط العلمي والمجتمعي',
+    title: 'ج- النشاط العلمي والمجتمعي',
     maxTotal: 30,
     criteria: [
       { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 5, hint: 'عالمي=2، إقليمي=1، محلي=0.5' },
       { path: 'scientificBodyMembership', label: 'العضوية في الهيئات العلمية', max: 5, hint: 'هيئة تحرير دولية=1، جمعية متخصصة=0.5، هيئة تحرير محلية=0.5' },
       { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات', max: 5, hint: 'مؤتمر دولي=1، محلي=0.5، تنظيم/رئاسة=0.5' },
       { path: 'academicActivities', label: 'الأنشطة الأكاديمية', max: 5, hint: 'درجة لكل رسالتين + المؤلفات (دولي=2، محلي=1، فصل/مراجعة=0.5) + 0.5 لكل تحكيم مجلة دولية' },
-      { path: 'fundedResearch', label: 'الأبحاث الممولة', max: 5, hint: 'باحث رئيسي=1، مشارك=0.5، مركز/معمل=1' },
+      { path: 'fundedResearch', label: 'الأبحاث الممولة', max: 5, hint: 'باحث رئيسي=1.5، مشارك=1، مركز/معمل=1' },
       { path: 'communityActivities', label: 'الأنشطة المجتمعية', max: 5, hint: 'نقطة لكل نشاط مختلف' },
     ],
   },
 ];
+
+/** درجات الربع للبحث الواحد (الاستمارة الرسمية للتشجيعية في العلوم). */
+export const PAPER_QUARTILE_POINTS: Record<string, number> = {
+  q1: 5,
+  q2: 4,
+  q3: 3,
+  q4: 2,
+};
+
+/** درجات دور الباحث للبحث الواحد. */
+export const PAPER_ROLE_POINTS: Record<string, number> = {
+  sole_author: 2,
+  corresponding_author: 1,
+  co_author: 0.5,
+};
+
+/** جدول إجمالي درجة البحث الواحد (درجة الربع + درجة دور الباحث)
+ *  بترتيب الأدوار [وحيد، مراسل، مشارك]. */
+export const COMBINED_PAPER_TABLE: Record<string, [number, number, number]> = {
+  q1: [7, 6, 5.5],
+  q2: [6, 5, 4.5],
+  q3: [5, 4, 3.5],
+  q4: [4, 3, 2.5],
+};
 
 /* ============================================================
    Scientific Activity — View Models
@@ -492,6 +522,15 @@ export interface EncouragingResearchScore {
   total?: number | null;
 }
 
+/** صف بحث واحد في جدول الأبحاث (درجة الربع بسقف 5 + درجة الدور بسقف 2). */
+export interface EncouragingResearchScoreRow {
+  researchId?: string | null;
+  researchScore?: number | null;
+  researcherRoleScore?: number | null;
+  note?: string | null;
+  total?: number | null;
+}
+
 export interface EncouragingActivityScore {
   awardsGrantsPatents?: number | null;
   scientificBodyMembership?: number | null;
@@ -509,6 +548,7 @@ export interface EncouragingEvaluationScores {
   scipScore?: EncouragingScipScore | null;
   internationalResearchEvaluationScore?: EncouragingResearchScore | null;
   scientificActivity?: EncouragingActivityScore | null;
+  researchScores?: EncouragingResearchScoreRow[] | null;
   finalScore?: number | null;
 }
 
@@ -630,15 +670,21 @@ export const ENCOURAGING_QUARTILES: EncouragingQuartile[] = ['q1', 'q2', 'q3', '
 /** الأرباع المقبولة في استمارة Z1 (بدون «أخرى»). */
 export const ENCOURAGING_RESEARCH_QUARTILES: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4'];
 
-/** أدوار الباحث المقبولة في استمارة Z1. */
+/** أدوار الباحث في استمارة التشجيعية في العلوم (القيم الجديدة للاختيار). */
 export const ENCOURAGING_APPLICANT_ROLES: Array<{
   value: EncouragingApplicantRole;
   label: string;
 }> = [
-  { value: 'first_author', label: 'الباحث الأول' },
-  { value: 'corresponding_author', label: 'الباحث المراسل' },
-  { value: 'other', label: 'مشارك' },
+  { value: 'sole_author', label: 'باحث وحيد' },
+  { value: 'corresponding_author', label: 'باحث مراسل' },
+  { value: 'co_author', label: 'باحث مشارك' },
 ];
+
+/** تسميات الأدوار القديمة legacy للعرض فقط (طلبات محفوظة بالنموذج القديم). */
+export const ENCOURAGING_LEGACY_APPLICANT_ROLE_LABELS: Record<string, string> = {
+  first_author: 'باحث أول (نموذج قديم)',
+  other: 'غير ذلك (نموذج قديم)',
+};
 
 export const MAX_ENCOURAGING_RESEARCH_ENTRIES = 5;
 

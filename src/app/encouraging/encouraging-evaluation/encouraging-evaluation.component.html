@@ -72,6 +72,11 @@
       <span>{{ lockedMessage }}</span>
     </div>
 
+    <div class="he-notice he-notice--locked" *ngIf="isLegacyEvaluation" role="status">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <span>هذا التقييم محفوظ بالنموذج القديم — راجع الدرجات قبل الاعتماد (الربع بسقف 25 والدور بسقف 10 في النموذج الجديد).</span>
+    </div>
+
     <div class="he-notice he-notice--action" *ngIf="actionBanner" role="status">
       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
       <div>
@@ -222,6 +227,91 @@
             </ng-container>
           </div>
           <p class="he-empty-note" *ngIf="!bGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
+
+          <!-- جدول الأبحاث لكل بحث -->
+          <div class="he-research-table-wrap">
+            <div class="he-research-table-head">
+              <h3>درجات الأبحاث لكل بحث</h3>
+              <button type="button" class="he-btn he-btn--outline he-btn--sm"
+                (click)="addResearchRow()" [disabled]="!canAddResearchRow"
+                title="إضافة بحث (بحد أقصى 5 أبحاث)">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> إضافة بحث
+              </button>
+            </div>
+            <div class="he-table-scroll">
+              <table class="he-research-table">
+                <thead>
+                  <tr>
+                    <th>البحث</th>
+                    <th>المجلة</th>
+                    <th>الربع</th>
+                    <th>درجة الربع</th>
+                    <th>دور الباحث</th>
+                    <th>درجة الدور</th>
+                    <th>إجمالي درجة البحث</th>
+                    <th *ngIf="canEdit">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let rowGroup of researchScoreControls(); let idx = index; trackBy: trackByResearchRow"
+                    [formGroup]="researchScoreGroup(idx)">
+                    <td>
+                      <span *ngIf="researchEntryAt(idx) as entry; else manualEntry">
+                        {{ entry.researchTitle || ('بحث ' + (idx + 1)) }}
+                      </span>
+                      <ng-template #manualEntry>بحث {{ idx + 1 }}</ng-template>
+                    </td>
+                    <td>
+                      <span *ngIf="researchEntryAt(idx) as entry">{{ entry.journalTitle || '—' }}</span>
+                    </td>
+                    <td>
+                      <span class="he-max-chip" *ngIf="researchEntryAt(idx) as entry">
+                        {{ entry.quartile ? entry.quartile.toUpperCase() : '—' }}
+                      </span>
+                    </td>
+                    <td>
+                      <input class="he-score-input he-score-input--sm" type="text" inputmode="decimal"
+                        formControlName="researchScore" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'درجة الربع للبحث ' + (idx + 1)"
+                        (input)="onResearchScoreInput(idx, 'researchScore', $event)"
+                        (blur)="onResearchScoreBlur(idx, 'researchScore', $event)" />
+                      <span class="he-field-error" *ngIf="researchRowError(idx, 'researchScore')">
+                        {{ researchRowError(idx, 'researchScore') }}
+                      </span>
+                    </td>
+                    <td>
+                      <span *ngIf="researchEntryAt(idx) as entry">
+                        {{ entry.researcherRole || '—' }}
+                      </span>
+                    </td>
+                    <td>
+                      <input class="he-score-input he-score-input--sm" type="text" inputmode="decimal"
+                        formControlName="researcherRoleScore" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'درجة دور الباحث للبحث ' + (idx + 1)"
+                        (input)="onResearchScoreInput(idx, 'researcherRoleScore', $event)"
+                        (blur)="onResearchScoreBlur(idx, 'researcherRoleScore', $event)" />
+                      <span class="he-field-error" *ngIf="researchRowError(idx, 'researcherRoleScore')">
+                        {{ researchRowError(idx, 'researcherRoleScore') }}
+                      </span>
+                    </td>
+                    <td><strong class="he-num">{{ researchRowTotal(idx) }}</strong></td>
+                    <td *ngIf="canEdit">
+                      <button type="button" class="he-btn he-btn--ghost he-btn--sm"
+                        (click)="removeResearchRow(idx)" [attr.aria-label]="'حذف البحث ' + (idx + 1)">
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr *ngIf="!researchScoreControls().length">
+                    <td colspan="8">لا توجد أبحاث — أضيفوا بحثًا أو أكملوا درجتَي القسم ب أعلاه.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="he-empty-note">
+              الحد الأقصى 5 أبحاث — 25 درجة للربع و10 للدور (إجمالي درجة البحث = درجة الربع + درجة دور الباحث).
+            </p>
+          </div>
 
           <div class="he-section-foot">
             <span>إجمالي القسم ب</span>

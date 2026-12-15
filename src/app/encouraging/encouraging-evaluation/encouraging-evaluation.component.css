@@ -1750,3 +1750,13 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* ???? ??????? ??? ??? (????? ?) */
+.he-research-table-wrap { margin-top: 14px; }
+.he-research-table-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.he-research-table-head h3 { margin: 0; font-size: 15px; }
+.he-table-scroll { overflow-x: auto; }
+.he-research-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.he-research-table th, .he-research-table td { border: 1px solid var(--gold-line, #e5e7eb); padding: 6px 8px; text-align: right; vertical-align: top; }
+.he-research-table th { background: var(--primary-soft, #f3f4f6); }
+.he-score-input--sm { width: 72px; }
