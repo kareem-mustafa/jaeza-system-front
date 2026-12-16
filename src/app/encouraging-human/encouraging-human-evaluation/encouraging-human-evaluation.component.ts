@@ -84,9 +84,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
 
-  /** التقييم المحمّل محفوظ بالنموذج القديم (قبل تقسيم القسم أ) — يُعرض بتحذير مراجعة. */
-  legacyEvaluation = false;
-
   judgmentStatus: string | null = null;
   /** درجة المحكّم النهائية المحفوظة على تقييمه (myFinalScore). */
   mySavedFinalScore: number | null = null;
@@ -1103,28 +1100,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     this.mySavedFinalScore = typeof savedScore === 'number' ? savedScore : null;
 
     const scores = evaluation.evaluation || {};
-    this.legacyEvaluation = false;
 
-    // تقييم قديم بالنموذج السابق: بند الأبحاث الدولية المجمّع القديم يُشتق
-    // منه البند الجديد (نوع + دور) كقيمة مبدئية عند غياب البند الجديد،
-    // ويظهر بانر مراجعة حتى لا تُعتمد الدرجات القديمة بصمت.
-    const legacySection = Object.values(scores as Record<string, unknown>).find(
-      (value) =>
-        !!value &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        ('researchTypeScore' in (value as Record<string, unknown>) ||
-          'researchRoleScore' in (value as Record<string, unknown>)),
-    ) as Record<string, unknown> | undefined;
-    if (typeof scores.internationalResearchScore !== 'number' && legacySection) {
-      const legacyTotal =
-        typeof legacySection['total'] === 'number'
-          ? (legacySection['total'] as number)
-          : (Number(legacySection['researchTypeScore']) || 0) +
-            (Number(legacySection['researchRoleScore']) || 0);
-      scores.internationalResearchScore = Math.min(INTERNATIONAL_CAP, legacyTotal);
-      this.legacyEvaluation = true;
-    }
 
     for (const g of this.groups) {
       for (const c of g.criteria) {

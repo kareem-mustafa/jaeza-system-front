@@ -1,0 +1,14 @@
+<!-- كارت مرفق (hd-file-card) — نفس البنية الحالية في صفحة التفاصيل -->
+<article class="hd-file-card">
+  <span class="hd-file-card__icon" [class.hd-file-card__icon--img]="isImage">
+    <i class="fa-solid" [ngClass]="icon" aria-hidden="true"></i>
+  </span>
+  <div class="hd-file-card__body">
+    <span class="hd-file-card__label">{{ label }}</span>
+    <strong class="hd-file-card__name" dir="ltr" [title]="name">{{ name }}</strong>
+  </div>
+  <button type="button" class="hd-action-btn" [disabled]="loading" (click)="view.emit()" title="عرض المرفق" [appDisabledReason]="loading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
+    <i class="fa-solid" [ngClass]="loading ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
+    <span>عرض</span>
+  </button>
+</article>

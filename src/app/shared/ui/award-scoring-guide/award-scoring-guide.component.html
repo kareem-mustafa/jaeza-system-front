@@ -1,7 +1,7 @@
 <section
   *ngIf="isScientificPublishing"
   class="hd-panel guide-panel guide-panel--plain"
-  id="sec-scoring-guide"
+  [attr.id]="sectionId"
   dir="rtl"
 >
   <p class="guide-plain-text">هذه الجائزة لا تُقيَّم بدرجات — المحكّم يقبل أو يرفض كل بحث</p>
@@ -11,21 +11,32 @@
   *ngIf="!isScientificPublishing && config"
   class="hd-panel guide-panel"
   [class.guide-panel--compact]="compact"
-  id="sec-scoring-guide"
+  [attr.id]="sectionId"
   dir="rtl"
 >
   <div class="guide-head">
+    <span class="guide-head__icon" aria-hidden="true">
+      <i class="fa-solid fa-calculator"></i>
+    </span>
     <div class="guide-head__text">
-      <h2 class="guide-title">كيفية احتساب وتقييم الدرجات</h2>
+      <h2 class="guide-title">{{ heading }}</h2>
       <p class="guide-subtitle">{{ config.title }}</p>
     </div>
-    <span class="guide-total-badge">{{ config.total }} درجة</span>
+    <span class="guide-total-badge">
+      <strong>{{ degreeText(config.total) }}</strong>
+    </span>
   </div>
 
   <!-- الجداول المرجعية -->
-  <div class="guide-refs" *ngIf="showCouncilTable || showInternationalTable || showScienceTables">
-    <div class="guide-ref" *ngIf="showCouncilTable">
-      <h3 class="guide-ref__title">جدول أبحاث المجلس الأعلى للجامعات</h3>
+  <div class="guide-refs" *ngIf="showCouncilTable || showInternationalTable || showScienceTables || showCombinedTable">
+    <div class="guide-ref guide-ref--council" *ngIf="showCouncilTable">
+      <div class="guide-ref__head">
+        <span class="guide-ref__icon" aria-hidden="true"><i class="fa-solid fa-bookmark"></i></span>
+        <div class="guide-ref__text">
+          <h3 class="guide-ref__title">جدول أبحاث المجلس الأعلى للجامعات</h3>
+          <p class="guide-ref__note" *ngIf="councilCapLine">{{ councilCapLine }}</p>
+        </div>
+      </div>
       <div class="guide-table-wrap">
         <table class="ds-table guide-table">
           <thead>
@@ -37,7 +48,7 @@
           </thead>
           <tbody>
             <tr *ngFor="let row of councilRows; trackBy: trackRow">
-              <td dir="ltr">{{ row.band }}</td>
+              <td dir="ltr"><span class="guide-band-chip">{{ row.band }}</span></td>
               <td dir="ltr">{{ row.specialized }}</td>
               <td dir="ltr">{{ row.general }}</td>
             </tr>
@@ -46,8 +57,24 @@
       </div>
     </div>
 
-    <div class="guide-ref" *ngIf="showInternationalTable">
-      <h3 class="guide-ref__title">جدول الأبحاث الدولية (الربع × الدور × التخصص)</h3>
+    <div class="guide-ref guide-ref--international" *ngIf="showInternationalTable">
+      <div class="guide-ref__head">
+        <span class="guide-ref__icon" aria-hidden="true"><i class="fa-solid fa-globe"></i></span>
+        <div class="guide-ref__text">
+          <h3 class="guide-ref__title">جدول الأبحاث الدولية (الربع × الدور × التخصص)</h3>
+          <p class="guide-ref__note" *ngIf="internationalCapLine">{{ internationalCapLine }}</p>
+          <div class="guide-role-chips" *ngIf="rolePointRows.length">
+            <span class="guide-role-chips__label">درجات دور الباحث</span>
+            <span class="guide-role-chip" *ngFor="let role of rolePointRows; trackBy: trackRow">
+              {{ role.label }} <b dir="ltr">{{ role.points }}</b>
+            </span>
+          </div>
+          <p class="guide-ref__note guide-ref__explain" *ngIf="explainLine">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            {{ explainLine }}
+          </p>
+        </div>
+      </div>
       <div class="guide-table-wrap">
         <table class="ds-table guide-table">
           <thead>
@@ -60,7 +87,7 @@
           </thead>
           <tbody>
             <tr *ngFor="let row of internationalRows; trackBy: trackRow">
-              <td dir="ltr">{{ row.quartile }}</td>
+              <td dir="ltr"><span class="guide-quartile-chip">{{ row.quartile }}</span></td>
               <td>{{ row.roleLabel }}</td>
               <td dir="ltr">{{ row.specialized }}</td>
               <td dir="ltr">{{ row.general }}</td>
@@ -70,8 +97,17 @@
       </div>
     </div>
 
-    <div class="guide-ref" *ngIf="showScienceTables">
-      <h3 class="guide-ref__title">جدول الربع والدور</h3>
+    <div class="guide-ref guide-ref--science" *ngIf="showScienceTables">
+      <div class="guide-ref__head">
+        <span class="guide-ref__icon" aria-hidden="true"><i class="fa-solid fa-chart-column"></i></span>
+        <div class="guide-ref__text">
+          <h3 class="guide-ref__title">جدول الربع والدور</h3>
+          <p class="guide-ref__note guide-ref__explain" *ngIf="explainLine">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            {{ explainLine }}
+          </p>
+        </div>
+      </div>
       <div class="guide-table-wrap">
         <table class="ds-table guide-table">
           <thead>
@@ -105,28 +141,96 @@
         </table>
       </div>
     </div>
+    <div class="guide-ref guide-ref--combined" *ngIf="showCombinedTable">
+      <div class="guide-ref__head">
+        <span class="guide-ref__icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
+        <div class="guide-ref__text">
+          <h3 class="guide-ref__title">إجمالي درجة البحث الواحد (درجة الربع + درجة دور الباحث)</h3>
+          <p class="guide-ref__note">الدرجة النهائية للبحث الواحد حسب الربع ودور الباحث</p>
+        </div>
+      </div>
+      <div class="guide-table-wrap">
+        <table class="ds-table guide-table guide-table--combined">
+          <thead>
+            <tr>
+              <th>الربع</th>
+              <th>باحث وحيد</th>
+              <th>باحث مُراسل</th>
+              <th>باحث مُشارك</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of combinedRows; trackBy: trackRow">
+              <td dir="ltr"><span class="guide-quartile-chip">{{ row.quartile }}</span></td>
+              <td dir="ltr">{{ row.single }}</td>
+              <td dir="ltr">{{ row.corresponding }}</td>
+              <td dir="ltr">{{ row.coauthor }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <!-- الأقسام والبنود -->
-  <div class="guide-section" *ngFor="let section of sections; trackBy: trackSection">
+  <div
+    class="guide-section"
+    [class.guide-section--publishing]="section.tone === 'publishing'"
+    [class.guide-section--activity]="section.tone === 'activity'"
+    *ngFor="let section of sections; trackBy: trackSection"
+  >
     <div class="guide-section__head">
-      <h3 class="guide-section__title">{{ section.displayTitle }}</h3>
+      <span class="guide-section__icon" aria-hidden="true">
+        <i class="fa-solid" [ngClass]="section.tone === 'publishing' ? 'fa-book-open' : 'fa-flask'"></i>
+      </span>
+      <div class="guide-section__text">
+        <h3 class="guide-section__title">{{ section.displayTitle }}</h3>
+      </div>
       <span class="guide-section__max">{{ section.maxLabel }}</span>
     </div>
-    <div class="guide-table-wrap">
-      <table class="ds-table guide-table">
+
+    <p class="guide-items-caption">
+      أسطر احتساب كل بند ودرجة كل سطر، مع متوسط درجات المحكّمين في البند والحد الأقصى له
+    </p>
+    <div class="guide-table-wrap guide-items-wrap">
+      <table class="ds-table guide-table guide-table--items">
         <thead>
           <tr>
-            <th>البند</th>
-            <th>كيف يُحتسب</th>
-            <th>الحد الأقصى</th>
+            <th class="guide-col-item">البند</th>
+            <th>الأساس</th>
+            <th class="guide-col-degree">الدرجة</th>
+            <th class="guide-col-avg">متوسط درجات المحكّمين</th>
+            <th class="guide-col-max">الحد الأقصى</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let item of section.items; trackBy: trackItem">
-            <td>{{ item.label }}</td>
-            <td>
-              <span class="guide-detail">{{ item.detail }}</span>
+            <td class="guide-item-label">{{ item.label }}</td>
+            <td class="guide-basis-cell">
+              <ng-container *ngIf="item.rules?.length && !isRefItem(item.key); else basisPlain">
+                <div class="guide-line" *ngFor="let rule of item.rules; trackBy: trackByIndex">{{ rule.label }}</div>
+              </ng-container>
+              <ng-template #basisPlain>
+                <div class="guide-line" *ngFor="let line of detailLines(item.detail); trackBy: trackByIndex">{{ line }}</div>
+                <div class="guide-line" *ngIf="!detailLines(item.detail).length">{{ item.detail }}</div>
+              </ng-template>
+              <p class="guide-item-note" *ngIf="item.note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                {{ item.note }}
+              </p>
+            </td>
+            <td class="guide-degree-cell">
+              <ng-container *ngIf="item.rules?.length && !isRefItem(item.key); else degreePlain">
+                <div class="guide-degree-line guide-line" *ngFor="let rule of item.rules; trackBy: trackByIndex">
+                  <span class="guide-degree-text">{{ degreeText(rule.points) }}</span>
+                </div>
+              </ng-container>
+              <ng-template #degreePlain>
+                <div class="guide-degree-line guide-line guide-degree-line--empty">—</div>
+              </ng-template>
+            </td>
+            <td class="guide-avg-cell">
+              <span class="guide-avg-chip">{{ degreeText(averageByKey[item.key]) }}</span>
             </td>
             <td class="guide-max-cell">{{ item.maxLabel }}</td>
           </tr>
@@ -136,7 +240,13 @@
   </div>
 
   <div class="guide-foot">
-    <span>الإجمالي {{ config.total }} درجة</span>
+    <span class="guide-foot__label">
+      <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+      الإجمالي <strong>{{ degreeText(config.total) }}</strong>
+    </span>
+    <span class="guide-foot__avg" *ngIf="averageByKey['__final'] !== undefined">
+      متوسط الدرجة النهائية <b>{{ degreeText(averageByKey['__final']) }}</b>
+    </span>
     <span class="guide-equation" dir="ltr">{{ totalEquation }}</span>
   </div>
 </section>

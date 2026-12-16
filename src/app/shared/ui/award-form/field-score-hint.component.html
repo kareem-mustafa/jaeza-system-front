@@ -1,8 +1,17 @@
-<details class="fsh" [open]="open" [class.fsh--compact]="compact">
+<div class="fsh fsh--upload" *ngIf="uploadOnly">
+  <p class="fsh__upload-line" *ngIf="effectiveUpload">
+    <i class="fa-solid fa-cloud-arrow-up fsh__icon" aria-hidden="true"></i>
+    <strong class="fsh__row-label">ماذا ترفع؟</strong>
+    <span>{{ effectiveUpload }}</span>
+  </p>
+</div>
+
+<details class="fsh" *ngIf="!uploadOnly" [open]="open" [class.fsh--compact]="compact">
   <summary class="fsh__summary">
     <i class="fa-solid fa-circle-info fsh__icon" aria-hidden="true"></i>
-    <span class="fsh__title" *ngIf="title">{{ title }}</span>
-    <span class="fsh__points" *ngIf="effectivePoints">{{ effectivePoints }}</span>
+    <span class="fsh__title" *ngIf="title && !hideTitle">{{ title }}</span>
+    <span class="fsh__title" *ngIf="hideTitle">كيف تُحتسب الدرجة؟ وماذا ترفع؟</span>
+    <span class="fsh__points" *ngIf="effectivePoints && !hidePoints">{{ effectivePoints }}</span>
     <i class="fa-solid fa-chevron-down fsh__chev" aria-hidden="true"></i>
   </summary>
 

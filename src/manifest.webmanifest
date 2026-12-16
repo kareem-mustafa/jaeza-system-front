@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "نظام الجوائز الجامعية",
-  "short_name": "جوائز جامعة قنا",
-  "description": "نظام إدارة الجوائز الجامعية - جامعة قنا",
+  "name": "نظام تميز للجوائز الجامعية",
+  "short_name": "نظام تميز",
+  "description": "نظام تميز لإدارة الجوائز الجامعية - جامعة قنا",
   "theme_color": "#08196B",
   "background_color": "#ffffff",
   "display": "standalone",

@@ -15,8 +15,7 @@
     title="تقديم تظلم على النتيجة"
     icon="fa-scale-balanced"
     (click)="$event.stopPropagation()"
-    (close)="close()"
-  >
+    (close)="close()" [busy]="submitting" [hasUnsavedChanges]="reason !== ''">
     <div class="modal-body">
       <p class="grievance-hint">
         يمكنك تقديم تظلم على نتيجة التقييم خلال فترة التظلم المعتمدة.
@@ -53,8 +52,7 @@
         type="button"
         class="btn btn--view"
         (click)="close()"
-        [disabled]="submitting"
-      >
+        [disabled]="submitting" [appDisabledReason]="submitting ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid fa-ban"></i>
         <span>إلغاء</span>
       </button>
@@ -63,8 +61,7 @@
         type="button"
         class="btn btn--primary"
         (click)="submit()"
-        [disabled]="!isValid || submitting"
-      >
+        [disabled]="!isValid || submitting" [appDisabledReason]="!isValid ? 'أكمل الحقول المطلوبة بشكل صحيح' : submitting ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i
           class="fa-solid"
           [ngClass]="submitting ? 'fa-spinner fa-spin' : 'fa-paper-plane'"

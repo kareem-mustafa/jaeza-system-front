@@ -1,3 +1,4 @@
+import { awardItemMaxOf, awardSectionMaxOf, AWARD_SCORING } from '../../core/award-form/award-scoring.config';
 /**
  * احتساب درجات استمارة «جائزة الجامعة التقديرية في العلوم» في الواجهة.
  *
@@ -9,21 +10,21 @@
 import { APPRECIATION_ADMIN_POSITION_POINTS } from '../models/appreciation.models';
 
 export const APPRECIATION_SCORE_LIMITS = {
-  publication: 40,
-  scientificActivity: 40,
-  communityActivity: 20,
-  final: 100,
-  hindexScore: 25,
-  citationsScore: 15,
-  awardsGrantsPatents: 5,
-  scientificBodyMembership: 5,
-  conferenceParticipation: 5,
-  thesisSupervision: 5,
-  publishedWorks: 5,
-  reviewActivities: 5,
-  fundedResearch: 10,
-  communityActivitySub: 15,
-  administrativePositions: 5,
+  publication: awardSectionMaxOf('appreciation', 'internationalPublication') ?? 40,
+  scientificActivity: awardSectionMaxOf('appreciation', 'scientificActivity') ?? 40,
+  communityActivity: awardSectionMaxOf('appreciation', 'communityActivity') ?? 20,
+  final: AWARD_SCORING['appreciation'].total,
+  hindexScore: awardItemMaxOf('appreciation', 'hindexScore') ?? 25,
+  citationsScore: awardItemMaxOf('appreciation', 'citationsScore') ?? 15,
+  awardsGrantsPatents: awardItemMaxOf('appreciation', 'awardsGrantsPatents') ?? 5,
+  scientificBodyMembership: awardItemMaxOf('appreciation', 'scientificBodyMembership') ?? 5,
+  conferenceParticipation: awardItemMaxOf('appreciation', 'conferenceParticipation') ?? 5,
+  thesisSupervision: awardItemMaxOf('appreciation', 'thesisSupervision') ?? 5,
+  publishedWorks: awardItemMaxOf('appreciation', 'publishedWorks') ?? 5,
+  reviewActivities: awardItemMaxOf('appreciation', 'reviewActivities') ?? 5,
+  fundedResearch: awardItemMaxOf('appreciation', 'fundedResearch') ?? 10,
+  communityActivitySub: awardItemMaxOf('appreciation', 'communityActivitySub') ?? 15,
+  administrativePositions: awardItemMaxOf('appreciation', 'administrativePositions') ?? 5,
 } as const;
 
 export type AppreciationEvaluationGroupKey =

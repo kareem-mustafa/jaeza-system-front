@@ -41,7 +41,7 @@ import { awardTypeIdOf } from '../../core/utils/award-scope';
 import { UserRole } from '../../core/models/auth';
 import { appreciationDetailsRoute } from '../utils/appreciation-routes';
 
-/** جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمي التطبيقي */
+/** جائزة الجامعة التقديرية — قطاع العلوم */
 const PRIZE_TITLE_KEYWORD = 'تقديرية';
 
 @Component({
@@ -128,11 +128,11 @@ export class AppreciationListComponent implements OnInit, OnDestroy {
     this.authService.getCurrentUser()?.role ?? null;
 
   get pageHeading(): string {
-    return `طلبات ${this.prizeName} — ${this.sectorName}`;
+    return 'إدارة الطلبات';
   }
 
   get pageSubheading(): string {
-    return `متابعة طلبات ${this.prizeName} وتعيين المحكمين عليها`;
+    return 'متابعة الطلبات وتعيين المحكّمين عليها';
   }
 
   constructor() {
@@ -175,7 +175,7 @@ export class AppreciationListComponent implements OnInit, OnDestroy {
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
-            `فشل تحميل طلبات جائزة الجامعة ${this.prizeName}`,
+            'فشل تحميل الطلبات',
           );
           return of([] as AppreciationApplication[]);
         }),

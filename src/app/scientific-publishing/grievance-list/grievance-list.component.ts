@@ -39,7 +39,11 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
   readonly scope: string | null = this.route.snapshot.data['scope'] ?? null;
 
   get pageTitle(): string {
-    return this.scope === 'assigned' ? 'تظلمات مسندة' : 'التظلمات';
+    return this.scope === 'assigned'
+      ? 'التظلمات المسندة إليّ'
+      : this.scope === 'mine'
+        ? 'تظلماتي'
+        : 'التظلمات';
   }
 
   readonly getStatusLabel = getStatusLabel;

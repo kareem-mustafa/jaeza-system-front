@@ -114,11 +114,7 @@ export class AuthService {
         return;
       }
 
-      // التوكن اتمسح من تبويب آخر (تسجيل خروج) — نزامن الحالة المحلية
-      // وننزّل أي نسخة قديمة من sessionStorage بتاعة التاب ده، وإلا
-      // كانت هتبعث الجلسة من جديد أول ما التاب ده يتحمّل تاني.
-      sessionStorage.removeItem(this.tokenKey);
-      sessionStorage.removeItem(this.userKey);
+      // التوكن اتمسح من تبويب آخر (تسجيل خروج) — نزامن الحالة المحلية.
       this.setLoggedOutState();
       return;
     }
@@ -264,11 +260,8 @@ export class AuthService {
 
   private updateStoredUser(user: User): void {
 
-    // الجلسة عايشة في localStorage المشتركة — نكتب بيانات المستخدم فيها
-    // وننزّل أي نسخة قديمة من sessionStorage بتاعة التاب ده.
+    // الجلسة عايشة في localStorage المشتركة — نكتب بيانات المستخدم فيها.
     localStorage.setItem(this.userKey, JSON.stringify(user));
-    sessionStorage.removeItem(this.tokenKey);
-    sessionStorage.removeItem(this.userKey);
 
     this.currentUserSubject.next(user);
 
@@ -287,37 +280,22 @@ export class AuthService {
     return token && userData ? { token, userData } : null;
   }
 
-  /**
-   * الزوج المخزن حاليًا: localStorage أولًا لأنها المشتركة بين كل التابات.
-   * sessionStorage بيُقرأ للترحيل/التنظيف فقط (جلسات قديمة قبل التوحيد)،
-   * ومش من حقه يحجب جلسة local أحدث — ده كان بيخلي تاب قديم بتوكن منتهٍ
-   * يمسح جلسة جديدة سليمة من كل التابات.
-   */
+  /** الزوج المخزن حاليًا من localStorage المشتركة بين كل التابات. */
   private getStoredPair(): { token: string; userData: string } | null {
-    return (
-      this.readStoredPair(localStorage) ??
-      this.readStoredPair(sessionStorage)
-    );
+    return this.readStoredPair(localStorage);
   }
 
-  /** أول زوج صالح (مش منتهٍ) — زوج منتهٍ في وسيلة لا يحجب زوجًا صالحًا في التانية. */
+  /** الزوج الصالح (مش منتهٍ) من localStorage، أو null. */
   private getValidStoredPair(): { token: string; userData: string } | null {
     const local = this.readStoredPair(localStorage);
     if (local && !this.isTokenExpired(local.token)) {
       return local;
     }
-
-    const session = this.readStoredPair(sessionStorage);
-    if (session && !this.isTokenExpired(session.token)) {
-      return session;
-    }
-
     return null;
   }
 
   /**
-   * اعتماد زوج مخزن كالجلسة الحالية: يُرحَّل إلى localStorage المشتركة
-   * (لو كان جاي من sessionStorage قديمة) وتتمسح نسخة التاب ده منها،
+   * اعتماد زوج مخزن كالجلسة الحالية في localStorage المشتركة،
    * وتتزامن الـsubjects والمؤقّت. بيرجّع false لو بيانات المستخدم تالفة.
    */
   private adoptStoredPair(pair: { token: string; userData: string }): boolean {
@@ -325,8 +303,6 @@ export class AuthService {
       const user = JSON.parse(pair.userData) as User;
       localStorage.setItem(this.tokenKey, pair.token);
       localStorage.setItem(this.userKey, pair.userData);
-      sessionStorage.removeItem(this.tokenKey);
-      sessionStorage.removeItem(this.userKey);
       this.currentUserSubject.next(user);
       this.isAuthenticatedSubject.next(true);
       this.scheduleTokenExpiry(pair.token);

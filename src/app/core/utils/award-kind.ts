@@ -3,11 +3,11 @@
  * ==================================================================
  * كل صفحة «طلباتي» في المشروع مخصّصة لنوع واحد فقط:
  *
- *   • superiority-applied   → /applicant/superiority-applications
+ *   • superiority-science   → /applicant/superiority-applications
  *   • superiority-human     → /applicant/superiority-human-applications
- *   • appreciation-applied  → /applicant/appreciation-applications
+ *   • appreciation-science  → /applicant/appreciation-applications
  *   • appreciation-human    → /applicant/appreciation-human-applications
- *   • encouraging-applied   → /applicant/encouraging-applications
+ *   • encouraging-science   → /applicant/encouraging-applications
  *   • encouraging-human     → /applicant/encouraging-human-applications
  *   • scientific-publishing → /applicant/my-applications
  *
@@ -27,11 +27,11 @@ import { isHumanitiesSectorTitle } from './sector-kind';
 import { getEffectiveAwardStatus } from './award-status';
 
 export type AwardKind =
-  | 'superiority-applied'
+  | 'superiority-science'
   | 'superiority-human'
-  | 'appreciation-applied'
+  | 'appreciation-science'
   | 'appreciation-human'
-  | 'encouraging-applied'
+  | 'encouraging-science'
   | 'encouraging-human'
   | 'scientific-publishing';
 
@@ -48,10 +48,10 @@ export interface AwardKindMeta {
 }
 
 export const AWARD_KIND_META: Readonly<Record<AwardKind, AwardKindMeta>> = {
-  'superiority-applied': {
-    kind: 'superiority-applied',
+  'superiority-science': {
+    kind: 'superiority-science',
     label: 'جائزة الجامعة للتفوق',
-    sectorLabel: 'العلوم التطبيقية',
+    sectorLabel: 'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)',
     applicantListRoute: '/applicant/superiority-applications',
     applicantNewRoute: '/applicant/superiority/new',
   },
@@ -62,10 +62,10 @@ export const AWARD_KIND_META: Readonly<Record<AwardKind, AwardKindMeta>> = {
     applicantListRoute: '/applicant/superiority-human-applications',
     applicantNewRoute: '/applicant/superiority-human/new',
   },
-  'appreciation-applied': {
-    kind: 'appreciation-applied',
+  'appreciation-science': {
+    kind: 'appreciation-science',
     label: 'جائزة الجامعة التقديرية',
-    sectorLabel: 'العلوم التطبيقية',
+    sectorLabel: 'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)',
     applicantListRoute: '/applicant/appreciation-applications',
     applicantNewRoute: '/applicant/appreciation/new',
   },
@@ -76,10 +76,10 @@ export const AWARD_KIND_META: Readonly<Record<AwardKind, AwardKindMeta>> = {
     applicantListRoute: '/applicant/appreciation-human-applications',
     applicantNewRoute: '/applicant/appreciation-human/new',
   },
-  'encouraging-applied': {
-    kind: 'encouraging-applied',
+  'encouraging-science': {
+    kind: 'encouraging-science',
     label: 'جائزة الجامعة التشجيعية',
-    sectorLabel: 'العلوم التطبيقية',
+    sectorLabel: 'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)',
     applicantListRoute: '/applicant/encouraging-applications',
     applicantNewRoute: '/applicant/encouraging/new',
   },
@@ -136,13 +136,13 @@ export const awardKindOfApplication = (
       return 'superiority-human';
     case 'superiority':
       // عنوان الـPrize العلمي صريح؛ القطاع البشري يُفحص أولًا.
-      return human ? 'superiority-human' : 'superiority-applied';
+      return human ? 'superiority-human' : 'superiority-science';
     case 'appreciation':
       if (human) return 'appreciation-human';
-      return categoryTitle ? 'appreciation-applied' : null;
+      return categoryTitle ? 'appreciation-science' : null;
     case 'encouraging':
       if (human) return 'encouraging-human';
-      return categoryTitle ? 'encouraging-applied' : null;
+      return categoryTitle ? 'encouraging-science' : null;
     default:
       return null;
   }

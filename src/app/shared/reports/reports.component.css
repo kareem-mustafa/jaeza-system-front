@@ -150,68 +150,10 @@
   color: #e0b64a;
 }
 
-/* ───────── شريط الإحصاء (عايم فوق البانر) ───────── */
-
-.admin-reports .stats-bar {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 0 16px;
-  padding: 18px 8px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 22px;
-  box-shadow: 0 18px 40px -18px rgba(22, 51, 80, 0.35), inset 0 1px 0 #fff;
-}
-
-.admin-reports .stat {
-  flex: 1 1 170px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 4px 20px;
-}
-
-.admin-reports .stat + .stat {
-  border-inline-start: 1px solid #e5e7eb;
-}
-
-.admin-reports .stat-icon {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  font-size: 18px;
-}
-
-.admin-reports .stat-icon--gold  { background: #fdf6e3; color: #8a5a00; }
-.admin-reports .stat-icon--gray  { background: #f1f5f9; color: #4b5563; }
-.admin-reports .stat-icon--green { background: #f0fdf4; color: #15803d; }
-.admin-reports .stat-icon--amber { background: #fff7e0; color: #92400e; }
-
-.admin-reports .stat-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.admin-reports .stat-num {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: #111827;
-  font-variant-numeric: tabular-nums;
-}
-
-.admin-reports .stat-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #6b7280;
+/* كروت الإحصاء: مكوّن app-exc-stat-cards الموحّد في الموقع — هنا مسافة سفلية فقط */
+.admin-reports app-exc-stat-cards {
+  display: block;
+  margin-block-end: 16px;
 }
 
 /* =========================================================
@@ -255,7 +197,7 @@
   padding: 10px 14px;
   background: var(--bg-soft, #f1f5f9);
   border: 1px dashed var(--border, #d7dee8);
-  border-radius: var(--radius-lg, 11px);
+  border-radius: 12px;
 }
 
 .admin-reports .active-filters-label {
@@ -516,7 +458,7 @@
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
-  min-height: 32px !important;
+  min-height: 36px !important;
   padding: 4px 10px !important;
   border: 1px solid var(--ds-line) !important;
   border-radius: var(--ds-radius-control) !important;
@@ -543,9 +485,9 @@
 
 .admin-reports .error-state {
   padding: 40px 20px;
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--line, #e6ecf4);
+  border-radius: 18px;
   text-align: center;
 }
 
@@ -585,12 +527,6 @@
   }
   .admin-reports .hero-title {
     font-size: 22px;
-  }
-  .admin-reports .stats-bar {
-    margin: 0 0 16px;
-  }
-  .admin-reports .stat {
-    padding: 8px 14px;
   }
   .admin-reports .header-context {
     flex-direction: column;
@@ -671,38 +607,13 @@
 
 .admin-reports .hero-title::after { display: none; }
 
-.admin-reports .stats-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 324px);
-  gap: 16px;
-  margin: 0 0 16px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.admin-reports .stat {
-  min-block-size: 126px;
-  padding: 18px 20px;
-  background: #fff;
-  border: 1px solid #e6ecf4;
-  border-radius: 20px;
-}
-
-.admin-reports .stat + .stat { border-inline-start: 1px solid #e6ecf4; }
-
-.admin-reports .stat--gold {
-  background: linear-gradient(145deg, #fdf6e3, #fbeed0);
-  border-color: #ead88f;
-}
-
 .admin-reports .filters-bar {
   background: #fff;
-  border: 1px solid #e6ecf4;
-  border-radius: 20px;
-  padding: 15px 20px 16px;
+  border: 1px solid var(--line, #e6ecf4);
+  border-radius: 18px;
+  padding: 16px 18px;
   margin-block-end: 16px;
+  box-shadow: var(--shadow-card, 0 1px 2px rgba(16, 24, 40, 0.04));
 }
 
 .admin-reports .filter-dropdowns-grid {
@@ -717,12 +628,37 @@
   min-width: 160px;
 }
 
+/* خانة البحث النصي — نفس نمط sup-search في قوائم الموقع */
+.admin-reports .filter-dropdown.reports-search-filter {
+  flex: 1 1 240px;
+}
+
+.admin-reports .reports-search {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.admin-reports .reports-search > i {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: #8a97ac;
+  pointer-events: none;
+}
+
+.admin-reports .reports-search__input {
+  padding-inline-start: 36px;
+}
+
 .admin-reports .table-card {
   background: #fff;
-  border: 1px solid #e6ecf4;
-  border-radius: 20px;
+  border: 1px solid var(--line, #e6ecf4);
+  border-radius: 18px;
   overflow: hidden;
   margin-block-end: 16px;
+  box-shadow: var(--shadow-card, 0 1px 2px rgba(16, 24, 40, 0.04));
 }
 
 .admin-reports .reports-table thead { background: #f8fafd; }
@@ -813,97 +749,8 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 992px) {
-  .admin-reports .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-width: 640px) {
-  .admin-reports .stats-bar { grid-template-columns: 1fr; }
   .admin-reports .filter-dropdown { flex: 1 1 100%; }
 }
 
-/* ── كروت الإحصائيات: تصميم موحّد (سطر واحد متساوٍ، إجمالي غامق أولًا) ── */
-.admin-reports .stats-bar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 12px;
-}
-.admin-reports .stats-bar .stat {
-  --stat-accent: #3b82f6;
-  --stat-dark: #1e40af;
-  flex: 1 1 0;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-block-size: 0;
-  padding: 14px;
-  border: 1px solid #e3e8f2;
-  border-top: 5px solid var(--stat-accent);
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--stat-accent) 13%, transparent) 0 46px, transparent 47px),
-    #ffffff;
-  box-shadow: 0 6px 16px rgba(15, 29, 61, 0.07);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.admin-reports .stats-bar .stat:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 26px rgba(15, 29, 61, 0.13);
-}
-.admin-reports .stats-bar .stat-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, var(--stat-accent), var(--stat-dark));
-  color: #ffffff;
-  font-size: 19px;
-  box-shadow: 0 6px 12px color-mix(in srgb, var(--stat-accent) 45%, transparent);
-}
-.admin-reports .stats-bar .stat-body { display: contents; }
-.admin-reports .stats-bar .stat-label {
-  order: 1;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-  color: #0f1d3d;
-  min-height: 34px;
-  overflow-wrap: anywhere;
-}
-.admin-reports .stats-bar .stat-num {
-  order: 2;
-  font-size: clamp(18px, 2.4vw, 34px);
-  line-height: 1;
-  font-weight: 800;
-  color: var(--stat-dark);
-}
-.admin-reports .stats-bar .stat:has(.stat-icon--gray) { --stat-accent: #94a3b8; --stat-dark: #475569; }
-.admin-reports .stats-bar .stat:has(.stat-icon--green) { --stat-accent: #10b981; --stat-dark: #047857; }
-.admin-reports .stats-bar .stat:has(.stat-icon--amber) { --stat-accent: #eab308; --stat-dark: #a16207; }
-/* كارت «إجمالي التقارير» غامق كحلي/ذهبي */
-.admin-reports .stats-bar .stat--gold {
-  --stat-accent: #f0c45a;
-  --stat-dark: #b7791f;
-  border-color: #13234a;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(240, 196, 90, 0.16) 0 46px, transparent 47px),
-    linear-gradient(160deg, #1b2f5f, #101d3f);
-  color: #ffffff;
-}
-.admin-reports .stats-bar .stat--gold .stat-label { color: #ffffff; }
-.admin-reports .stats-bar .stat--gold .stat-num { color: #f0c45a; }
-@media (max-width: 768px) {
-  .admin-reports .stats-bar { gap: 8px; }
-  .admin-reports .stats-bar .stat { flex: 1 1 0; min-width: 0; min-block-size: 0; padding: 10px; gap: 6px; }
-  .admin-reports .stats-bar .stat-icon { width: 36px; height: 36px; font-size: 16px; border-radius: 11px; }
-  .admin-reports .stats-bar .stat-label { font-size: 11.5px; min-height: 30px; }
-  .admin-reports .stats-bar .stat-num { font-size: clamp(16px, 4.5vw, 26px); }
-}
-@media (max-width: 480px) {
-  .admin-reports .stats-bar { gap: 6px; }
-  .admin-reports .stats-bar .stat { padding: 8px; }
-  .admin-reports .stats-bar .stat-icon { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }
-  .admin-reports .stats-bar .stat-label { font-size: 10.5px; min-height: 27px; }
-  .admin-reports .stats-bar .stat-num { font-size: clamp(15px, 5vw, 20px); }
-}
+/* كروت الإحصاء انتقلت لمكوّن app-exc-stat-cards الموحّد في الموقع */

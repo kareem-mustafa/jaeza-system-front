@@ -22,7 +22,7 @@
       <!-- زر الإضافة + Tooltip -->
       <div class="header-action-wrap">
         <div class="btn-with-tooltip" style="position: relative; display: inline-block;">
-          <button class="btn btn--create btn-add-user" type="button" (click)="openAddModal()" [disabled]="!canAddCategory">
+          <button class="btn btn--create btn-add-user" type="button" (click)="openAddModal()" [disabled]="!canAddCategory" [appDisabledReason]="!canAddCategory ? 'غير مسموح بإضافة فئة جديدة حاليًا' : ''">
             <i class="fa-solid fa-plus"></i>
             <span>إضافة فئة</span>
           </button>
@@ -151,12 +151,13 @@
   <!-- ════════════════ Add/Edit Modal ════════════════ -->
   <app-modal [visible]="showModal" [title]="modalMode === 'add' ? 'إضافة فئة جديدة' : 'تعديل الفئة'"
     [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'" [editIcon]="modalMode === 'edit'"
-    (close)="closeModal()">
+    (close)="closeModal()" [busy]="isSaving" [hasUnsavedChanges]="categoryForm.dirty">
     <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
       <app-error-summary [errors]="summaryErrors" [visible]="summaryErrors.length > 0"
         (focusField)="focusField($event)"></app-error-summary>
       <div class="modal-body">
 
+        <div class="form-row">
         <!-- اسم الفئة -->
         <div class="form-group">
           <label for="cat-title">
@@ -200,15 +201,16 @@
             {{ fieldError('type') }}
           </div>
         </div>
+        </div>
 
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn--view" (click)="closeModal()" [disabled]="isSaving">
+        <button type="button" class="btn btn--view" (click)="closeModal()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-xmark"></i>
           <span>إلغاء</span>
         </button>
-        <button type="submit" class="btn btn--primary" [disabled]="isSaving || categoryForm.invalid">
+        <button type="submit" class="btn btn--primary" [disabled]="isSaving || categoryForm.invalid" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : categoryForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
           <span *ngIf="!isSaving">
             {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}

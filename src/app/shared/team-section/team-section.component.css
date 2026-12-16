@@ -1,0 +1,379 @@
+:host {
+  display: block;
+}
+
+.lp-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+/* ============================== TEAM SECTION ============================== */
+.lp-team {
+  position: relative;
+  padding-block: clamp(56px, 7vw, 92px) clamp(64px, 8vw, 104px);
+  background: linear-gradient(180deg, #f7f9fc 0%, #f1f5f9 100%);
+  scroll-margin-top: 88px;
+}
+
+.lp-team__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 680px;
+  margin: 0 auto clamp(36px, 4.5vw, 52px);
+  text-align: center;
+}
+
+.lp-team__bar {
+  width: 56px;
+  height: 4px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b98a1e, #e3b44b 55%, #f6dfa0);
+}
+
+.lp-team__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fdf6e3;
+  border: 1px solid #ecd9a0;
+  color: #8a5a00;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.lp-team__kicker i {
+  font-size: 12px;
+}
+
+.lp-team__title {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+  color: #0f1e3d;
+  text-wrap: balance;
+}
+
+.lp-team__sub {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 15.5px;
+  line-height: 1.9;
+  color: #64748b;
+}
+
+.lp-team__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.lp-team__grid > li {
+  min-width: 0;
+  height: 100%;
+  animation: lpFadeUp 0.5s ease both;
+}
+
+.lp-team__grid > li:nth-child(1) { animation-delay: 0.04s; }
+.lp-team__grid > li:nth-child(2) { animation-delay: 0.1s; }
+.lp-team__grid > li:nth-child(3) { animation-delay: 0.16s; }
+.lp-team__grid > li:nth-child(4) { animation-delay: 0.22s; }
+.lp-team__grid > li:nth-child(5) { animation-delay: 0.28s; }
+.lp-team__grid > li:nth-child(6) { animation-delay: 0.34s; }
+
+.lp-member__card {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 16px 20px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #dce3ee;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 22px -14px rgba(15, 30, 61, 0.22);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.lp-member__card::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #e3b44b, #f6dfa0);
+}
+
+.lp-member__card:hover {
+  transform: translateY(-5px);
+  border-color: #e6cf94;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 20px 36px -18px rgba(15, 30, 61, 0.32);
+}
+
+.lp-member--lead .lp-member__card {
+  background: linear-gradient(180deg, #fffdf7 0%, #ffffff 55%);
+  border-color: #e8d39b;
+}
+
+.lp-member__avatar {
+  width: 148px;
+  height: 148px;
+  flex: 0 0 148px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f6dfa0 0%, #e3b44b 100%);
+  box-shadow: 0 10px 22px -12px rgba(185, 138, 30, 0.55);
+}
+
+.lp-member__photo,
+.lp-member__fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+}
+
+.lp-member__photo {
+  object-fit: cover;
+  /* صور أعضاء الفريق أجسام كاملة غالبًا؛ التثبيت على أعلى الصورة يُبرز الوجه داخل الدائرة */
+  object-position: center 18%;
+  background: #eef2f7;
+}
+
+.lp-member__fallback {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #1b2f5c 0%, #0f1e3d 100%);
+  color: #e3b44b;
+  font-size: 52px;
+}
+
+.lp-member__name {
+  margin: 0 0 7px;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.lp-member__role {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #fdf6e3;
+  border: 1px solid #ecd9a0;
+  color: #8a5a00;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.lp-member__role--lead {
+  background: #0f1e3d;
+  border-color: #e3b44b;
+  color: #f4d58a;
+}
+
+
+@keyframes lpFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 980px) {
+  .lp-team__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+}
+@media (max-width: 768px) {
+  .lp-team { scroll-margin-top: 80px; }
+  .lp-member__card { padding: 20px 14px 18px; }
+  .lp-member__avatar { width: 124px; height: 124px; flex-basis: 124px; }
+  .lp-member__fallback { font-size: 44px; }
+  .lp-member__name { font-size: 17px; }
+}
+@media (max-width: 680px) {
+  .lp-team__grid { grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 440px; margin-inline: auto; }
+  .lp-member__card { padding: 20px 16px 18px; }
+}
+@media (max-width: 600px) {
+  .lp-team__sub { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-team__grid > li { animation: none; }
+  .lp-member__card { transition: none; }
+  .lp-member__card:hover { transform: none; }
+}
+
+/* ============ الثيم الغامق: القسم داخل الفوتر الكحلي ============ */
+.lp-team--dark {
+  background: transparent;
+  padding-block: 0 14px;
+  scroll-margin-top: 88px;
+}
+
+/* نسخة مصغّرة داخل الفوتر حتى لا يُطيل الصفحة كثيرًا */
+.lp-team--dark .lp-team__head {
+  margin-bottom: 12px;
+}
+
+.lp-team--dark .lp-team__bar {
+  margin-bottom: 10px;
+}
+
+.lp-team--dark .lp-team__kicker {
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.lp-team--dark .lp-team__title {
+  font-size: clamp(22px, 2.4vw, 28px);
+  margin-bottom: 8px;
+}
+
+.lp-team--dark .lp-team__sub {
+  font-size: 13.5px;
+  line-height: 1.7;
+  max-width: 72ch;
+}
+
+.lp-team--dark .lp-team__grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lp-team--dark .lp-member__card {
+  padding: 12px 10px 10px;
+}
+
+.lp-team--dark .lp-member__avatar {
+  width: 88px;
+  height: 88px;
+  flex-basis: 88px;
+  padding: 3px;
+  margin-bottom: 7px;
+}
+
+.lp-team--dark .lp-member__name {
+  font-size: 13.5px;
+  margin-bottom: 5px;
+}
+
+.lp-team--dark .lp-member__role {
+  font-size: 11px;
+  line-height: 1.55;
+  padding: 4px 9px;
+}
+
+@media (max-width: 1100px) {
+  .lp-team--dark .lp-team__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .lp-team--dark .lp-member__avatar {
+    width: 80px;
+    height: 80px;
+    flex-basis: 80px;
+  }
+
+  .lp-team--dark .lp-member__card {
+    padding: 12px 10px 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .lp-team--dark .lp-team__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 380px) {
+  .lp-team--dark .lp-member__avatar {
+    width: 72px;
+    height: 72px;
+    flex-basis: 72px;
+  }
+}
+
+.lp-team--dark .lp-team__kicker {
+  background: rgba(227, 180, 75, 0.12);
+  border-color: rgba(227, 180, 75, 0.45);
+  color: #f4d58a;
+}
+
+.lp-team--dark .lp-team__title {
+  color: #ffffff;
+}
+
+.lp-team--dark .lp-team__sub {
+  color: rgba(203, 213, 225, 0.85);
+}
+
+/* في الفوتر: دواير بس من غير كروت — الصورة والاسم والمسمى على الخلفية الكحلي مباشرة */
+.lp-team--dark .lp-member__card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding-inline: 6px;
+}
+
+.lp-team--dark .lp-member__card::before {
+  display: none;
+}
+
+.lp-team--dark .lp-member--lead .lp-member__card {
+  background: transparent;
+  border: none;
+}
+
+.lp-team--dark .lp-member__card:hover {
+  border: none;
+  box-shadow: none;
+  transform: translateY(-4px);
+}
+
+.lp-team--dark .lp-member__card:hover .lp-member__avatar {
+  box-shadow: 0 14px 28px -12px rgba(227, 180, 75, 0.65);
+}
+
+/* المسمى نص عادي تحت الاسم (من غير حبّة)، حتى لا يبان المسمى الطويل كبيرًا */
+.lp-team--dark .lp-member__role {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: rgba(226, 232, 240, 0.85);
+  font-weight: 600;
+}
+
+.lp-team--dark .lp-member__role--lead {
+  background: transparent;
+  border: none;
+  color: #f4d58a;
+  font-weight: 700;
+}
+
+.lp-team--dark .lp-member__name {
+  color: #ffffff;
+}
+
+.lp-team--dark .lp-member__photo {
+  background: #1b2f5c;
+}

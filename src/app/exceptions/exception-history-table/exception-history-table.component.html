@@ -37,8 +37,7 @@
         *ngIf="showRestore"
         (click)="onRestore(row)"
         [disabled]="!canRestore(row) || busyId === row._id"
-        [title]="canRestore(row) ? 'استرجاع القيمة السابقة لهذا الحقل' : 'لا يمكن استرجاع هذا السجل'"
-      >
+        [title]="canRestore(row) ? 'استرجاع القيمة السابقة لهذا الحقل' : 'لا يمكن استرجاع هذا السجل'" [appDisabledReason]="!canRestore(row) ? 'لا يمكن استرجاع هذا السطر حاليًا' : busyId === row._id ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid" [ngClass]="busyId === row._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'" aria-hidden="true"></i>
         <span>استرجاع</span>
       </button>

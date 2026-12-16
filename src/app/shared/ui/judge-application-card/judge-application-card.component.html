@@ -1,0 +1,98 @@
+<!-- كارت طلب المحكّم — البيانات من الأب عبر Inputs والأفعال عبر Outputs -->
+<article class="card card--entity sup-card role--head">
+
+  <!-- الحالة | المتقدم -->
+  <div class="sup-top">
+    <div class="sup-top__start">
+      <span class="sup-status sup-status--{{ status }}">
+        <span class="sup-status__dot" aria-hidden="true"></span>
+        {{ statusLabel }}
+      </span>
+      <button
+        type="button"
+        class="sup-note-toggle"
+        *ngIf="hasNote"
+        [attr.aria-expanded]="noteOpen"
+        title="ملاحظة على هذا الطلب"
+        (click)="noteToggled.emit($event)"
+      >
+        <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
+        <span>يرجى فتح الملاحظة</span>
+      </button>
+    </div>
+    <span class="sup-owner-text">
+      <span class="sup-owner-name">{{ applicantName }}</span>
+      <span class="sup-owner-email" dir="ltr" *ngIf="applicantEmail">{{ applicantEmail }}</span>
+    </span>
+  </div>
+
+  <!-- بوب-أب ملاحظة الإدارة -->
+  <div class="sup-note-pop" *ngIf="noteOpen" (click)="$event.stopPropagation()">
+    <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
+    <ng-container *ngFor="let note of notes; trackBy: trackNote">
+      <div class="sup-note-pop__meta" *ngIf="note.author || note.dateLabel">
+        <span *ngIf="note.author">{{ note.author }}</span>
+        <span *ngIf="note.dateLabel">— {{ note.dateLabel }}</span>
+      </div>
+      <p class="sup-note-pop__text">{{ note.body }}</p>
+    </ng-container>
+  </div>
+
+  <!-- الجائزة + القطاع -->
+  <div class="sup-award-strip">
+    <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+    <span class="sup-award-text">
+      <span class="sup-award-main" [attr.title]="awardTitle">{{ awardTitle }}</span>
+      <span class="sup-award-sub" *ngIf="sectorLabel">{{ sectorLabel }}</span>
+    </span>
+  </div>
+
+  <!-- الكود + التاريخ -->
+  <div class="sup-meta">
+    <span class="sup-chip sup-ref">
+      رقم الطلب: <strong><app-reference-code [code]="application?.referenceCode"></app-reference-code></strong>
+    </span>
+    <span class="sup-chip sup-affil" *ngIf="applicantAffiliation" [attr.title]="applicantAffiliation">
+      الكلية والدرجة العلمية: <strong>{{ applicantAffiliation }}</strong>
+    </span>
+    <span class="sup-chip">
+      تاريخ التقديم: <strong>{{ createdAtLabel }}</strong>
+    </span>
+    <span class="sup-chip" *ngIf="updatedAtLabel">
+      آخر تحديث: <strong>{{ updatedAtLabel }}</strong>
+    </span>
+  </div>
+
+  <!-- الأزرار -->
+  <div class="sup-actions">
+    <button
+      type="button"
+      class="btn btn--primary sup-actions__main"
+      [disabled]="primaryDisabled"
+      (click)="judgeApplication.emit()"
+      [title]="primaryTitle"
+      [attr.aria-label]="primaryAriaLabel" [appDisabledReason]="primaryDisabled ? primaryTitle : ''">
+      <i class="fa-solid" [ngClass]="primaryIcon" aria-hidden="true"></i>
+      {{ updating ? actions.judge.startingLabel : primaryLabel }}
+    </button>
+
+    <button
+      type="button"
+      class="btn btn--view sup-actions__side"
+      (click)="viewDetails.emit()"
+      [title]="actions.viewDetails.title"
+      aria-label="عرض التفاصيل"
+    >
+      <i class="fa-solid" [ngClass]="actions.viewDetails.icon" aria-hidden="true"></i>
+      {{ actions.viewDetails.label }}
+    </button>
+
+    <div class="sup-actions__upload">
+      <app-upload-signed-report
+        variant="button"
+        [label]="actions.uploadSignedReport.label"
+        [applicationId]="application?._id"
+      ></app-upload-signed-report>
+    </div>
+  </div>
+</article>

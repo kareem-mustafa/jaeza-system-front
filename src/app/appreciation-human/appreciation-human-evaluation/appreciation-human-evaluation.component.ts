@@ -1167,7 +1167,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       const previous = saved[index] || {};
       return {
         researchId: previous.researchId || entry?._id || null,
-        role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
+        role: previous.role ?? entry?.researcherRole ?? null,
         quartile: previous.quartile ?? null,
         councilRating: previous.councilRating ?? entry?.councilRatingBand ?? null,
         isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
@@ -1179,7 +1179,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       const previous = saved[council.length + index] || {};
       return {
         researchId: previous.researchId || entry?._id || null,
-        role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
+        role: previous.role ?? entry?.researcherRole ?? null,
         // تطبيقات القطاع الإنساني تخزّن quartile مباشرة؛ wosClassification مسار قديم.
         quartile: previous.quartile ?? entry?.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
         councilRating: previous.councilRating ?? null,

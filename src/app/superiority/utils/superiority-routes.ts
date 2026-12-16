@@ -45,7 +45,7 @@ export const superiorityEditRoute = (
   return `${root}/${applicationId}/edit`;
 };
 
-/** رابط إنشاء طلب تفوق جديد (القطاع التطبيقي). */
+/** رابط إنشاء طلب تفوق جديد (قطاع العلوم). */
 export const superiorityNewRoute = (
   role: SuperiorityRoleArea | null | undefined
 ): string => {

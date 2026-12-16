@@ -12,6 +12,7 @@ import {
   COUNCIL_SCORE_TABLE,
   INTERNATIONAL_SCORE_TABLE,
   SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE,
+  awardItemMaxOf,
 } from './award-scoring.config';
 
 export interface ScoreHint {
@@ -38,16 +39,9 @@ export interface AwardFieldHints {
   byCategory: Readonly<Record<string, ScoreHint>>;
 }
 
-/** الحد الأقصى لبند تصحيح مجدول في AWARD_SCORING. */
-export const scoreMaxOf = (kind: AwardKindKey, scoringKey: string): number | undefined => {
-  const config = AWARD_SCORING[kind];
-  if (!config) return undefined;
-  for (const section of config.sections) {
-    const item = section.items.find((entry) => entry.key === scoringKey);
-    if (item) return item.max;
-  }
-  return undefined;
-};
+/** الحد الأقصى لبند تصحيح مجدول — يُشتق من المصدر المركزي في award-scoring.config مباشرة. */
+export const scoreMaxOf = (kind: AwardKindKey, scoringKey: string): number | undefined =>
+  awardItemMaxOf(kind, scoringKey);
 
 /** ماذا يرفع المتقدم — نصوص عامة حسب نوع البند (لا تتغير بالجائزة). */
 const UPLOAD_TEXT: Readonly<Record<string, string>> = {
@@ -129,7 +123,7 @@ const DETAIL_TEXT: Readonly<Record<string, Readonly<Record<string, string>>>> = 
     academicActivities:
       'بند مجمّع (إشراف + مؤلفات + تحكيم): مؤلف دولي=درجتان ومحلي=درجة وفصل من كتاب=نصف درجة وبحث مرجعي=نصف درجة؛ الإشراف=درجة لكل رسالتين؛ تحكيم مجلة مفهرسة في Scopus/WOS=نصف درجة لكل تحكيم. بحد أقصى 5 درجات للبند كله.',
     fundedResearch:
-      'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=درجة، باحث مشارك=نصف درجة، إنشاء مركز أو معمل بحثي=درجة لكل واحد. بحد أقصى 5 درجات.',
+      'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=درجة ونصف، باحث مشارك=درجة، إنشاء مركز أو معمل بحثي متخصص=درجة لكل واحد. بحد أقصى 5 درجات.',
     communityActivities:
       'درجة لكل نشاط مختلف (برامج دراسية، مشاريع قومية، برامج ذات مردود مجتمعي، قوافل، استشارات وخدمات مجتمعية، جمعيات خيرية ومنظمات مجتمع مدني، أعمال إنشائية، جودة، أنشطة جامعية، ومناصب إدارية). بحد أقصى 5 درجات للبند كله.',
   },

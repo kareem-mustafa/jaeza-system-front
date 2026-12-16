@@ -10,6 +10,7 @@ import {
   ElementRef,
 } from '@angular/core';
 
+import { OverlayStackService } from '../../core/services/overlay-stack.service';
 import { DropdownPortal } from '../../core/utils/dropdown-portal';
 
 export interface ExcSearchSuggestion {
@@ -47,8 +48,12 @@ export class ExcSearchComponent implements OnChanges, OnDestroy {
   activeIndex = 0;
 
   private _portal: DropdownPortal | null = null;
+  private unregisterEscape: (() => void) | null = null;
 
-  constructor(private readonly host: ElementRef<HTMLElement>) {}
+  constructor(
+    private readonly host: ElementRef<HTMLElement>,
+    private readonly stack: OverlayStackService,
+  ) {}
 
   private get portal(): DropdownPortal {
     return (this._portal ??= new DropdownPortal(
@@ -69,7 +74,17 @@ export class ExcSearchComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unregisterEscape?.();
     this._portal?.destroy();
+  }
+
+  /** Escape عبر المكدّس الموحّد متى فُتحت القائمة (لا من الحقل فقط). */
+  private syncEscapeRegistration(): void {
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
+    if (this.open) {
+      this.unregisterEscape = this.stack.register(() => this.closeMenu());
+    }
   }
 
   @HostListener('document:click', ['$event'])
@@ -93,12 +108,14 @@ export class ExcSearchComponent implements OnChanges, OnDestroy {
     this.activeIndex = 0;
     this.queryChange.emit(text);
     this.portal.schedule();
+    this.syncEscapeRegistration();
   }
 
   onFocus(): void {
     if (this.value.trim().length >= 2) {
       this.open = true;
       this.portal.schedule();
+      this.syncEscapeRegistration();
     }
   }
 
@@ -108,6 +125,7 @@ export class ExcSearchComponent implements OnChanges, OnDestroy {
       if (!this.showMenu) {
         this.open = true;
         this.portal.schedule();
+        this.syncEscapeRegistration();
         return;
       }
       if (this.suggestions.length) this.activeIndex = (this.activeIndex + 1) % this.suggestions.length;
@@ -146,6 +164,8 @@ export class ExcSearchComponent implements OnChanges, OnDestroy {
   }
 
   private closeMenu(): void {
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
     this.portal.detach();
     this.open = false;
   }

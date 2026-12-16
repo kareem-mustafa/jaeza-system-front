@@ -18,6 +18,7 @@ import {
   resolveNotificationMeta,
   NotificationTypeMeta,
 } from '../../core/models/notification';
+import { OverlayStackService } from '../../core/services/overlay-stack.service';
 import { timeAgo, formatNotificationDate } from '../../core/utils/time-ago';
 
 @Component({
@@ -41,6 +42,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
   unreadCount = 0;
 
   private readonly destroy$ = new Subject<void>();
+  private unregisterEscape: (() => void) | null = null;
 
   constructor(
     private service: InAppNotificationService,
@@ -48,7 +50,8 @@ export class NotificationComponent implements OnInit, OnDestroy {
     private router: Router,
     private navigation: NotificationNavigationService,
     private host: ElementRef<HTMLElement>,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private stack: OverlayStackService
   ) {}
 
   ngOnInit(): void {
@@ -72,12 +75,14 @@ export class NotificationComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unregisterEscape?.();
     this.destroy$.next();
     this.destroy$.complete();
   }
 
   toggle(): void {
     this.isOpen = !this.isOpen;
+    this.syncEscapeRegistration();
 
     if (this.isOpen) {
       this.loadDropdown();
@@ -90,7 +95,18 @@ export class NotificationComponent implements OnInit, OnDestroy {
   close(): void {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
     this.cdr.markForCheck();
+  }
+
+  /** تسجيل الـdropdown كأعلى طبقة عند فتحه حتى يغلقه Escape وحده دون ما تحته. */
+  private syncEscapeRegistration(): void {
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
+    if (this.isOpen) {
+      this.unregisterEscape = this.stack.register(() => this.close());
+    }
   }
 
   @HostListener('document:click', ['$event'])

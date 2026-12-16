@@ -5,8 +5,7 @@
   title="تثبيت التطبيق"
   aria-label="تثبيت التطبيق على جهازك"
   [disabled]="isPrompting"
-  (click)="onInstallClick()"
->
+  (click)="onInstallClick()" [appDisabledReason]="isPrompting ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
   <i
     class="fa-solid"
     aria-hidden="true"

@@ -3,8 +3,12 @@ import {
   EventEmitter,
   HostListener,
   Input,
+  OnChanges,
+  OnDestroy,
   Output,
+  SimpleChanges,
 } from '@angular/core';
+import { OverlayStackService } from '../../core/services/overlay-stack.service';
 import { AuditLogRow } from '../../core/models/exceptions';
 import {
   AuditMovement,
@@ -25,7 +29,7 @@ import { formatDdMmYyyyTime } from '../../core/utils/date-input';
   templateUrl: './exc-history-modal.component.html',
   styleUrls: ['./exc-history-modal.component.css'],
 })
-export class ExcHistoryModalComponent {
+export class ExcHistoryModalComponent implements OnChanges, OnDestroy {
   @Input() visible = false;
   @Input() title = '';
   @Input() subtitle = '';
@@ -43,6 +47,25 @@ export class ExcHistoryModalComponent {
 
   @Output() close = new EventEmitter<void>();
   @Output() restoreRequested = new EventEmitter<AuditMovementChange>();
+
+  private unregisterEscape: (() => void) | null = null;
+
+  constructor(private readonly stack: OverlayStackService) {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['visible']) return;
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
+    if (this.visible) {
+      this.unregisterEscape = this.stack.register(() => {
+        if (this.visible) this.close.emit();
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.unregisterEscape?.();
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {

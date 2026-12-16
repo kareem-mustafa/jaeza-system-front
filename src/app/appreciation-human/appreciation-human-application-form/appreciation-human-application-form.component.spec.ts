@@ -88,4 +88,15 @@ describe('human award form - validation', () => {
   });
 
 
+  it('زر الحفظ والإرسال لا يتفعّلان قبل استكمال البيانات المطلوبة والإقرار', () => {
+    component.form.patchValue({ awardId: '66a1b2c3d4e5f60718293a4b' });
+
+    expect(component.canSaveDraft).toBeFalse();
+    expect(component.canSubmitFinal).toBeFalse();
+
+    component.declarationAccepted = true;
+    expect(component.canSaveDraft).toBeFalse();
+    expect(component.canSubmitFinal).toBeFalse();
+  });
+
 });

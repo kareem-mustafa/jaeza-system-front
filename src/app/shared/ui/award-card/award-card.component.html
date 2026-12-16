@@ -1,0 +1,77 @@
+<!-- كارت جائزة فرعية — رسالة أيام متبقية واحدة محسوبة من قيمة واحدة -->
+<article
+  class="award-card"
+  [style.animation-delay]="animationDelayMs + 'ms'"
+  [class.is-closed]="!canEnter || eligibilityBlocked"
+>
+  <!-- الحالة + نوع الجائزة -->
+  <div class="award-top">
+    <span class="card-ribbon" [ngClass]="statusClass">
+      <span class="ribbon-dot" aria-hidden="true"></span>
+      <span>{{ statusLabel }}</span>
+    </span>
+
+    <span class="award-type" *ngIf="typeTitle">
+      <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+      {{ typeTitle }}
+    </span>
+  </div>
+
+  <!-- HEADER -->
+  <div class="card-strip">
+    <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+    <div class="card-strip-text">
+      <h3 class="card-title">{{ award?.title }}</h3>
+      <span class="card-sector" *ngIf="categoryTitle">{{ categoryTitle }}</span>
+    </div>
+  </div>
+
+  <!-- DESCRIPTION -->
+  <p class="card-description" *ngIf="award?.description">{{ award.description }}</p>
+
+  <!-- DATES -->
+  <div class="card-meta">
+    <span class="meta-chip">
+      <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+      <span>بداية التقديم</span>
+      <strong>{{ startDateLabel }}</strong>
+    </span>
+    <span class="meta-chip">
+      <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+      <span>نهاية التقديم</span>
+      <strong>{{ endDateLabel }}</strong>
+    </span>
+  </div>
+
+  <!-- COUNTDOWN: رسالة واحدة من العدد الممرَّر -->
+  <div
+    class="countdown"
+    *ngIf="daysRemaining !== null && canEnter"
+    [class.warning]="countdownWarning"
+    [class.danger]="countdownDanger"
+  >
+    <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+    <span>{{ countdownText }}</span>
+  </div>
+
+  <!-- ELIGIBILITY: سبب المنع على الكارت نفسه -->
+  <div class="eligibility-reason" *ngIf="eligibilityBlocked">
+    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+    <div>
+      <p class="eligibility-reason__message">{{ eligibilityMessage }}</p>
+      <p class="eligibility-reason__hint" *ngIf="eligibilityHint">{{ eligibilityHint }}</p>
+    </div>
+  </div>
+
+  <!-- ACTION -->
+  <footer class="card-action">
+    <button
+      type="button"
+      class="btn btn--primary enter-btn"
+      [disabled]="enterDisabled"
+      (click)="enter.emit(award?._id)" [appDisabledReason]="enterDisabled ? (eligibilityMessage || '') : ''">
+      <i class="fa-solid" [ngClass]="enterIcon" aria-hidden="true"></i>
+      <span>{{ enterLabel }}</span>
+    </button>
+  </footer>
+</article>

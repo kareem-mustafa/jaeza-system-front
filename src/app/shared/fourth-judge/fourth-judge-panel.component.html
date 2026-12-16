@@ -59,8 +59,7 @@
         type="button"
         class="btn btn--view fourth-judge-panel__btn"
         [disabled]="!selectedFourthJudgeId"
-        (click)="assignFourthJudge()"
-      >
+        (click)="assignFourthJudge()" [appDisabledReason]="!selectedFourthJudgeId ? 'اختر المحكّم الرابع أولًا' : ''">
         تعيين المحكّم الرابع
       </button>
     </div>

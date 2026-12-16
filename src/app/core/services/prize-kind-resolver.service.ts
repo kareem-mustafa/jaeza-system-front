@@ -132,9 +132,9 @@ export class PrizeKindResolver {
             map((sector) => {
               if (family === 'scientific-publishing') return 'scientific-publishing' as AwardKind;
               if (family === 'superiority-human') return 'superiority-human' as AwardKind;
-              if (family === 'superiority') return sector === 'human' ? ('superiority-human' as AwardKind) : sector === 'general' ? ('superiority-applied' as AwardKind) : null;
-              if (family === 'appreciation') return sector === 'human' ? ('appreciation-human' as AwardKind) : sector === 'general' ? ('appreciation-applied' as AwardKind) : null;
-              if (family === 'encouraging') return sector === 'human' ? ('encouraging-human' as AwardKind) : sector === 'general' ? ('encouraging-applied' as AwardKind) : null;
+              if (family === 'superiority') return sector === 'human' ? ('superiority-human' as AwardKind) : sector === 'general' ? ('superiority-science' as AwardKind) : null;
+              if (family === 'appreciation') return sector === 'human' ? ('appreciation-human' as AwardKind) : sector === 'general' ? ('appreciation-science' as AwardKind) : null;
+              if (family === 'encouraging') return sector === 'human' ? ('encouraging-human' as AwardKind) : sector === 'general' ? ('encouraging-science' as AwardKind) : null;
               return null;
             })
           )

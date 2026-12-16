@@ -92,11 +92,11 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   };
 
   get pageHeading(): string {
-    return `طلبات ${this.prizeFullName}`;
+    return 'إدارة الطلبات';
   }
 
   get pageSubheading(): string {
-    return `متابعة طلبات ${this.prizeName} وتعيين المحكمين عليها`;
+    return 'متابعة الطلبات وتعيين المحكّمين عليها';
   }
 
   applications: SuperiorityListRow[] = [];
@@ -250,11 +250,11 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     forkJoin({
       apps: this.service.getAllApplications().pipe(
         catchError((err) => {
-          this.error = getComponentErrorMessage(err, `فشل تحميل طلبات ${this.prizeName}`);
+          this.error = getComponentErrorMessage(err, 'فشل تحميل الطلبات');
           return of([] as SuperiorityApplication[]);
         }),
       ),
-      // هذا القطاع التطبيقي فقط — لا ندمج طلبات القطاع الإنساني هنا.
+      // هذا قطاع العلوم فقط — لا ندمج طلبات القطاع الإنساني هنا.
       humanApps: of([] as HumanSuperiorityApplication[]),
       categories: this.categoryService.getCategories().pipe(
         catchError(() => of({ success: false, data: [] as Category[] })),

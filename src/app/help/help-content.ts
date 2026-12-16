@@ -9,12 +9,22 @@
  *  - الأخطاء: مفتاح `globalErrors` من `formRules` (رسائل الخلفية الحقيقية).
  */
 
+/**
+ * لمن يظهر قسم المساعدة:
+ *  - `public`    : الزائر والمسجّل (نظرة عامة، التسجيل والدخول، الجوائز والقطاعات، خطوات التقديم، حالات الطلب، التظلم).
+ *  - `logged`    : أي مستخدم مسجّل بأي دور.
+ *  - `judge`     : المحكّم ورئيس اللجنة والمدير فقط (تفاصيل التحكيم الداخلية).
+ *  - `management`: رئيس اللجنة والمدير فقط (تفاصيل الإدارة والتعديلات الاستثنائية).
+ */
+export type HelpSectionVisibility = 'public' | 'logged' | 'judge' | 'management';
+
 export interface HelpSection {
   id: string;
   title: string;
   icon: string;
   summary: string;
   keywords: string[];
+  visibility: HelpSectionVisibility;
 }
 
 export interface HelpRole {
@@ -93,6 +103,7 @@ export interface HelpSearchEntry {
 export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     id: 'about',
+    visibility: 'public',
     title: 'نظرة عامة على النظام',
     icon: 'fa-solid fa-circle-info',
     summary: 'ما هي بوابة الجوائز الجامعية، وما الذي تتيحه لكل مستخدم.',
@@ -100,6 +111,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'start',
+    visibility: 'public',
     title: 'البدء والوصول',
     icon: 'fa-solid fa-door-open',
     summary: 'إنشاء الحساب وتأكيد البريد وتسجيل الدخول واستعادة كلمة المرور.',
@@ -107,6 +119,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'roles',
+    visibility: 'logged',
     title: 'الأدوار والصلاحيات',
     icon: 'fa-solid fa-users-gear',
     summary: 'المتقدم والمحكّم ورئيس اللجنة ومدير النظام: مهام كل دور وشاشته الرئيسية.',
@@ -114,6 +127,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'awards',
+    visibility: 'public',
     title: 'الجوائز والقطاعات',
     icon: 'fa-solid fa-trophy',
     summary: 'الجوائز الأربع، والقطاعان العلمي والإنساني، وكيف تختار جائزتك.',
@@ -121,6 +135,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'dashboard',
+    visibility: 'logged',
     title: 'لوحات التحكم',
     icon: 'fa-solid fa-gauge-high',
     summary: 'ما تعرضه لوحة كل دور من مؤشرات واختصارات.',
@@ -128,6 +143,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'workflow',
+    visibility: 'logged',
     title: 'دورة حياة الطلب',
     icon: 'fa-solid fa-diagram-project',
     summary: 'المسار الكامل من تقديم الطلب حتى إعلان النتيجة والتقارير.',
@@ -135,6 +151,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'statuses',
+    visibility: 'public',
     title: 'الحالات والمصطلحات',
     icon: 'fa-solid fa-tags',
     summary: 'حالات الطلب والجائزة والتحكيم وحكم المحكّم وتقدّم التحكيم.',
@@ -142,6 +159,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'apply',
+    visibility: 'public',
     title: 'خطوات التقديم على جائزة',
     icon: 'fa-solid fa-paper-plane',
     summary: 'من اختيار النظام حتى ضغط «تقديم الطلب»، خطوة بخطوة.',
@@ -149,6 +167,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'fields',
+    visibility: 'logged',
     title: 'النماذج والحقول',
     icon: 'fa-solid fa-list-check',
     summary: 'حقول الطلب الحقيقية لكل جائزة، وحدود الإدخال والملفات.',
@@ -156,6 +175,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'judging',
+    visibility: 'judge',
     title: 'التحكيم والتقييم',
     icon: 'fa-solid fa-gavel',
     summary: 'إسناد المحكّمين، بدء التحكيم وإنهاؤه، والدرجات والحكم.',
@@ -163,6 +183,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'grievances',
+    visibility: 'public',
     title: 'التظلمات',
     icon: 'fa-solid fa-scale-balanced',
     summary: 'تقديم التظلم ومتابعته والمسارات المخصصة له.',
@@ -170,6 +191,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'exceptions',
+    visibility: 'management',
     title: 'التعديلات الاستثنائية',
     icon: 'fa-solid fa-pen-to-square',
     summary: 'قيود التقديم ودرجات التحكيم والملاحظات وسجل التعديلات.',
@@ -177,6 +199,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'reports',
+    visibility: 'logged',
     title: 'التقارير والإشعارات والملف الشخصي',
     icon: 'fa-solid fa-file-lines',
     summary: 'تنزيل التقارير، ومتابعة الإشعارات، وتحديث البيانات.',
@@ -184,6 +207,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'validation',
+    visibility: 'logged',
     title: 'التحقق من البيانات والملفات',
     icon: 'fa-solid fa-shield-halved',
     summary: 'صيغ الحقول المقبولة، وحجم الملفات وأنواعها، والفرق بين المسودة والتقديم.',
@@ -191,6 +215,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'errors',
+    visibility: 'logged',
     title: 'الأخطاء الشائعة وحلولها',
     icon: 'fa-solid fa-circle-exclamation',
     summary: 'أكثر الرسائل التي تظهر للمستخدم وما ينبغي فعله عندها.',
@@ -198,6 +223,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   },
   {
     id: 'faq',
+    visibility: 'logged',
     title: 'الأسئلة الشائعة',
     icon: 'fa-solid fa-circle-question',
     summary: 'إجابات مباشرة عن أكثر ما يُسأل عنه.',
@@ -290,16 +316,18 @@ export const HELP_AWARDS: readonly HelpAward[] = [
   {
     title: 'جائزة الجامعة للتفوق',
     icon: 'fa-solid fa-medal',
-    sectors: 'العلوم التطبيقية • العلوم الإنسانية والتربوية والتجارية',
+    sectors:
+      'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية) • العلوم الإنسانية والتربوية والتجارية',
     description:
       'جائزة تُقيَّم فيها الأبحاث المنشورة ومعامل التأثير والربع والاقتباسات ودور الباحث، إلى جانب النشاط العلمي.',
     notes:
-      'لكل قطاع نموذج مستقل: البحث العلمي التطبيقي له حقول دور الباحث والربع ومصنفة Web of Science، والقطاع الإنساني يضيف أبحاث المجلس الأعلى للجامعات وتقييمه.',
+      'لكل قطاع نموذج مستقل: قطاع العلوم له حقول دور الباحث والربع ومصنفة Web of Science، والقطاع الإنساني يضيف أبحاث المجلس الأعلى للجامعات وتقييمه.',
   },
   {
     title: 'جائزة الجامعة التقديرية',
     icon: 'fa-solid fa-award',
-    sectors: 'العلوم التطبيقية • العلوم الإنسانية والتربوية والتجارية',
+    sectors:
+      'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية) • العلوم الإنسانية والتربوية والتجارية',
     description:
       'جائزة تعتمد على النشر العلمي الدولي والنشاط العلمي والأنشطة الإدارية والمجتمعية.',
     notes:
@@ -308,7 +336,8 @@ export const HELP_AWARDS: readonly HelpAward[] = [
   {
     title: 'جائزة الجامعة التشجيعية',
     icon: 'fa-solid fa-star',
-    sectors: 'العلوم التطبيقية • العلوم الإنسانية والتربوية والتجارية',
+    sectors:
+      'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية) • العلوم الإنسانية والتربوية والتجارية',
     description:
       'جائزة للباحثين وتشمل قائمة أبحاث علمية مع النشر العلمي الدولي والنشاط العلمي.',
     notes:
@@ -806,7 +835,7 @@ export const HELP_ERROR_GROUPS: readonly HelpErrorGroup[] = [
 
 export const HELP_FAQS: readonly HelpFaq[] = [
   {
-    question: 'هل أحتاج إلى حساب جديد للدخول إلى نظام الجوائز؟',
+    question: 'هل أحتاج إلى حساب جديد للدخول إلى نظام تميز؟',
     answer:
       'نعم. أنشئ حسابك من صفحة «إنشاء حساب جديد» بالبريد الجامعي، ثم أكّد بريدك برمز التحقق وأكمل بياناتك الشخصية. بعد اكتمال التسجيل يمكنك تسجيل الدخول إلى لوحتك.',
   },

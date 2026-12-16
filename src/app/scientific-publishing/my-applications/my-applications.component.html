@@ -8,7 +8,7 @@
       <div class="medal"><i class="fa-solid fa-clipboard-list"></i></div>
       <div class="hero-text">
         <h1 class="hero-title">
-          {{ roleArea === 'applicant' ? 'طلباتي في النشر العلمي' : 'طلباتي' }}
+          طلباتي
         </h1>
         <span class="hairline"></span>
         <p class="hero-sub">
@@ -144,194 +144,32 @@
   <div class="sup-grid" *ngIf="!isLoading && !error && paginatedApplications.length > 0">
     <div class="sup-role-wrap" *ngFor="let app of paginatedApplications; trackBy: trackById">
 
-    <article class="card card--entity sup-card role--applicant">
-
-      <!-- الحالة + الرقم -->
-      <div class="sup-top">
-        <div class="sup-top__start">
-          <span class="sup-status sup-status--{{ app.status }}">
-            <span class="sup-status__dot" aria-hidden="true"></span>
-            {{ getStatusLabel(app.status) }}
-          </span>
-          <button
-            type="button"
-            class="sup-note-toggle"
-            *ngIf="app.statusReason || hasCardNote(app)"
-            [attr.aria-expanded]="isNoteOpen(app)"
-            title="ملاحظة على هذا الطلب"
-            (click)="toggleNote(app, $event)"
-          >
-            <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
-            <span>يرجى فتح الملاحظة</span>
-          </button>
-        </div>
-        <div class="sup-owner-text">
-          <span class="sup-owner-name" *ngIf="app.referenceCode">طلب <span dir="ltr">{{ app.referenceCode }}</span></span>
-          <span class="sup-owner-name" *ngIf="!app.referenceCode">مسودة بدون رقم</span>
-          <span class="sup-owner-email">أُنشئ {{ formatDate(app.createdAt) }}</span>
-        </div>
-      </div>
-
-      <!-- بوب-أب سبب الحالة -->
-      <div class="sup-note-pop" *ngIf="isNoteOpen(app)" (click)="$event.stopPropagation()">
-        <ng-container *ngIf="app.statusReason">
-          <strong class="sup-note-pop__title">سبب الحالة</strong>
-          <p class="sup-note-pop__text">{{ app.statusReason }}</p>
-        </ng-container>
-        <ng-container *ngIf="hasCardNote(app)">
-          <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
-          <ng-container *ngFor="let note of getCardNotes(app)">
-            <div class="sup-note-pop__meta" *ngIf="getCardNoteAuthor(note) || note.createdAt">
-              <span *ngIf="getCardNoteAuthor(note)">{{ getCardNoteAuthor(note) }}</span>
-              <span *ngIf="note.createdAt as noteDate">— {{ formatDate(noteDate) }}</span>
-            </div>
-            <p class="sup-note-pop__text">{{ note.body }}</p>
-          </ng-container>
-        </ng-container>
-      </div>
-
-      <!-- لافتة الحالة -->
-      <p class="sup-note sup-note--{{ notice.tone }}" *ngIf="noticeFor(app) as notice">
-        <i class="fa-solid" [ngClass]="notice.icon" aria-hidden="true"></i>
-        <span [title]="notice.text">{{ notice.text }}</span>
-      </p>
-
-      <!-- الجائزة -->
-      <div class="sup-award-strip">
-        <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-        <span class="sup-award-text">
-          <span class="sup-award-main" [title]="getAwardTitle(app)">{{ getAwardTitle(app) }}</span>
-        </span>
-      </div>
-
-      <!-- التواريخ والبيانات -->
-      <div class="sup-meta">
-        <span class="sup-chip sup-ref" *ngIf="app.referenceCode">
-          رقم الطلب: <strong dir="ltr">{{ app.referenceCode }}</strong>
-        </span>
-        <span class="sup-chip sup-affil" *ngIf="getApplicantAffiliation(app)" [attr.title]="getApplicantAffiliation(app)">
-          الكلية والدرجة العلمية: <strong>{{ getApplicantAffiliation(app) }}</strong>
-        </span>
-        <span class="sup-chip">
-          تاريخ التقديم: <strong>{{ formatDate(app.createdAt) }}</strong>
-        </span>
-        <span class="sup-chip" *ngIf="app.updatedAt">
-          آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong>
-        </span>
-        
-        
-        
-        
-        
-      </div>
-
-
-      <!-- صندوق التظلم إن وُجد -->
-      <div class="sup-grievance" *ngIf="hasGrievance(app)">
-        <div class="sup-grievance__header">
-          <span class="sup-grievance__title">
-            <i class="fa-solid fa-gavel" aria-hidden="true"></i>
-            <span>تظلم على نتيجة الطلب</span>
-          </span>
-          <span class="sup-status sup-status--grievance">
-            {{ getGrievanceStatusLabel(app) }}
-          </span>
-        </div>
-        <p class="sup-grievance__reason" *ngIf="getGrievanceReason(app) as grReason">
-          <i class="fa-solid fa-quote-right" aria-hidden="true"></i>
-          {{ grReason }}
-        </p>
-        <div class="sup-grievance__meta" *ngIf="app.grievanceAt">
-          <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-          <span>تاريخ التظلم: {{ formatDate(app.grievanceAt) }}</span>
-        </div>
-      </div>
-
-      <!-- الإجراءات -->
-      <div class="sup-actions">
-        <!-- مسودة -->
-        <ng-container *ngIf="app.status === 'draft'">
-          <span class="sup-actions__wrap" [title]="!isAwardClosed(app) ? 'استكمال الطلب' : 'لا يمكن التعديل: باب التقديم مغلق حالياً'">
-            <button
-              type="button"
-              class="btn btn--primary sup-actions__main"
-              (click)="openApplication(app)"
-              [disabled]="isAwardClosed(app)"
-            >
-              <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
-              <span>استكمال الطلب</span>
-            </button>
-          </span>
-          <button
-            type="button"
-            class="btn btn--view sup-actions__side"
-            (click)="viewDetails(app)"
-            title="عرض التفاصيل"
-          >
-            <i class="fa-solid fa-eye" aria-hidden="true"></i>
-            <span>عرض التفاصيل</span>
-          </button>
-          <span class="sup-actions__wrap sup-actions__wrap--icon" [title]="deletingId === app._id ? 'جارٍ حذف المسودة...' : (isAwardClosed(app) ? 'لا يمكن حذف المسودة لأن باب التقديم مغلق حالياً.' : 'حذف المسودة')">
-            <button
-              type="button"
-              class="btn btn--delete btn--icon sup-actions__side"
-              (click)="deleteApplication(app)"
-              [disabled]="deletingId === app._id || isAwardClosed(app)"
-              aria-label="حذف المسودة"
-            >
-              <i class="fa-solid" [ngClass]="deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'" aria-hidden="true"></i>
-            </button>
-          </span>
-        </ng-container>
-
-        <!-- قابل للتعديل (معلق أو تعديل بعد التظلم) -->
-        <ng-container *ngIf="app.status !== 'draft' && canEdit(app) && !isAwardClosed(app)">
-          <span class="sup-actions__wrap" [title]="'تعديل الطلب'">
-            <button
-              type="button"
-              class="btn btn--primary sup-actions__main"
-              (click)="openApplication(app)"
-            >
-              <i class="fa-solid fa-pen" aria-hidden="true"></i>
-              <span>تعديل الطلب</span>
-            </button>
-          </span>
-          <button
-            type="button"
-            class="btn btn--view sup-actions__side"
-            (click)="viewDetails(app)"
-            title="عرض التفاصيل"
-          >
-            <i class="fa-solid fa-eye" aria-hidden="true"></i>
-            <span>عرض التفاصيل</span>
-          </button>
-        </ng-container>
-
-        <!-- باقي الحالات (غير قابل للتعديل) -->
-        <ng-container *ngIf="app.status !== 'draft' && (!canEdit(app) || isAwardClosed(app))">
-          <button
-            type="button"
-            class="btn btn--primary sup-actions__main"
-            (click)="viewDetails(app)"
-            title="عرض التفاصيل"
-          >
-            <i class="fa-solid fa-eye" aria-hidden="true"></i>
-            <span>عرض التفاصيل</span>
-          </button>
-          <button
-            *ngIf="canSubmitGrievance(app)"
-            type="button"
-            class="btn btn--view sup-actions__side"
-            (click)="openGrievanceModal(app, $event)"
-            title="تقديم تظلم على نتيجة الطلب"
-          >
-            <i class="fa-solid fa-gavel" aria-hidden="true"></i>
-            <span>تقديم تظلم</span>
-          </button>
-        </ng-container>
-      </div>
-
-    </article>
+    <app-my-application-card
+        [application]="app"
+        [roleArea]="roleArea"
+        [statusLabelsOverride]="{ finished: 'مكتمل' }"
+        [awardTitle]="getAwardTitle(app)"
+        [applicantAffiliation]="getApplicantAffiliation(app)"
+        [createdAtLabel]="formatDate(app.createdAt)"
+        [updatedAtLabel]="app.updatedAt ? formatDate(app.updatedAt) : null"
+        [notes]="getCardNotesForCard(app)"
+        [hasNote]="hasCardNote(app)"
+        [noteOpen]="isNoteOpen(app)"
+        [deleting]="deletingId === app._id"
+        [isAwardClosed]="isAwardClosed(app)"
+        [notice]="noticeFor(app)"
+        [grievanceBox]="hasGrievance(app) ? { statusLabel: getGrievanceStatusLabel(app), reason: getGrievanceReason(app), dateLabel: app.grievanceAt ? formatDate(app.grievanceAt) : null } : null"
+        [canSubmitGrievance]="canSubmitGrievance(app)"
+        pendingMode="edit"
+        [showEditAction]="app.status !== 'draft' && canEdit(app) && !isAwardClosed(app)"
+        [primaryDisabled]="app.status === 'draft' ? isAwardClosed(app) : false"
+        [primaryTitle]="app.status === 'draft' ? (!isAwardClosed(app) ? 'استكمال الطلب' : 'لا يمكن التعديل: باب التقديم مغلق حالياً') : 'تعديل الطلب'"
+        (primaryAction)="openApplication(app)"
+        (detailsAction)="viewDetails(app)"
+        (deleteAction)="deleteApplication(app)"
+        (grievanceAction)="openGrievanceModal(app, $event)"
+        (noteToggled)="toggleNote(app, $event)"
+      ></app-my-application-card>
    </div>
   </div>
 
@@ -351,8 +189,7 @@
   <div
     class="grievance-modal-overlay"
     *ngIf="showGrievanceModal"
-    (click)="closeGrievanceModal()"
-  >
+    (click)="closeGrievanceModal()" [appModalBusy]="savingGrievance">
     <div
       class="grievance-modal"
       (click)="$event.stopPropagation()"
@@ -376,8 +213,7 @@
           class="btn btn--close btn--icon grievance-modal-close"
           (click)="closeGrievanceModal()"
           [disabled]="savingGrievance"
-          aria-label="إغلاق"
-        >
+          aria-label="إغلاق" [appDisabledReason]="savingGrievance ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
@@ -476,8 +312,7 @@
           type="button"
           class="btn btn--cancel"
           (click)="closeGrievanceModal()"
-          [disabled]="savingGrievance"
-        >
+          [disabled]="savingGrievance" [appDisabledReason]="savingGrievance ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           <span>إلغاء</span>
         </button>
@@ -486,8 +321,7 @@
           type="button"
           class="btn btn--primary"
           (click)="submitGrievance()"
-          [disabled]="savingGrievance || grievanceForm.invalid"
-        >
+          [disabled]="savingGrievance || grievanceForm.invalid" [appDisabledReason]="savingGrievance ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : grievanceForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
           <i
             class="fa-solid"
             [ngClass]="savingGrievance ? 'fa-spinner fa-spin' : 'fa-paper-plane'"

@@ -221,17 +221,18 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
     expect(createApplication).not.toHaveBeenCalled();
   });
 
-  it('المسودة بتتقبل الحقول الناقصة (صيغ بس)', async () => {
+  it('زر الحفظ لا يتفعّل قبل استكمال البيانات المطلوبة والإقرار، والحفظ يُرفض', async () => {
+    component.form.patchValue({ awardId: VALID_AWARD });
+
+    expect(component.canSaveDraft).toBeFalse();
+    expect(component.canSubmitFinal).toBeFalse();
+
+    component.declarationAccepted = true;
+    expect(component.canSaveDraft).toBeFalse();
+    expect(component.canSubmitFinal).toBeFalse();
+
     await component.saveDraft();
-
-    expect(createApplication).toHaveBeenCalled();
-  });
-
-  it('بعد حفظ المسودة يبقى في الصفحة ويحفظ بنجاح', async () => {
-    await component.saveDraft();
-
-    expect(createApplication).toHaveBeenCalled();
-    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(createApplication).not.toHaveBeenCalled();
   });
 
   it('يجب أن يكون للنشاط المفعّل عدد موجب وملف إثبات', () => {

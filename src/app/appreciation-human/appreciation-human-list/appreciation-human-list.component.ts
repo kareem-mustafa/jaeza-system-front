@@ -61,11 +61,11 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
   readonly sectorName = 'إنساني';
 
   get pageHeading() {
-    return `طلبات ${this.prizeName} — ${this.sectorName}`;
+    return 'إدارة الطلبات';
   }
 
   get pageSubheading() {
-    return `متابعة طلبات ${this.prizeName} وتعيين المحكمين عليها`;
+    return 'متابعة الطلبات وتعيين المحكّمين عليها';
   }
 
   selectedStatus: HumanAppreciationStatus | 'all' = 'all';
@@ -144,7 +144,7 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
         catchError((err) => {
           this.loading = false;
-          this.error = getComponentErrorMessage(err, `فشل تحميل طلبات ${this.prizeName}`);
+          this.error = getComponentErrorMessage(err, 'فشل تحميل الطلبات');
           this.cdr.markForCheck();
           return of([] as HumanAppreciationApplication[]);
         }),

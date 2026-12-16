@@ -15,6 +15,9 @@
     <router-outlet></router-outlet>
   </div>
 
+  <!-- الفوتر الكحلي العام (وبداخله فريق العمل) — يظهر في أغلب الصفحات، ويختفي من صفحات الدخول/الحساب وصفحة فريق العمل نفسها -->
+  <app-public-footer *ngIf="showFooter && footerReady"></app-public-footer>
+
 </main>
 
 <app-attachment-preview></app-attachment-preview>

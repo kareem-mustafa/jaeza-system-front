@@ -1,0 +1,10 @@
+:host {
+  display: inline;
+  font-family: ui-monospace, 'Courier New', monospace;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.reference-code {
+  overflow-wrap: anywhere;
+}

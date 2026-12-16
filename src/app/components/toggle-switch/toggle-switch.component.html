@@ -11,8 +11,7 @@
   [attr.aria-label]="ariaLabel"
   [disabled]="disabled"
   (click)="toggle()"
-  (keydown)="onKeydown($event)"
->
+  (keydown)="onKeydown($event)" [appDisabledReason]="disabled ? 'هذا المفتاح معطّل حاليًا' : ''">
   <span class="tsw-track" aria-hidden="true">
     <span class="tsw-thumb"></span>
   </span>

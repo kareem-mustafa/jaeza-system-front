@@ -17,7 +17,7 @@
           />
         </div>
         <div class="university-title">
-          <h1>نظام الجوائز</h1>
+          <h1>نظام تميز</h1>
           <p>جامعة قنا</p>
         </div>
       </div>
@@ -80,7 +80,7 @@
             <i class="fa-solid fa-arrow-right-to-bracket"></i>
           </div>
           <h2>تسجيل الدخول</h2>
-          <p>أدخل بياناتك للوصول إلى نظام إدارة الجوائز الجامعية</p>
+          <p>أدخل بياناتك للوصول إلى نظام تميز لإدارة الجوائز الجامعية</p>
         </div>
 
         <!-- Login Form -->
@@ -176,8 +176,7 @@
           <button
             type="submit"
             class="submit-button btn btn--save"
-            [disabled]="loginForm.invalid || isLoading"
-          >
+            [disabled]="loginForm.invalid || isLoading" [appDisabledReason]="loginForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : isLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <span *ngIf="!isLoading">
               <i class="fa-solid fa-arrow-left"></i>
               تسجيل الدخول

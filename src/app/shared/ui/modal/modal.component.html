@@ -1,5 +1,5 @@
-<div class="modal-backdrop" *ngIf="visible" (click)="close.emit()">
-  <div class="modal" [ngClass]="modalClasses" (click)="$event.stopPropagation()">
+<div class="modal-backdrop" *ngIf="visible" (click)="requestClose()">
+  <div class="modal" role="dialog" aria-modal="true" [attr.aria-label]="title || 'نافذة منبثقة'" [ngClass]="modalClasses" (click)="$event.stopPropagation()">
     <div
       class="modal-header"
       *ngIf="!hideHeader"
@@ -19,7 +19,7 @@
           <p class="modal-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
         </div>
       </div>
-      <button type="button" class="btn btn--view close-btn" (click)="close.emit()" title="إغلاق" aria-label="إغلاق">
+      <button type="button" class="btn btn--view close-btn" (click)="requestClose()" [disabled]="busy" title="إغلاق" aria-label="إغلاق" [appDisabledReason]="busy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>

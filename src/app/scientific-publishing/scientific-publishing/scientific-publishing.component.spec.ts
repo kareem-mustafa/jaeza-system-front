@@ -144,17 +144,17 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
       'researcherRole',
     ];
     const original = rules.rules;
-    const legacy = JSON.parse(JSON.stringify(original));
+    const formerRules = JSON.parse(JSON.stringify(original));
     const humanFields = original.forms['superiorityHuman'].fields;
 
     for (const field of four) {
       const path = `internationalResearchEvaluation.*.${field}`;
-      legacy.forms.scientificPublishing.fields[path] = JSON.parse(
+      formerRules.forms.scientificPublishing.fields[path] = JSON.parse(
         JSON.stringify(humanFields[path]),
       );
     }
 
-    (rules as any).data = legacy;
+    (rules as any).data = formerRules;
     try {
       const paths = rules
         .validateForm('scientificPublishing', component.form, {

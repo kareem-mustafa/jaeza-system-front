@@ -24,6 +24,7 @@ import { User } from '../../core/models/auth';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 
 type ReportsFilter =
   | { kind: 'all' }
@@ -66,7 +67,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   readonly roleArea: 'admin' | 'supervisor' | 'applicant' | 'judge';
   /**
-   * صفحة «التقارير الخاصة بي» للمحكّم: نفس التصميم تمامًا، لكن
+   * صفحة «تقاريري» للمحكّم: نفس التصميم تمامًا، لكن
    * البيانات محصورة في تقارير المحكّم الشخصية بدل تقارير الطلبات المسندة إليه.
    */
   readonly myReports: boolean;
@@ -122,6 +123,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
   filterLabel = 'كل التقارير';
 
   // ============ Filter Inputs ============
+  /** بحث نصي حر (اسم المتقدم/البريد/اسم الملف/كود الطلب/صاحب التقرير/الجائزة) */
+  searchTerm = '';
   selectedApplicantId = '';
   applicantOptions: OptionItem[] = [];
   /** فلتر «صاحب التقرير» — قيمة منسدلة من أصحاب التقارير المحمّلين (المعرّف أو الاسم) */
@@ -340,7 +343,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
   }
 
   get hasAdvancedFilters(): boolean {
-    return !!this.selectedApplicantId || !!this.selectedOwnerKey;
+    return !!this.searchTerm.trim() || !!this.selectedApplicantId || !!this.selectedOwnerKey;
   }
 
   get hasActiveFilters(): boolean {
@@ -349,6 +352,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   get activeFilterLabel(): string {
     const parts: string[] = [];
+    if (this.searchTerm.trim()) parts.push(`بحث: ${this.searchTerm.trim()}`);
     if (this.selectedApplicantId) parts.push(`المتقدم: ${this.getApplicantLabel(this.selectedApplicantId)}`);
     if (this.selectedOwnerKey) parts.push(`صاحب التقرير: ${this.getOwnerLabel(this.selectedOwnerKey)}`);
 
@@ -363,6 +367,19 @@ export class ReportsComponent implements OnInit, OnDestroy {
   get displayAwardColumn(): boolean {
     const uniqueTypes = new Set(this.reports.map((r) => this.getTypeTitle(r)).filter((t) => t !== '—'));
     return uniqueTypes.size > 1;
+  }
+
+  /** كروت إحصاءات البانر — بنفس مكوّن كروت الموقع الموحّد (app-exc-stat-cards) */
+  get reportStatCards(): ExcStatCard[] {
+    const cards: ExcStatCard[] = [
+      { label: 'إجمالي التقارير', value: this.total, icon: 'fa-layer-group' },
+    ];
+    if (this.canSeeOriginals) {
+      cards.push({ label: 'مولّد آليًا', value: this.originalsCount, icon: 'fa-file-lines', tone: 'slate' });
+    }
+    cards.push({ label: 'موقّع مرفوع', value: this.signedCount, icon: 'fa-file-signature', tone: 'green' });
+    cards.push({ label: 'المتقدمون', value: this.applicantsCount, icon: 'fa-users', tone: 'blue' });
+    return cards;
   }
 
   getDisplayFilename(filename?: string | null): string {
@@ -501,6 +518,9 @@ export class ReportsComponent implements OnInit, OnDestroy {
     if (this.selectedApplicantId) filtered = filtered.filter((r) => this.getApplicantId(r) === this.selectedApplicantId);
     if (this.selectedOwnerKey) filtered = filtered.filter((r) => this.getReportOwnerKey(r) === this.selectedOwnerKey);
 
+    const term = this.searchTerm.trim().toLowerCase();
+    if (term) filtered = filtered.filter((r) => this.getReportSearchText(r).includes(term));
+
     // الفرز — قبل الإحصاءات والتقسيم لصفحات
     this.sortReports(filtered);
 
@@ -539,6 +559,22 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   onSortChange(): void {
     this.onSimpleFilterChange();
+  }
+
+  /** البحث النصي: فلترة محلية فورية دون إعادة جلب */
+  onSearchChange(): void {
+    this.onSimpleFilterChange();
+  }
+
+  private getReportSearchText(report: Report): string {
+    return [
+      report.filename,
+      this.getApplicantName(report),
+      this.getApplicantEmail(report),
+      this.getApplicationCode(report),
+      this.getReportOwnerName(report),
+      this.getAwardTitle(report),
+    ].filter(Boolean).join(' ').toLowerCase();
   }
 
   /** مفتاح فلتر «صاحب التقرير»: معرّف المالك، أو اسمه عند غياب المعرّف في البيانات المحمّلة. */
@@ -723,6 +759,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
   }
 
   clearAllFilters(): void {
+    this.searchTerm = '';
     this.selectedApplicantId = '';
     this.selectedOwnerKey = '';
     this.selectedAwardId = '';

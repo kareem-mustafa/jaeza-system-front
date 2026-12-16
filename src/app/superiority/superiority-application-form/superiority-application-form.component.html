@@ -36,7 +36,7 @@
       <span class="hf-preview-cta-icon" aria-hidden="true"><i class="fa-solid fa-eye"></i></span>
       <div class="hf-preview-cta-text">
         <strong>وضع المعاينة</strong>
-        <span>تفقّد الملفات والبيانات المطلوبة لإتمام التقديم بدون أي قيود، أو احفظ الطلب كمسودة للعودة إليه لاحقاً.</span>
+        <span>تفقّد الملفات والبيانات المطلوبة لإتمام التقديم بدون أي قيود، ولا يتفعّل زر الحفظ إلا بعد استكمال جميع البيانات المطلوبة وتفعيل الإقرار.</span>
       </div>
       <button type="button" class="hf-btn hf-btn--primary hf-btn--sm hf-preview-cta-btn" (click)="togglePreviewMode()"
         title="معاينة الطلب بدون تحقق">
@@ -83,19 +83,19 @@
             </label>
             <span class="hf-proof-required-pill" *ngIf="proofRequired(key)">مطلوب</span>
           </ng-container>
-            <app-field-score-hint title="مستند الإثبات" [hint]="proofHint(key)" [compact]="true"></app-field-score-hint>
+            <app-field-score-hint *ngIf="!saExistingFile(key)" [hint]="proofHint(key)" [uploadOnly]="true"></app-field-score-hint>
 
           <div class="hf-proof-chips" *ngIf="saExistingFile(key)">
             <span class="hf-chip hf-proof-chip hf-proof-chip--saved">
               <span class="hf-chip__icon hf-proof-badge">{{ proofBadge(key) }}</span>
               <button type="button" class="hf-chip__name hf-proof-chip-name" dir="ltr"
                 [disabled]="saFileDisabled(key)" (click)="viewFile(saExistingFile(key), saFileName(key) || 'عرض الإثبات')"
-                [title]="'اضغط لمعاينة الإثبات'">{{ saFileName(key) || 'عرض الإثبات' }}</button>
+                [title]="'اضغط لمعاينة الإثبات'" [appDisabledReason]="saFileDisabled(key) ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">{{ saFileName(key) || 'عرض الإثبات' }}</button>
               <i class="fa-solid" aria-hidden="true"
                 [ngClass]="saIsImage(key) ? 'fa-image hf-proof-view-icon' : 'fa-eye hf-proof-view-icon'"></i>
               <span class="hf-chip__actions">
                 <button type="button" class="hf-chip__btn" [disabled]="saFileDisabled(key)"
-                  (click)="clearSAFile(key)" title="حذف الإثبات" aria-label="حذف الإثبات">
+                  (click)="clearSAFile(key)" title="حذف الإثبات" aria-label="حذف الإثبات" [appDisabledReason]="saFileDisabled(key) ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                   <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
               </span>
@@ -144,7 +144,6 @@
             <span>هذه البيانات تُعرض من ملفك الشخصي ولا يمكن تعديلها من الطلب.</span>
           </p>
 
-          <app-field-score-hint title="البيانات الشخصية" [hint]="fieldHints.personal"></app-field-score-hint>
           <div class="hf-personal-grid">
             <div class="hf-personal-tile">
               <span class="hf-personal-tile__icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
@@ -230,7 +229,7 @@
               </div>
               <div class="hf-rc-head-actions">
                 <button type="button" class="hf-item-delete" (click)="$event.stopPropagation(); removeEntry(i)"
-                  [disabled]="entries.length <= MIN_ENTRIES" aria-label="حذف البحث">
+                  [disabled]="entries.length <= MIN_ENTRIES" aria-label="حذف البحث" [appDisabledReason]="entries.length <= MIN_ENTRIES ? 'وصلت إلى الحد الأدنى المسموح من الإدخالات' : ''">
                   <i class="fa-solid fa-trash"></i> حذف
                 </button>
                 <span class="hf-rc-chevron" aria-hidden="true">
@@ -240,7 +239,6 @@
             </header>
 
             <div class="hf-research-card-body" *ngIf="isEntryOpen(i)">
-            <app-field-score-hint title="درجة هذا البحث" [hint]="fieldHints.internationalResearch" [compact]="true"></app-field-score-hint>
               <div class="hf-cat-block">
                 <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">1</span> بيانات البحث</h4>
                 <p class="hf-cat-block-desc">عنوان البحث ورابطه ودور الباحث في النشر.</p>
@@ -373,7 +371,6 @@
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="hIndex" min="0" step="1"
                       [class.is-invalid]="!!backendError('internationalPublishing.hIndex')"  id="internationalPublishing-hIndex"/>
                     <span class="hf-field-hint">درجة لكل H-index بحد أقصى 20 درجة.</span>
-                    <app-field-score-hint title="مؤشر هيرش (H-index)" [hint]="fieldHints.publishingHIndex" [compact]="true"></app-field-score-hint>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.hIndex')">
                       {{ backendError('internationalPublishing.hIndex') }}
                     </span>
@@ -383,7 +380,6 @@
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="citations" min="0" step="1"
                       [class.is-invalid]="!!backendError('internationalPublishing.citations')"  id="internationalPublishing-citations"/>
                     <span class="hf-field-hint">درجة لكل 50 استشهادًا كاملًا بحد أقصى 15 درجة.</span>
-                    <app-field-score-hint title="مجموع الاستشهادات (Citations)" [hint]="fieldHints.publishingCitations" [compact]="true"></app-field-score-hint>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.citations')">
                       {{ backendError('internationalPublishing.citations') }}
                     </span>
@@ -484,12 +480,13 @@
             [attr.aria-expanded]="isCatExpanded('awardsGrantsPatents')">
             <span class="hf-cat-icon" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>
             <span class="hf-cat-title">الجوائز والمنح وبراءات الاختراع</span>
+            <span class="hf-cat-cap" *ngIf="catHint('awardsGrantsPatents')?.points">{{ catHint('awardsGrantsPatents')?.points }}</span>
             <span class="hf-cat-counter hf-count">{{ catActiveCount('awardsGrantsPatents') }} من {{ catRowsTotal('awardsGrantsPatents') }}</span>
             <span class="hf-cat-status" [ngClass]="catStatusClass('awardsGrantsPatents')">{{ catStatusLabel('awardsGrantsPatents') }}</span>
             <i class="fa-solid fa-chevron-down hf-cat-chevron" aria-hidden="true"></i>
           </button>
 
-          <app-field-score-hint title="الجوائز والمنح وبراءات الاختراع" [hint]="catHint('awardsGrantsPatents')"></app-field-score-hint>
+          <app-field-score-hint title="الجوائز والمنح وبراءات الاختراع" [hint]="catHint('awardsGrantsPatents')" [hideTitle]="true" [hidePoints]="true"></app-field-score-hint>
           <div class="hf-award-cat-body" *ngIf="isCatExpanded('awardsGrantsPatents')">
             <div formGroupName="awardsGrantsPatents">
               <ng-container *ngFor="let scope of awardScopes">
@@ -524,20 +521,19 @@
                           <button type="button" class="hf-step-btn"
                             (click)="stepCount(scopeRowRel(scope, item), -1)"
                             [disabled]="+getSA(scopeRowRel(scope, item) + '.count') <= 0"
-                            aria-label="تقليل العدد">−</button>
+                            aria-label="تقليل العدد" [appDisabledReason]="+getSA(scopeRowRel(scope, item) + '.count') <= 0 ? 'لا يمكن الإنقاص أكثر من ذلك' : ''">−</button>
                           <input type="number" min="0" [attr.max]="countMaxFor(scopeRowRel(scope, item))" class="hf-count-input" inputmode="numeric"
                             [formControl]="saCtl(scopeRowRel(scope, item) + '.count')"
                             [attr.aria-label]="'عدد ' + item.label" />
                           <button type="button" class="hf-step-btn"
                             (click)="stepCount(scopeRowRel(scope, item), 1)"
                             [disabled]="countMaxFor(scopeRowRel(scope, item)) !== null && +getSA(scopeRowRel(scope, item) + '.count') >= (countMaxFor(scopeRowRel(scope, item)) || 0)"
-                            aria-label="زيادة العدد">+</button>
+                            aria-label="زيادة العدد" [appDisabledReason]="countMaxFor(scopeRowRel(scope, item)) !== null && +getSA(scopeRowRel(scope, item) + '.count') >= (countMaxFor(scopeRowRel(scope, item)) || 0) ? 'بلغت الحد الأقصى المسموح لهذا البند' : ''">+</button>
                         </div>
                         <ng-container *ngIf="getSA(scopeRowRel(scope, item) + '.active')">
                           <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'scientificActivity.' + scopeRowRel(scope, item) }"></ng-container>
                         </ng-container>
                       </div>
-                      <app-field-score-hint title="درجات هذا البند وإثباته" [hint]="catHint('awardsGrantsPatents')" [compact]="true"></app-field-score-hint>
                       <p class="hf-row-error hf-field__error"
                         *ngIf="getSA(scopeRowRel(scope, item) + '.active') && activityError('scientificActivity.' + scopeRowRel(scope, item) + '.count')">
                         {{ activityError('scientificActivity.' + scopeRowRel(scope, item) + '.count') }}
@@ -557,12 +553,13 @@
               [attr.aria-expanded]="isCatExpanded(group.key)">
               <span class="hf-cat-icon" aria-hidden="true"><i [ngClass]="group.icon"></i></span>
               <span class="hf-cat-title">{{ group.title }}</span>
+              <span class="hf-cat-cap" *ngIf="catHint(group.key)?.points">{{ catHint(group.key)?.points }}</span>
               <span class="hf-cat-counter hf-count">{{ catActiveCount(group.key) }} من {{ catRowsTotal(group.key) }}</span>
               <span class="hf-cat-status" [ngClass]="catStatusClass(group.key)">{{ catStatusLabel(group.key) }}</span>
               <i class="fa-solid fa-chevron-down hf-cat-chevron" aria-hidden="true"></i>
             </button>
 
-            <app-field-score-hint [title]="group.title" [hint]="catHint(group.key)"></app-field-score-hint>
+            <app-field-score-hint [title]="group.title" [hint]="catHint(group.key)" [hideTitle]="true" [hidePoints]="true"></app-field-score-hint>
             <div class="hf-award-cat-body" *ngIf="isCatExpanded(group.key)" [formGroupName]="group.key">
               <ng-container *ngFor="let item of group.items">
                 <div class="hf-award-row" *ngIf="rowMatches(item.path, item.label, group.title)"
@@ -582,19 +579,18 @@
                   </span>
                   <div class="hf-award-count" *ngIf="getSA(item.path + '.active')">
                     <button type="button" class="hf-step-btn" (click)="stepCount(item.path, -1)"
-                      [disabled]="+getSA(item.path + '.count') <= 0" aria-label="تقليل العدد">−</button>
+                      [disabled]="+getSA(item.path + '.count') <= 0" aria-label="تقليل العدد" [appDisabledReason]="+getSA(item.path + '.count') <= 0 ? 'لا يمكن الإنقاص أكثر من ذلك' : ''">−</button>
                     <input type="number" min="0" class="hf-count-input" inputmode="numeric"
                       [attr.max]="countMaxFor(item.path)"
                       [formControl]="saCtl(item.path + '.count')" [attr.aria-label]="'عدد ' + item.label" />
                     <button type="button" class="hf-step-btn" (click)="stepCount(item.path, 1)"
                       [disabled]="countMaxFor(item.path) !== null && +getSA(item.path + '.count') >= (countMaxFor(item.path) || 0)"
-                      aria-label="زيادة العدد">+</button>
+                      aria-label="زيادة العدد" [appDisabledReason]="countMaxFor(item.path) !== null && +getSA(item.path + '.count') >= (countMaxFor(item.path) || 0) ? 'بلغت الحد الأقصى المسموح لهذا البند' : ''">+</button>
                   </div>
                   <ng-container *ngIf="getSA(item.path + '.active')">
                     <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'scientificActivity.' + item.path }"></ng-container>
                   </ng-container>
                 </div>
-                <app-field-score-hint title="درجات هذا البند وإثباته" [hint]="catHint(group.key)" [compact]="true"></app-field-score-hint>
                 <p class="hf-row-error hf-field__error"
                   *ngIf="getSA(item.path + '.active') && activityError('scientificActivity.' + item.path + '.count')">
                   {{ activityError('scientificActivity.' + item.path + '.count') }}
@@ -766,6 +762,27 @@
 
       <!-- ════════ STEP 5: المراجعة والتقديم ════════ -->
       <section class="hf-review-card" *ngIf="currentStep === 5">
+
+        <div class="hf-review-declaration" *ngIf="!isManagerEdit && !previewMode" id="review-declaration">
+          <div class="hf-review-declaration-head">
+            <i class="fa-solid fa-file-signature" aria-hidden="true"></i>
+            <strong>الإقرار قبل التقديم</strong>
+            <span class="hf-review-declaration-required">مطلوب للتقديم</span>
+            <span class="hf-review-declaration-note">فعّل هذا الإقرار أولاً لعلمك أنه شرط أساسي لتقديم الطلب، ثم راجع ملخص بياناتك بالأسفل جيداً قبل الضغط على زر التقديم. أي تعديل لاحق على البيانات يُبطل هذا الإقرار ويلزم إعادة تفعيله.</span>
+          </div>
+          <label class="declaration-check" [class.is-invalid]="submitAttempted && !declarationAccepted">
+          <input type="checkbox" [checked]="declarationAccepted" [disabled]="saving"
+            (change)="declarationAccepted = $any($event.target).checked" />
+          <span>
+            <strong>إقرار بصحة البيانات:</strong>
+            أُقرّ بأن جميع البيانات والمعلومات والمستندات المرفقة في هذا الطلب صحيحة ودقيقة،
+            وأتحمّل كامل المسؤولية القانونية عن أي بيانات غير صحيحة.
+          </span>
+        </label>
+        <p class="declaration-error" *ngIf="submitAttempted && !declarationAccepted">
+          يجب الإقرار بصحة البيانات قبل تقديم الطلب.
+        </p>
+        </div>
         <div class="hf-rv-hero">
           <div class="hf-rv-hero-main">
             <div class="hf-rv-avatar" aria-hidden="true">{{ reviewIdentity.initial }}</div>
@@ -888,24 +905,12 @@
           </div>
         </section>
 
-        <label class="declaration-check" [class.is-invalid]="submitAttempted && !declarationAccepted">
-          <input type="checkbox" [checked]="declarationAccepted" [disabled]="saving"
-            (change)="declarationAccepted = $any($event.target).checked" />
-          <span>
-            <strong>إقرار بصحة البيانات:</strong>
-            أُقرّ بأن جميع البيانات والمعلومات والمستندات المرفقة في هذا الطلب صحيحة ودقيقة،
-            وأتحمّل كامل المسؤولية القانونية عن أي بيانات غير صحيحة.
-          </span>
-        </label>
-        <p class="declaration-error" *ngIf="submitAttempted && !declarationAccepted">
-          يجب الإقرار بصحة البيانات قبل تقديم الطلب.
-        </p>
       </section>
 
       <!-- ════════ شريط الأزرار ════════ -->
       <div class="hf-form-actions">
         <button type="button" class="hf-btn hf-btn--outline hf-action-btn-prev" *ngIf="currentStep > 1"
-          (click)="prevStep()" [disabled]="saving">
+          (click)="prevStep()" [disabled]="saving" [appDisabledReason]="saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-arrow-right"></i>
           السابق
         </button>
@@ -924,10 +929,10 @@
         </span>
 
         <button type="button" class="hf-btn hf-btn--outline hf-action-btn-save" *ngIf="!isManagerEdit && !previewMode"
-          (click)="saveDraft()" [disabled]="saving || !hasAwardId || (isSubmittedEdit && !canSaveEdit)"
+          (click)="saveDraft()" [disabled]="saving || !hasAwardId || (isSubmittedEdit && !canSaveEdit) || !canSaveDraft"
           [title]="isEditMode || isSubmittedEdit
             ? 'حفظ التعديلات على الطلب'
-            : 'حفظ الطلب كمسودة — يمكنكم العودة إليه وإكماله في أي وقت'">
+            : 'حفظ الطلب — يتفعّل بعد استكمال جميع البيانات المطلوبة وتفعيل الإقرار'" [appDisabledReason]="saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !hasAwardId ? 'لم يتم تحديد الجائزة بعد' : (isSubmittedEdit && !canSaveEdit) ? 'لا يمكن حفظ تعديل الطلب المُقدّم في الحالة الحالية' : !canSaveDraft ? 'أكمل جميع البيانات المطلوبة وفعّل الإقرار أولاً' : ''">
           <i class="fa-solid" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
           {{ isEditMode || isSubmittedEdit ? 'حفظ التعديلات' : 'حفظ المسودة' }}
         </button>
@@ -935,13 +940,13 @@
         <span class="hf-spacer"></span>
 
         <button type="button" class="hf-btn hf-btn--primary hf-action-btn-next" *ngIf="currentStep < TOTAL_STEPS"
-          (click)="nextStep()" [disabled]="saving">
+          (click)="nextStep()" [disabled]="saving" [appDisabledReason]="saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           التالي
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
         </button>
 
         <button type="button" class="hf-btn hf-btn--primary hf-action-btn-submit" *ngIf="currentStep === TOTAL_STEPS"
-          [disabled]="saving || !canSubmitFinal" (click)="submit()">
+          [disabled]="saving || !canSubmitFinal" (click)="submit()" [appDisabledReason]="saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !canSubmitFinal ? (!declarationAccepted && !isManagerEdit ? 'فعّل «الإقرار قبل التقديم» في أعلى صفحة المراجعة أولاً' : 'لا يمكن التقديم قبل استيفاء الشروط المطلوبة') : ''">
           <i class="fa-solid" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-paper-plane'" aria-hidden="true"></i>
           {{ saving ? 'جاري الإرسال...' : (isEditMode ? 'إرسال التعديلات' : 'تقديم الطلب') }}
         </button>

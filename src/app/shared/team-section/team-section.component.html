@@ -1,0 +1,47 @@
+<section id="team" class="lp-team" [class.lp-team--dark]="dark" aria-labelledby="team-title">
+  <div class="lp-container lp-team__inner">
+    <header class="lp-team__head">
+      <span class="lp-team__bar" aria-hidden="true"></span>
+      <p class="lp-team__kicker">
+        <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
+        <span>منظومة الجوائز الجامعية</span>
+      </p>
+      <h2 id="team-title" class="lp-team__title">فريق العمل</h2>
+      <p class="lp-team__sub">
+        الفريق المسؤول عن متابعة مسار الجوائز الجامعية، من استقبال الطلبات وحتى إعلان النتائج.
+      </p>
+    </header>
+
+    <!-- 6 بطاقات: رئيس الجامعة + 5 أعضاء — البيانات من team-members.config.ts -->
+    <ul class="lp-team__grid" role="list">
+      <li
+        class="lp-member"
+        *ngFor="let member of teamMembers; let i = index; trackBy: trackByIndex"
+        [class.lp-member--lead]="member.isPresident"
+      >
+        <article class="lp-member__card">
+          <div class="lp-member__avatar">
+            <img
+              *ngIf="showImage(member, i)"
+              class="lp-member__photo"
+              [src]="member.image"
+              [alt]="'صورة ' + member.name"
+              width="160"
+              height="160"
+              loading="lazy"
+              decoding="async"
+              (error)="onImageError(i)"
+            />
+            <span *ngIf="!showImage(member, i)" class="lp-member__fallback" aria-hidden="true">
+              <i [ngClass]="member.fallbackIcon"></i>
+            </span>
+          </div>
+          <h3 class="lp-member__name">{{ member.name }}</h3>
+          <span class="lp-member__role" [class.lp-member__role--lead]="member.isPresident">
+            {{ member.role }}
+          </span>
+        </article>
+      </li>
+    </ul>
+  </div>
+</section>

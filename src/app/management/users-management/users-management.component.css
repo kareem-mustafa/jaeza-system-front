@@ -2142,10 +2142,7 @@ table tbody td {
   min-height: 134px;
   padding: 18px 10px 14px;
   text-align: center;
-  border-radius: 20px;
-  border: 1px solid #e4eaf2;
   background: linear-gradient(165deg, #ffffff 0%, #f6f9fc 100%);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 24px -14px rgba(15, 23, 42, 0.18);
   cursor: pointer;
   animation: dashCardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
@@ -2162,8 +2159,6 @@ table tbody td {
 }
 :host .card--stat:hover, :host .card--stat:focus-visible {
   transform: translateY(-4px);
-  border-color: rgba(15, 23, 42, 0.14);
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06), 0 20px 32px -14px rgba(15, 23, 42, 0.30);
 }
 :host .card--stat:focus-visible { outline: 3px solid rgba(227, 180, 75, 0.7); outline-offset: 2px; }
 :host .card--stat.selected {

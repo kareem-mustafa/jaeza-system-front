@@ -1,0 +1,186 @@
+<!-- كارت «طلباتي» الموحّد — البيانات من الأب عبر Inputs والأفعال عبر Outputs -->
+<article class="card card--entity sup-card role--applicant" [attr.data-role-area]="roleArea">
+
+  <!-- الحالة + الرقم -->
+  <div class="sup-top">
+    <div class="sup-top__start">
+      <span class="sup-status sup-status--{{ status }}"
+        [style.background]="statusConfig.background" [style.color]="statusConfig.color">
+        <span class="sup-status__dot" aria-hidden="true"></span>
+        {{ statusConfig.label }}
+      </span>
+      <button
+        type="button"
+        class="sup-note-toggle"
+        *ngIf="application?.statusReason || hasNote"
+        [attr.aria-expanded]="noteOpen"
+        title="ملاحظة على هذا الطلب"
+        (click)="noteToggled.emit($event)"
+      >
+        <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
+        <span>يرجى فتح الملاحظة</span>
+      </button>
+    </div>
+    <div class="sup-owner-text">
+      <span class="sup-owner-name" *ngIf="application?.referenceCode">طلب <app-reference-code [code]="application?.referenceCode"></app-reference-code></span>
+      <span class="sup-owner-name" *ngIf="!application?.referenceCode">مسودة بدون رقم</span>
+      <span class="sup-owner-email">أُنشئ {{ createdAtLabel }}</span>
+    </div>
+  </div>
+
+  <!-- بوب-أب سبب الحالة -->
+  <div class="sup-note-pop" *ngIf="noteOpen" (click)="$event.stopPropagation()">
+    <ng-container *ngIf="application?.statusReason">
+      <strong class="sup-note-pop__title">سبب الحالة</strong>
+      <p class="sup-note-pop__text">{{ application.statusReason }}</p>
+    </ng-container>
+    <ng-container *ngIf="hasNote">
+      <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
+      <ng-container *ngFor="let note of notes; trackBy: trackNote">
+        <div class="sup-note-pop__meta" *ngIf="note.author || note.dateLabel">
+          <span *ngIf="note.author">{{ note.author }}</span>
+          <span *ngIf="note.dateLabel">— {{ note.dateLabel }}</span>
+        </div>
+        <p class="sup-note-pop__text">{{ note.body }}</p>
+      </ng-container>
+    </ng-container>
+  </div>
+
+  <!-- لافتة الحالة: من الأب، أو لافتة إغلاق الجائزة لنسخة العلوم -->
+  <p class="sup-note sup-note--{{ notice.tone }}" *ngIf="notice as n">
+    <i class="fa-solid" [ngClass]="n.icon" aria-hidden="true"></i>
+    <span [title]="n.text">{{ n.text }}</span>
+  </p>
+  <p class="sup-note sup-note--warning" *ngIf="!notice && closedBannerText && isAwardClosed">
+    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+    <span>{{ closedBannerText }}</span>
+  </p>
+
+  <!-- الجائزة -->
+  <div class="sup-award-strip">
+    <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+    <span class="sup-award-text">
+      <span class="sup-award-main" [title]="awardTitle">{{ awardTitle }}</span>
+    </span>
+  </div>
+
+  <!-- التواريخ: الحقول الفارغة تُخفى كما كان -->
+  <div class="sup-meta">
+    <span class="sup-chip sup-ref" *ngIf="application?.referenceCode">
+      رقم الطلب: <strong><app-reference-code [code]="application?.referenceCode"></app-reference-code></strong>
+    </span>
+    <span class="sup-chip sup-affil" *ngIf="applicantAffiliation" [attr.title]="applicantAffiliation">
+      الكلية والدرجة العلمية: <strong>{{ applicantAffiliation }}</strong>
+    </span>
+    <span class="sup-chip">
+      تاريخ التقديم: <strong>{{ createdAtLabel }}</strong>
+    </span>
+    <span class="sup-chip" *ngIf="updatedAtLabel">
+      آخر تحديث: <strong>{{ updatedAtLabel }}</strong>
+    </span>
+  </div>
+
+  <!-- صندوق التظلم إن وُجد (النشر العلمي) -->
+  <div class="sup-grievance" *ngIf="grievanceBox as grievance">
+    <div class="sup-grievance__header">
+      <span class="sup-grievance__title">
+        <i class="fa-solid fa-gavel" aria-hidden="true"></i>
+        <span>تظلم على نتيجة الطلب</span>
+      </span>
+      <span class="sup-status sup-status--grievance">
+        {{ grievance.statusLabel }}
+      </span>
+    </div>
+    <p class="sup-grievance__reason" *ngIf="grievance.reason" [title]="grievance.reason">
+      <i class="fa-solid fa-quote-right" aria-hidden="true"></i>
+      {{ grievance.reason }}
+    </p>
+    <div class="sup-grievance__meta" *ngIf="grievance.dateLabel">
+      <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+      <span>تاريخ التظلم: {{ grievance.dateLabel }}</span>
+    </div>
+  </div>
+
+  <!-- الإجراءات -->
+  <div class="sup-actions">
+    <!-- مسودة: استكمال + عرض + حذف -->
+    <ng-container *ngIf="isDraft">
+      <span class="sup-actions__wrap" [title]="primaryTitle">
+        <button
+          type="button"
+          class="btn btn--primary sup-actions__main"
+          (click)="primaryAction.emit()"
+          [disabled]="primaryDisabled" [appDisabledReason]="primaryDisabled ? primaryTitle : ''">
+          <i class="fa-solid" [ngClass]="primaryButton.icon" aria-hidden="true"></i>
+          <span>{{ primaryButton.label }}</span>
+        </button>
+      </span>
+      <button
+        type="button"
+        class="btn btn--view sup-actions__side"
+        (click)="detailsAction.emit()"
+        [disabled]="navigating"
+        title="عرض التفاصيل" [appDisabledReason]="navigating ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
+        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        <span>عرض التفاصيل</span>
+      </button>
+      <span class="sup-actions__wrap sup-actions__wrap--icon" [title]="deleteTitle">
+        <button
+          type="button"
+          class="btn btn--delete btn--icon sup-actions__side"
+          (click)="deleteAction.emit()"
+          [disabled]="deleting || isAwardClosed"
+          aria-label="حذف المسودة" [appDisabledReason]="deleting ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : isAwardClosed ? 'الجائزة مغلقة حاليًا' : ''">
+          <i class="fa-solid" [ngClass]="deleting ? 'fa-spinner fa-spin' : 'fa-trash'" aria-hidden="true"></i>
+        </button>
+      </span>
+    </ng-container>
+
+    <!-- تعديل حقيقي (الإنساني: معلّق — النشر العلمي: قابل للتعديل): تعديل + عرض -->
+    <ng-container *ngIf="!isDraft && showEditAction">
+      <span class="sup-actions__wrap" [title]="primaryTitle">
+        <button
+          type="button"
+          class="btn btn--primary sup-actions__main"
+          (click)="primaryAction.emit()"
+          [disabled]="primaryDisabled" [appDisabledReason]="primaryDisabled ? primaryTitle : ''">
+          <i class="fa-solid" [ngClass]="primaryButton.icon" aria-hidden="true"></i>
+          <span>{{ primaryButton.label }}</span>
+        </button>
+      </span>
+      <button
+        type="button"
+        class="btn btn--view sup-actions__side"
+        (click)="detailsAction.emit()"
+        [disabled]="navigating"
+        title="عرض التفاصيل" [appDisabledReason]="navigating ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
+        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        <span>عرض التفاصيل</span>
+      </button>
+    </ng-container>
+
+    <!-- بقية الحالات (والمعلّق في نسخة العلوم): عرض فقط، وزر واحد لنفس الصفحة -->
+    <ng-container *ngIf="!isDraft && !showEditAction">
+      <button
+        type="button"
+        class="btn btn--primary sup-actions__main"
+        (click)="detailsAction.emit()"
+        [disabled]="navigating"
+        [title]="primaryButton.label" [appDisabledReason]="navigating ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
+        <i class="fa-solid" [ngClass]="primaryButton.icon" aria-hidden="true"></i>
+        <span>{{ primaryButton.label }}</span>
+      </button>
+      <button
+        *ngIf="canSubmitGrievance"
+        type="button"
+        class="btn btn--view sup-actions__side"
+        (click)="grievanceAction.emit($event)"
+        title="تقديم تظلم على نتيجة الطلب"
+      >
+        <i class="fa-solid fa-gavel" aria-hidden="true"></i>
+        <span>تقديم تظلم</span>
+      </button>
+    </ng-container>
+  </div>
+
+</article>

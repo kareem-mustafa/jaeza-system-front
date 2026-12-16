@@ -1,0 +1,406 @@
+{
+  "$source": "award-scoring.config.ts:ENCOURAGING_HUMAN_SCORING_DEFINITION",
+  "key": "encouragingHuman",
+  "title": "جائزة الجامعة التشجيعية في العلوم الإنسانية والتربوية والتجارية",
+  "total": 100,
+  "sections": [
+    {
+      "key": "scientificPublishing",
+      "label": "النشر العلمي",
+      "max": 60,
+      "items": [
+        {
+          "key": "councilApprovedResearch",
+          "label": "أبحاث المجلس الأعلى للجامعات",
+          "max": 25,
+          "note": "بحد أقصى 5 أبحاث — آخر 5 سنوات. درجات المجلة حسب تقييم المجلس: مجلة متخصصة / مجلة غير متخصصة.",
+          "rules": [
+            {
+              "label": "تقييم المجلس 7 — مجلة متخصصة",
+              "points": 5
+            },
+            {
+              "label": "تقييم المجلس 7 — مجلة غير متخصصة",
+              "points": 4
+            },
+            {
+              "label": "تقييم المجلس 5–6 — مجلة متخصصة",
+              "points": 4
+            },
+            {
+              "label": "تقييم المجلس 5–6 — مجلة غير متخصصة",
+              "points": 3
+            },
+            {
+              "label": "تقييم المجلس 3–4 — مجلة متخصصة",
+              "points": 3
+            },
+            {
+              "label": "تقييم المجلس 3–4 — مجلة غير متخصصة",
+              "points": 2
+            },
+            {
+              "label": "تقييم المجلس 1–2 — مجلة متخصصة",
+              "points": 2
+            },
+            {
+              "label": "تقييم المجلس 1–2 — مجلة غير متخصصة",
+              "points": 1
+            }
+          ]
+        },
+        {
+          "key": "internationalResearchEvaluation",
+          "label": "أبحاث المجلات الدولية",
+          "max": 35,
+          "note": "بحد أقصى 5 أبحاث — تشمل مجلة إقليمية أو دولية متخصصة، ومجلة دولية مفهرسة Scopus، ومجلة دولية مفهرسة WOS. الدرجات = الربع × دور الباحث × تخصص المجلة.",
+          "rules": [
+            {
+              "label": "Q1 — باحث وحيد: متخصصة / غير متخصصة",
+              "points": 7
+            },
+            {
+              "label": "Q1 — باحث مُراسل: متخصصة / غير متخصصة",
+              "points": 6
+            },
+            {
+              "label": "Q1 — باحث مُشارك: متخصصة / غير متخصصة",
+              "points": 5
+            },
+            {
+              "label": "Q2 — باحث وحيد: متخصصة / غير متخصصة",
+              "points": 6
+            },
+            {
+              "label": "Q2 — باحث مُراسل: متخصصة / غير متخصصة",
+              "points": 5
+            },
+            {
+              "label": "Q2 — باحث مُشارك: متخصصة / غير متخصصة",
+              "points": 4
+            },
+            {
+              "label": "Q3 — باحث وحيد: متخصصة / غير متخصصة",
+              "points": 5
+            },
+            {
+              "label": "Q3 — باحث مُراسل: متخصصة / غير متخصصة",
+              "points": 4
+            },
+            {
+              "label": "Q3 — باحث مُشارك: متخصصة / غير متخصصة",
+              "points": 3
+            },
+            {
+              "label": "Q4 — باحث وحيد: متخصصة / غير متخصصة",
+              "points": 4
+            },
+            {
+              "label": "Q4 — باحث مُراسل: متخصصة / غير متخصصة",
+              "points": 3
+            },
+            {
+              "label": "Q4 — باحث مُشارك: متخصصة / غير متخصصة",
+              "points": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "scientificActivity",
+      "label": "النشاط العلمي والمجتمعي",
+      "max": 40,
+      "items": [
+        {
+          "key": "awardsGrantsPatents",
+          "label": "الجوائز والمنح وبراءات الاختراع",
+          "max": 5,
+          "note": "جوائز الجامعة للنشر العلمي لا تحتسب.",
+          "rules": [
+            {
+              "label": "جوائز ومنح عالمية وبراءات اختراع",
+              "points": 2
+            },
+            {
+              "label": "جوائز ومنح إقليمية",
+              "points": 1
+            },
+            {
+              "label": "جوائز محلية",
+              "points": 0.5
+            }
+          ]
+        },
+        {
+          "key": "scientificBodyMembership",
+          "label": "الانضمام لهيئات النشر الدولية وعضوية الجمعيات العلمية الدولية المتخصصة",
+          "max": 5,
+          "rules": [
+            {
+              "label": "هيئة تحرير مجلة دولية مدرجة في Scopus أو WOS",
+              "points": 1
+            },
+            {
+              "label": "الانضمام إلى جمعية علمية متخصصة",
+              "points": 0.5
+            }
+          ]
+        },
+        {
+          "key": "conferenceParticipation",
+          "label": "المشاركة في المؤتمرات الدولية أو ورش العمل",
+          "max": 10,
+          "rules": [
+            {
+              "label": "حضور مؤتمر دولي مع إلقاء بحث",
+              "points": 1
+            },
+            {
+              "label": "حضور مؤتمر محلي مع إلقاء بحث",
+              "points": 0.5
+            },
+            {
+              "label": "المشاركة في تنظيم مؤتمر أو ورشة أو رئاسة جلسات",
+              "points": 0.5
+            },
+            {
+              "label": "المشاركة في المعارض الفنية",
+              "points": 0.5
+            }
+          ]
+        },
+        {
+          "key": "academicActivities",
+          "label": "الإشراف على الرسائل العلمية، والمؤلفات المنشورة في دور النشر، والتحكيم في المجلات",
+          "max": 10,
+          "rules": [
+            {
+              "label": "الإشراف على رسالة ماجستير أو دكتوراه (لكل رسالة)",
+              "points": 1
+            },
+            {
+              "label": "كتاب منشور في دار نشر دولية",
+              "points": 2
+            },
+            {
+              "label": "كتاب محلي",
+              "points": 1
+            },
+            {
+              "label": "فصل في كتاب",
+              "points": 1
+            },
+            {
+              "label": "تحكيم مجلة دولية مفهرسة Scopus أو WOS",
+              "points": 1
+            },
+            {
+              "label": "تحكيم مجلة محلية متخصصة",
+              "points": 0.5
+            },
+            {
+              "label": "تحكيم رسالة أو كتاب",
+              "points": 0.5
+            },
+            {
+              "label": "التحكيم في لجان الترقيات",
+              "points": 1
+            },
+            {
+              "label": "تحقيق وترجمة الكتب",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "key": "fundedResearch",
+          "label": "المشروعات البحثية الممولة وإنشاء المراكز والمعامل",
+          "max": 5,
+          "rules": [
+            {
+              "label": "باحث رئيسي لمشروع ممول من الأكاديمية أو بتمويل دولي",
+              "points": 2
+            },
+            {
+              "label": "باحث مشارك في مشروع ممول",
+              "points": 1
+            },
+            {
+              "label": "المشاركة في مشاريع ممولة من الجامعة",
+              "points": 0.5
+            },
+            {
+              "label": "إنشاء مركز أو معمل بحثي",
+              "points": 2
+            }
+          ]
+        },
+        {
+          "key": "communityActivities",
+          "label": "البرامج الدراسية والمشاريع القومية والبرامج المجتمعية والقوافل واللجان العلمية والاستشارات والجمعيات الخيرية والأعمال الإنشائية وأعمال الجودة والأنشطة الجامعية والمناصب",
+          "max": 5,
+          "rules": [
+            {
+              "label": "إعداد وتنفيذ البرامج الدراسية",
+              "points": 2
+            },
+            {
+              "label": "المشاركة في المشاريع القومية",
+              "points": 3
+            },
+            {
+              "label": "الاستشارات والخدمات المجتمعية والثقافية",
+              "points": 2
+            },
+            {
+              "label": "البرامج ذات المردود المجتمعي",
+              "points": 2
+            },
+            {
+              "label": "الجمعيات الخيرية ومنظمات المجتمع المدني",
+              "points": 2
+            },
+            {
+              "label": "الأعمال الإنشائية",
+              "points": 2
+            },
+            {
+              "label": "مدير وحدة الجودة",
+              "points": 3
+            },
+            {
+              "label": "رئيس معيار",
+              "points": 2
+            },
+            {
+              "label": "عضو معيار",
+              "points": 1
+            },
+            {
+              "label": "الأنشطة الطلابية والمجتمعية",
+              "points": 2
+            },
+            {
+              "label": "رئيس جامعة أو نائب رئيس أو منصب مرموق",
+              "points": 5
+            },
+            {
+              "label": "عميد أو وكيل كلية",
+              "points": 4
+            },
+            {
+              "label": "رئيس قسم أو مدير برنامج أكاديمي",
+              "points": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "councilTable": [
+    {
+      "band": "7",
+      "specialized": 5,
+      "general": 4
+    },
+    {
+      "band": "5-6",
+      "specialized": 4,
+      "general": 3
+    },
+    {
+      "band": "3-4",
+      "specialized": 3,
+      "general": 2
+    },
+    {
+      "band": "1-2",
+      "specialized": 2,
+      "general": 1
+    }
+  ],
+  "internationalTable": [
+    {
+      "quarter": "Q1",
+      "role": "single",
+      "specialized": 7,
+      "general": 6
+    },
+    {
+      "quarter": "Q1",
+      "role": "corresponding",
+      "specialized": 6,
+      "general": 5
+    },
+    {
+      "quarter": "Q1",
+      "role": "coauthor",
+      "specialized": 5,
+      "general": 4
+    },
+    {
+      "quarter": "Q2",
+      "role": "single",
+      "specialized": 6,
+      "general": 5
+    },
+    {
+      "quarter": "Q2",
+      "role": "corresponding",
+      "specialized": 5,
+      "general": 4
+    },
+    {
+      "quarter": "Q2",
+      "role": "coauthor",
+      "specialized": 4,
+      "general": 3
+    },
+    {
+      "quarter": "Q3",
+      "role": "single",
+      "specialized": 5,
+      "general": 4
+    },
+    {
+      "quarter": "Q3",
+      "role": "corresponding",
+      "specialized": 4,
+      "general": 3
+    },
+    {
+      "quarter": "Q3",
+      "role": "coauthor",
+      "specialized": 3,
+      "general": 2
+    },
+    {
+      "quarter": "Q4",
+      "role": "single",
+      "specialized": 4,
+      "general": 3
+    },
+    {
+      "quarter": "Q4",
+      "role": "corresponding",
+      "specialized": 3,
+      "general": 2
+    },
+    {
+      "quarter": "Q4",
+      "role": "coauthor",
+      "specialized": 2,
+      "general": 1
+    }
+  ],
+  "rolePoints": {
+    "single": 2,
+    "corresponding": 1,
+    "coauthor": 0.5
+  },
+  "researchCap": {
+    "council": 5,
+    "international": 5
+  }
+}

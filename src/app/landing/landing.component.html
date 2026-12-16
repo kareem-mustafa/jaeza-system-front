@@ -1,5 +1,5 @@
 <!-- ============================================================================
-     Landing Page — الواجهة التعريفية العامة لنظام الجوائز الجامعية (جامعة قنا)
+     Landing Page — الواجهة التعريفية العامة لنظام تميز للجوائز الجامعية (جامعة قنا)
      الهوية البصرية موروثة من نظام التصميم الحالي (styles.css + auth-shared.css):
      كحلي #0f1e3d/#1b2f5c + ذهبي #e3b44b + خلفية #f5f7fb + خط Cairo.
      ============================================================================ -->
@@ -7,40 +7,7 @@
 
 <div class="lp-root" dir="rtl">
 
-  <!-- ============================== HEADER ============================== -->
-  <header class="lp-header">
-    <div class="lp-container lp-header__inner">
-      <a
-        class="lp-brand"
-        routerLink="/"
-        aria-label="نظام الجوائز الجامعية — جامعة قنا — الصفحة الرئيسية"
-      >
-        <span class="lp-brand__logo">
-          <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" />
-        </span>
-        <span class="lp-brand__text">
-          <span class="lp-brand__title">نظام تميز</span>
-          <span class="lp-brand__sub">جامعة قنا</span>
-        </span>
-      </a>
-
-      <nav class="lp-nav" aria-label="التنقل الرئيسي">
-        <a
-          class="lp-nav__link"
-          routerLink="/"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >الرئيسية</a>
-        <a class="lp-nav__link" href="#team" (click)="scrollToTeam($event)">فريق العمل</a>
-        <a class="lp-nav__link" routerLink="/help">المساعدة</a>
-      </nav>
-
-      <a class="lp-header__cta" routerLink="/sign-in">
-        <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
-        <span>تسجيل الدخول</span>
-      </a>
-    </div>
-  </header>
+  <app-public-header></app-public-header>
 
   <main id="main-content" class="lp-main" tabindex="-1">
 
@@ -64,7 +31,7 @@
           <p class="lp-hero__tagline">منصة جامعة قنا لإدارة الجوائز والتقديم الإلكتروني</p>
 
           <p class="lp-hero__desc">
-            بوابة واحدة تجمع مسار الجوائز الجامعية كاملًا: يقدّم أعضاء هيئة التدريس والباحثون
+            بوابة واحدة تجمع مسار الجائزة كاملًا: يقدّم أعضاء هيئة التدريس والباحثون
             طلباتهم إلكترونيًا، ويتابع المحكّمون والإدارة مراحل التحكيم والاعتماد حتى إعلان النتائج.
           </p>
 
@@ -142,88 +109,7 @@
       </div>
     </section>
 
-    <!-- ============================ TEAM SECTION ============================ -->
-    <section id="team" class="lp-team" aria-labelledby="team-title">
-      <div class="lp-container lp-team__inner">
-        <header class="lp-team__head">
-          <span class="lp-team__bar" aria-hidden="true"></span>
-          <p class="lp-team__kicker">
-            <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
-            <span>منظومة الجوائز الجامعية</span>
-          </p>
-          <h2 id="team-title" class="lp-team__title">فريق العمل</h2>
-          <p class="lp-team__sub">
-            الفريق المسؤول عن متابعة مسار الجوائز الجامعية، من استقبال الطلبات وحتى إعلان النتائج.
-          </p>
-        </header>
-
-        <!-- 6 بطاقات: رئيس الجامعة + 5 أعضاء — البيانات من team-members.config.ts -->
-        <ul class="lp-team__grid" role="list">
-          <li
-            class="lp-member"
-            *ngFor="let member of teamMembers; let i = index; trackBy: trackByIndex"
-            [class.lp-member--lead]="member.isPresident"
-          >
-            <article class="lp-member__card">
-              <div class="lp-member__avatar">
-                <img
-                  *ngIf="showImage(member, i)"
-                  class="lp-member__photo"
-                  [src]="member.image"
-                  [alt]="'صورة ' + member.name"
-                  width="116"
-                  height="116"
-                  loading="lazy"
-                  decoding="async"
-                  (error)="onImageError(i)"
-                />
-                <span *ngIf="!showImage(member, i)" class="lp-member__fallback" aria-hidden="true">
-                  <i [ngClass]="member.fallbackIcon"></i>
-                </span>
-              </div>
-              <h3 class="lp-member__name">{{ member.name }}</h3>
-              <span class="lp-member__role" [class.lp-member__role--lead]="member.isPresident">
-                {{ member.role }}
-              </span>
-            </article>
-          </li>
-        </ul>
-      </div>
-    </section>
+    <!-- قسم فريق العمل انتقل للفوتر العام (app-public-footer) بالصور، فمش مكرّر هنا -->
   </main>
-
-  <!-- ============================== FOOTER ============================== -->
-  <footer class="lp-footer">
-    <div class="lp-container lp-footer__inner">
-      <div class="lp-footer__brand">
-        <span class="lp-footer__logo">
-          <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" loading="lazy" />
-        </span>
-        <div>
-          <p class="lp-footer__title">نظام تميز</p>
-          <p class="lp-footer__sub">جامعة قنا</p>
-        </div>
-      </div>
-
-      <p class="lp-footer__blurb">
-        منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة.
-      </p>
-
-      <nav class="lp-footer__nav" aria-label="روابط التذييل">
-        <a routerLink="/">الرئيسية</a>
-        <a href="#team" (click)="scrollToTeam($event)">فريق العمل</a>
-        <a routerLink="/help">المساعدة</a>
-        <a routerLink="/sign-in">تسجيل الدخول</a>
-      </nav>
-    </div>
-
-    <div class="lp-container lp-footer__bottom">
-      <p>© {{ currentYear }} جامعة قنا — جميع الحقوق محفوظة</p>
-      <p class="lp-footer__security">
-        <i class="fa-solid fa-lock" aria-hidden="true"></i>
-        <span>بوابة موحّدة وآمنة</span>
-      </p>
-    </div>
-  </footer>
 
 </div>

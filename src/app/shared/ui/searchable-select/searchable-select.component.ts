@@ -10,6 +10,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { OverlayStackService } from '../../../core/services/overlay-stack.service';
 import { applicationStatusDotColor } from '../../../core/utils/status-tone';
 
 export interface SearchableSelectOption {
@@ -72,8 +73,12 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
   private portalAnchorEl: HTMLElement | null = null;
   private portalFrame: number | null = null;
   private readonly onViewportChange = (): void => this.positionPortalMenu();
+  private unregisterEscape: (() => void) | null = null;
 
-  constructor(private readonly host: ElementRef<HTMLElement>) {}
+  constructor(
+    private readonly host: ElementRef<HTMLElement>,
+    private readonly stack?: OverlayStackService,
+  ) {}
 
   @HostBinding('style.minInlineSize.px')
   get controlMinPx(): number {
@@ -103,6 +108,8 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
     if (this.closeTimer) clearTimeout(this.closeTimer);
     if (this.portalFrame !== null) cancelAnimationFrame(this.portalFrame);
     this.detachPortalMenu();
@@ -169,6 +176,7 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     this.closing = false;
     this.activeIndex = 0;
     this.schedulePortal();
+    this.syncEscapeRegistration();
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -225,10 +233,25 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     this.open = true;
     this.closing = false;
     this.schedulePortal();
+    this.syncEscapeRegistration();
+  }
+
+  /** Escape من أي مكان (لا الحقل فقط) عبر المكدّس: يغلق هذه القائمة كأعلى طبقة. */
+  private syncEscapeRegistration(): void {
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
+    if (!this.open || !this.stack) return;
+    this.unregisterEscape = this.stack.register(() => {
+      this.query = '';
+      this.rawInput = this.displayText;
+      this.closeMenu();
+    });
   }
 
   closeMenu(): void {
     if (!this.open && !this.closing) return;
+    this.unregisterEscape?.();
+    this.unregisterEscape = null;
     this.closing = true;
     if (this.closeTimer) clearTimeout(this.closeTimer);
     this.closeTimer = setTimeout(() => {

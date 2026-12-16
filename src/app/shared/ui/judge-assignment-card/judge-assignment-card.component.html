@@ -1,0 +1,128 @@
+<!-- كارت طلب في قوائم تعيين المحكّمين — البيانات من الأب عبر Inputs والأفعال عبر Outputs -->
+<article
+  class="card card--entity sup-card"
+  [class.is-clickable]="clickable"
+  [ngClass]="roleClass"
+  (click)="onArticleClick()"
+>
+  <!-- الحالة + زر الملاحظة | المتقدم -->
+  <div class="sup-top">
+    <div class="sup-top__start">
+      <span class="sup-status sup-status--{{ status }}" *ngIf="!useStatusBadge">
+        <span class="sup-status__dot" aria-hidden="true"></span>
+        {{ statusLabel }}
+      </span>
+      <app-status-badge
+        *ngIf="useStatusBadge"
+        [tone]="badgeTone"
+        icon="circle"
+        [label]="statusLabel"
+      ></app-status-badge>
+      <button
+        type="button"
+        class="sup-note-toggle"
+        *ngIf="hasNote"
+        [attr.aria-expanded]="noteOpen"
+        title="ملاحظة على هذا الطلب"
+        (click)="noteToggled.emit($event)"
+      >
+        <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
+        <span>يرجى فتح الملاحظة</span>
+      </button>
+    </div>
+    <div class="sup-owner-text">
+      <span class="sup-owner-name" [attr.title]="applicantName">{{ applicantName }}</span>
+      <span class="sup-owner-email" dir="ltr" [attr.title]="applicantEmail">{{ applicantEmail }}</span>
+    </div>
+  </div>
+
+  <!-- بوب-أب الملاحظة -->
+  <div class="sup-note-pop" *ngIf="noteOpen" (click)="$event.stopPropagation()">
+    <ng-container *ngIf="note as n">
+      <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
+      <div class="sup-note-pop__meta" *ngIf="n.author || n.dateLabel">
+        <span *ngIf="n.author">{{ n.author }}</span>
+        <span *ngIf="n.dateLabel">— {{ n.dateLabel }}</span>
+      </div>
+      <p class="sup-note-pop__text">{{ n.body }}</p>
+    </ng-container>
+  </div>
+
+  <!-- الجائزة الفرعية + القطاع -->
+  <div class="sup-award-strip">
+    <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+    <span class="sup-award-text">
+      <span class="sup-award-main" [attr.title]="awardTitle">{{ awardTitle }}</span>
+      <span class="sup-award-sub" *ngIf="sectorLabel">{{ sectorLabel }}</span>
+    </span>
+  </div>
+
+  <!-- البيانات -->
+  <div class="sup-meta">
+    <span class="sup-chip sup-ref">
+      رقم الطلب: <strong><app-reference-code [code]="application?.referenceCode"></app-reference-code></strong>
+    </span>
+    <span class="sup-chip sup-affil" *ngIf="applicantAffiliation" [attr.title]="applicantAffiliation">
+      الكلية والدرجة العلمية: <strong>{{ applicantAffiliation }}</strong>
+    </span>
+    <span class="sup-chip">
+      تاريخ التقديم: <strong>{{ createdAtLabel }}</strong>
+    </span>
+    <span class="sup-chip" *ngIf="updatedAtLabel">
+      آخر تحديث: <strong>{{ updatedAtLabel }}</strong>
+    </span>
+  </div>
+
+  <!-- الأزرار -->
+  <div class="sup-actions" (click)="onActionsClick($event)">
+    <ng-container *ngIf="judgeRoleMode; else managerActions">
+      <button
+        type="button"
+        class="btn btn--primary sup-actions__main"
+        [disabled]="updatingStatus"
+        (click)="startReview.emit()"
+        title="بدء التحكيم"
+        aria-label="بدء التحكيم" [appDisabledReason]="updatingStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
+        <i class="fa-solid" [ngClass]="updatingStatus ? actions.startReview.spinningIcon : actions.startReview.icon"></i>
+        {{ actions.startReview.label }}
+      </button>
+      <app-upload-signed-report
+        variant="button"
+        [applicationId]="application?._id"
+      ></app-upload-signed-report>
+    </ng-container>
+
+    <ng-template #managerActions>
+      <button
+        type="button"
+        class="btn btn--primary sup-actions__main"
+        (click)="assignJudges.emit()"
+        [title]="assignTitle"
+        aria-label="تعيين المحكمين"
+      >
+        <i class="fa-solid" [ngClass]="actions.assignJudges.icon" aria-hidden="true"></i>
+        {{ assignLabel }}
+      </button>
+      <button
+        type="button"
+        class="btn btn--view sup-actions__side"
+        (click)="viewDetails.emit()"
+        [title]="viewTitle"
+        aria-label="عرض التفاصيل"
+      >
+        <i class="fa-solid" [ngClass]="actions.viewShort.icon" aria-hidden="true"></i>
+        {{ viewLabel }}
+      </button>
+      <button
+        *ngIf="showDelete"
+        type="button"
+        class="btn btn--delete sup-delete-btn"
+        [disabled]="deleting"
+        (click)="deleteRequest.emit()"
+        aria-label="حذف الطلب" [appDisabledReason]="deleting ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
+        <i class="fa-solid" [ngClass]="deleting ? actions.delete.spinningIcon : actions.delete.icon" aria-hidden="true"></i>
+        <span>حذف</span>
+      </button>
+    </ng-template>
+  </div>
+</article>

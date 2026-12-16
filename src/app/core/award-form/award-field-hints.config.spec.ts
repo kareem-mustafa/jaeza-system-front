@@ -63,13 +63,13 @@ describe('award-field-hints (إرشادات درجات المتقدم)', () => {
     });
   });
 
-  it('التفوق التطبيقي: المناصب الإدارية ضمن بند المشاركة المجتمعية (حتى 5)', () => {
+  it('التفوق (قطاع العلوم): المناصب الإدارية ضمن بند المشاركة المجتمعية (حتى 5)', () => {
     const hint = categoryScoreHint('superiority', 'administrativePositions');
     expect(hint.points).toContain('5');
     expect(hint.detail).toContain('مجتمعية');
   });
 
-  it('أبحاث المجلس الأعلى تظهر للإنسانية فقط، والتقديرية التطبيقية بلا خطوة أبحاث', () => {
+  it('أبحاث المجلس الأعلى تظهر للإنسانية فقط، والتقديرية (قطاع العلوم) بلا خطوة أبحاث', () => {
     expect(awardFieldHints('superiorityHuman').councilResearch).toBeTruthy();
     expect(awardFieldHints('superiority').councilResearch).toBeUndefined();
     expect(awardFieldHints('appreciation').internationalResearch).toBeUndefined();

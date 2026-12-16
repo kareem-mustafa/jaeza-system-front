@@ -52,7 +52,7 @@ import {
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 
 /* 🏛️ قطاعا جائزة التفوق */
-export type JudgeSector = 'applied' | 'human';
+export type JudgeSector = 'science' | 'human';
 
 /**
  * صف في قائمة تحكيم المحكّم — طلب من قطاع التطبيق أو العلوم الإنسانية.
@@ -103,7 +103,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   readonly getStatusLabel = (status: SuperiorityStatus): string =>
     SUPERIORITY_STATUS_LABELS[status];
 
-  // List (كل القطاعات: التطبيقي + الإنسانية)
+  // List (كل القطاعات: العلوم + الإنسانية)
   applications: JudgeApplicationRow[] = [];
   filteredApplications: JudgeApplicationRow[] = [];
   paginatedApplications: JudgeApplicationRow[] = [];
@@ -115,11 +115,11 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   searchControl = new FormControl('');
   selectedStatus: SuperiorityStatus | 'all' = 'all';
 
-  /** 🏛️ فلتر القطاع (التطبيقي / الإنسانية) */
+  /** 🏛️ فلتر القطاع (العلوم / الإنسانية) */
   selectedSector: JudgeSector | 'all' = 'all';
   readonly sectorOptions: Array<{ value: JudgeSector | 'all'; label: string }> = [
     { value: 'all', label: 'كل القطاعات' },
-    { value: 'applied', label: 'قطاع العلوم التطبيقية' },
+    { value: 'science', label: 'قطاع العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)' },
     { value: 'human', label: 'قطاع العلوم الإنسانية والتربوية والتجارية' }
   ];
 
@@ -213,7 +213,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
           return of([] as SuperiorityApplication[]);
         }),
       ),
-      // هذا القطاع التطبيقي فقط — لا ندمج طلبات القطاع الإنساني هنا.
+      // هذا قطاع العلوم فقط — لا ندمج طلبات القطاع الإنساني هنا.
       humanApps: of([] as HumanSuperiorityApplication[]),
       awards: this.awardService.getAwards().pipe(
         catchError(() => of({ success: false, data: [] as Award[] })),
@@ -231,11 +231,11 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       )
       .subscribe(({ apps, humanApps, awards, prizes }) => {
         // ✅ ندمج طلبات القطاعين مع معلّم القطاع على كل صف
-        const appliedRows = (apps || []).map((a) => this.tagRow(a, 'applied'));
+        const scienceRows = (apps || []).map((a) => this.tagRow(a, 'science'));
         const humanRows = (humanApps || []).map((h) =>
           this.tagRow(h as unknown as SuperiorityApplication, 'human'),
         );
-        this.applications = [...appliedRows, ...humanRows];
+        this.applications = [...scienceRows, ...humanRows];
 
         this.allAwards = awards?.data || [];
 
@@ -477,7 +477,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   }
 
   getSector(app: JudgeApplicationRow): JudgeSector {
-    return app.__sector === 'human' ? 'human' : 'applied';
+    return app.__sector === 'human' ? 'human' : 'science';
   }
 
   /** تسمية الحالة حسب قطاع الطلب (الإنسانية فيها مرفوض/مقبول زيادة) */
@@ -495,7 +495,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   getSectorLabel(app: JudgeApplicationRow): string {
     return this.getSector(app) === 'human'
       ? 'إنسانية وتجارية'
-      : 'علوم تطبيقية';
+      : 'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)';
   }
 
   private getApplicantObj(app: SuperiorityApplication): SuperiorityApplicant | null {
@@ -539,6 +539,15 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
 
   getCardNotes(app: any): any[] {
     return this.applicantNotesStore.notesFor(app?._id);
+  }
+
+    /** ملاحظات كارت المحكّم الموحّد: نصوص جاهزة العرض بصيغة تواريخ هذا الأب كما هي. */
+  getCardNotesForCard(app: any): { author: string; dateLabel: string | null; body: string }[] {
+    return this.getCardNotes(app).map((note: any) => ({
+      author: this.getCardNoteAuthor(note),
+      dateLabel: note?.createdAt ? this.formatDate(note.createdAt) : null,
+      body: note?.body ?? '',
+    }));
   }
 
   getCardNoteAuthor(note: any): string {
@@ -668,7 +677,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       });
   }
 
-  /** بدء التحكيم على طلب القطاع الإنساني (نفس دورة القطاع التطبيقي) */
+  /** بدء التحكيم على طلب القطاع الإنساني (نفس دورة قطاع العلوم) */
   private judgeHumanApplication(app: JudgeApplicationRow): void {
     const goToEvaluate = () =>
       this.router.navigateByUrl(humanEvaluationRoute('judge', app._id));

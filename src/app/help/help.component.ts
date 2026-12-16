@@ -23,14 +23,18 @@ import {
   HELP_SEARCH_INDEX,
   HELP_SECTIONS,
   HELP_WORKFLOW,
+  HelpRole,
   HelpSection,
+  HelpStep,
 } from './help-content';
 
 /**
- * مركز المساعدة والتوثيق — صفحة عامة (/help).
+ * مركز المساعدة والتوثيق — صفحة عامة (/help) بدون أي حارس.
  *
- * لا تتصل بأي API ولا تعتمد على حالة تسجيل الدخول؛ كل المحتوى ثابت
- * ومستخرَج من الكود الفعلي (انظر help-content.ts).
+ * المحتوى ثابت ومستخرَج من الكود الفعلي (انظر help-content.ts)،
+ * ومعروض كاملًا لأي زائر — من قبل إنشاء الحساب وتسجيل الدخول حتى
+ * نهاية مسار الطلب (التقديم، التحكيم، التظلم، التقارير) — دون أي
+ * فلترة حسب تسجيل الدخول أو الدور، في المحتوى ودليل المحتويات والبحث.
  */
 @Component({
   selector: 'app-help',
@@ -55,39 +59,50 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
 
   private readonly auth = inject(AuthService);
 
-  /**
-   * زر البوابة في الهيدر: للمستخدم المسجّل يفتح لوحته مباشرة،
-   * وللزائر يفتح صفحة الدخول. الصفحة نفسها تبقى عامة في الحالتين.
-   */
-  get portalCta(): { label: string; icon: string; link: string } {
-    if (!this.auth.isLoggedIn()) {
-      return {
-        label: 'تسجيل الدخول',
-        icon: 'fa-solid fa-arrow-right-to-bracket',
-        link: '/sign-in',
-      };
-    }
+  /* ============================================================
+     فلترة المحتوى حسب تسجيل الدخول والدور
+     ============================================================ */
 
-    return {
-      label: 'لوحة التحكم',
-      icon: 'fa-solid fa-gauge-high',
-      link: this.homeByRole(this.auth.getCurrentUser()?.role),
-    };
+  /** دور المستخدم الحالي، أو null للزائر غير المسجّل. */
+  get currentRole(): UserRole | null {
+    return this.auth.getCurrentUser()?.role ?? null;
   }
 
-  private homeByRole(role?: UserRole): string {
-    switch (role) {
-      case 'admin':
-        return '/admin/dashboard';
-      case 'supervisor':
-        return '/supervisor/dashboard';
-      case 'judge':
-        return '/judge/dashboard';
-      case 'applicant':
-        return '/applicant/dashboard';
-      default:
-        return '/sign-in';
-    }
+  /**
+   * الدليل كامل لأي زائر من قبل الدخول: لا فلترة حسب الدور أو تسجيل
+   * الدخول. القيم ثابتة true كي تظهر أقسام التحكيم والإدارة والمدير
+   * في المحتوى كما هي مكتوبة في القالب.
+   */
+  get canSeeJudgeDetails(): boolean {
+    return true;
+  }
+
+  get isManagement(): boolean {
+    return true;
+  }
+
+  get isAdmin(): boolean {
+    return true;
+  }
+
+  /** كل أقسام الدليل ظاهرة للجميع (انظر HelpSectionVisibility في help-content.ts). */
+  isSectionVisible(id: string): boolean {
+    return this.sections.some((item) => item.id === id);
+  }
+
+  /** الأقسام المسموحة للمستخدم الحالي — تُستخدم في دليل المحتويات والبحث والتتبّع. */
+  get visibleSections(): HelpSection[] {
+    return this.sections.filter((section) => this.isSectionVisible(section.id));
+  }
+
+  /** بطاقات الأدوار الأربعة كاملة لأي زائر. */
+  get visibleRoles(): HelpRole[] {
+    return [...this.roles];
+  }
+
+  /** خطوات دورة حياة الطلب كاملة لأي زائر. */
+  get visibleWorkflow(): HelpStep[] {
+    return [...this.workflow];
   }
 
   /** القسم النشط حاليًا (لتمييزه في دليل المحتويات). */
@@ -140,20 +155,10 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
     this.activeId = id;
   }
 
-  /** رابط «فريق العمل» من صفحة المساعدة → الرئيسية ثم التمرير للقسم. */
+  /** رابط «فريق العمل» من صفحة المساعدة → صفحة الفريق العامة. */
   goToTeam(event: Event): void {
     event.preventDefault();
-    this.router.navigate(['/']).then(() => {
-      const scroll = () => {
-        const team = document.getElementById('team');
-        team?.scrollIntoView({
-          behavior: this.prefersReducedMotion() ? 'auto' : 'smooth',
-          block: 'start',
-        });
-      };
-      // انتظار رسم الصفحة الرئيسية قبل التمرير.
-      setTimeout(scroll, 60);
-    });
+    this.router.navigate(['/team']);
   }
 
   /** رابط تجاوز المحتوى. */
@@ -209,6 +214,11 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** إغلاق نتائج البحث فقط (عند الضغط خارجها) دون مسح نص البحث — سهمية حتى لا تفقد `this` عند تمريرها للدايركتف. */
+  closeSearchResults = (): void => {
+    this.searchOpen = false;
+  };
+
   clearSearch(): void {
     this.searchTerm = '';
     this.searchResults = [];
@@ -230,7 +240,7 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
         continue;
       }
 
-      const section = this.sections.find((item) => item.id === entry.sectionId);
+      const section = this.visibleSections.find((item) => item.id === entry.sectionId);
       if (!section) {
         continue;
       }
@@ -245,7 +255,7 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
       scores.set(section.id, Math.max(scores.get(section.id) ?? 0, score));
     }
 
-    this.searchResults = this.sections
+    this.searchResults = this.visibleSections
       .filter((section) => scores.has(section.id))
       .sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0))
       .slice(0, 8);
@@ -310,7 +320,7 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
           }
         });
 
-        const firstVisible = this.sections.find((section) =>
+        const firstVisible = this.visibleSections.find((section) =>
           this.visibleIds.has(section.id),
         );
         if (firstVisible) {
@@ -320,7 +330,7 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
       { rootMargin: '-120px 0px -62% 0px', threshold: 0 },
     );
 
-    this.sections.forEach((section) => {
+    this.visibleSections.forEach((section) => {
       const element = document.getElementById(section.id);
       if (element) {
         this.observer?.observe(element);

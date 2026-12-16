@@ -161,8 +161,7 @@
       type="button"
       class="btn-load-more"
       (click)="loadMore()"
-      [disabled]="loadingMore"
-    >
+      [disabled]="loadingMore" [appDisabledReason]="loadingMore ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
       <i class="fa-solid fa-spinner fa-spin" *ngIf="loadingMore" aria-hidden="true"></i>
       <i class="fa-solid fa-chevron-down" *ngIf="!loadingMore" aria-hidden="true"></i>
       {{ loadingMore ? 'جارٍ التحميل...' : 'تحميل المزيد' }}

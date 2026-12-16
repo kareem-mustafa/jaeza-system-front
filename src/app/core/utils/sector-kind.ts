@@ -2,7 +2,7 @@
  * نوع القطاع (Sector) داخل جائزة واحدة
  * ==================================================================
  * جائزة الجامعة للتفوق لها قطاعان (Categories من الـDB):
- *   • "العلوم والبحث العلمى التطبيقى"      → المسار العام (general)
+ *   • "العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)" → المسار العام (general)
  *   • "العلوم الإنسانية والتربوية والتجارية" → المسار الإنساني (human)
  *
  * وكل قطاع له مسار API مستقل في الباك:
@@ -46,6 +46,28 @@ export const sectorKindOfTitle = (title: unknown): SectorKind | null => {
   const raw = readTitle(title);
   if (!raw) return null;
   return isHumanitiesSectorTitle(raw) ? 'human' : 'general';
+};
+
+/** ✅ الاسم الكامل لقطاع العلوم كما هو معتمد. */
+export const SCIENCE_SECTOR_TITLE =
+  'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)';
+
+/**
+ * ✅ اسم القطاع كما يُعرَض.
+ *
+ * عنوان قطاع العلوم القديم «العلوم والبحث العلمى التطبيقى» (وأي إملاء قريب
+ * منه) و«العلوم» المختصرة يُعرَضان بالاسم الكامل المعتمد.
+ */
+export const displaySectorTitle = (title: unknown): string => {
+  const raw = readTitle(title);
+  if (!raw) return '';
+  const normalized = normalizeArabicTitle(raw);
+  const isScienceSectorTitle =
+    normalized === 'العلوم' ||
+    normalized === normalizeArabicTitle(SCIENCE_SECTOR_TITLE) ||
+    (normalized.includes('البحث') && normalized.includes('التطبيقي')) ||
+    normalized === 'العلوم التطبيقيه';
+  return isScienceSectorTitle ? SCIENCE_SECTOR_TITLE : raw;
 };
 
 /** ✅ عنوان قطاع الجائزة (award.category بعد الـpopulate). */

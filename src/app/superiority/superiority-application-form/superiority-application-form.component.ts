@@ -31,7 +31,6 @@ import {
   createBlankJournalEntry,
   SUPERIORITY_STATUS_LABELS,
   SUPERIORITY_ADMINISTRATIVE_POSITION_PARENT,
-  normalizeSuperiorityCommunityTitle,
 } from '../models/superiority.models';
 import { FormRulesService } from '../../core/services/form-rules.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
@@ -196,7 +195,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     const parent = this.formRules.administrativePositionParent;
     const seen = new Set<string>();
     return this.formRules.communityActivityTitles
-      .map((title) => normalizeSuperiorityCommunityTitle(title))
       .filter((title) => {
         if (!title || title === parent || title === SUPERIORITY_ADMINISTRATIVE_POSITION_PARENT || seen.has(title)) return false;
         seen.add(title);
@@ -290,7 +288,18 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   /** زر «حفظ التعديلات»: يتفعّل فقط عندما يقبل مسار الحفظ نفس التحقق (+ الإقرار للمتقدم). */
   get canSaveEdit(): boolean {
     if (this.previewMode || this.saving) return false;
-    if (!this.isManagerEdit && !this.isJudgeExternalEdit && !this.declarationAccepted) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
+    return this.saveEditErrors().length === 0;
+  }
+
+  /**
+   * زر «حفظ المسودة/الحفظ»: لا يتفعّل إلا باستكمال جميع البيانات المطلوبة
+   * (نفس تحقق التقديم كاملاً) + تفعيل إقرار المتقدم بصحة البيانات.
+   */
+  get canSaveDraft(): boolean {
+    if (this.previewMode || this.saving || !this.hasAwardId) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
+    if (this.researchExtraErrors().length > 0) return false;
     return this.saveEditErrors().length === 0;
   }
 
@@ -322,6 +331,10 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
   constructor() {
     this.buildForm();
+    // أي تعديل على بيانات الطلب بعد تفعيل إقرار صفحة المراجعة يُبطل الإقرار، فيلزم إعادة التأكيد على البيانات المعدّلة.
+    this.form.valueChanges.subscribe(() => {
+      this.declarationAccepted = false;
+    });
   }
 
   ngOnInit(): void {
@@ -440,12 +453,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   private createAdministrativePositionGroup(value: any = {}): FormGroup {
     const title = this.firstValue(value.title);
     return this.fb.group({
-      // صف قديم عنوانه النشاط الأب «مناصب إدارية»: المنصب الحقيقي في administrativePosition.
-      title: [
-        title && title !== SUPERIORITY_ADMINISTRATIVE_POSITION_PARENT
-          ? title
-          : String(value.administrativePosition ?? '').trim(),
-      ],
+      title: [title],
     });
   }
 
@@ -1418,19 +1426,9 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     }
 
     this.communityActivities.clear();
-    const migratedPositions: any[] = [];
     if (Array.isArray(sa.communityActivities)) {
       sa.communityActivities.forEach((act: any) => {
-        // firstValue: النص العادي يبقى كاملًا، وتتحول المصفوفة (طلبات قديمة) إلى أول عنصر
-        const title = normalizeSuperiorityCommunityTitle(this.firstValue(act.title));
-        // صف قديم «مناصب إدارية» داخل الأنشطة: يُرحَّل لقسم المناصب الإدارية المستقل.
-        if (title === SUPERIORITY_ADMINISTRATIVE_POSITION_PARENT) {
-          migratedPositions.push({
-            title: act.administrativePosition || '',
-            file: act.file,
-          });
-          return;
-        }
+        const title = String(this.firstValue(act.title) ?? '').trim();
         const group = this.createCommunityActivityGroup();
         group.patchValue({ title, count: act.count ?? 1 });
         this.communityActivities.push(group);
@@ -1443,10 +1441,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         this.administrativePositions.push(this.createAdministrativePositionGroup(position)),
       );
     }
-    migratedPositions.forEach((position: any) =>
-      this.administrativePositions.push(this.createAdministrativePositionGroup(position)),
-    );
-
     this.communityActivities.controls.forEach(ctrl => {
       ctrl.get('title')?.enable({ emitEvent: false });
     });
@@ -1888,6 +1882,15 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (!this.canSaveDraft) {
+      this.notificationService.showError(
+        'أكمل جميع البيانات المطلوبة وفعّل إقرار صحة البيانات قبل الحفظ.',
+        'بيانات ناقصة',
+      );
+      this.cdr.markForCheck();
+      return;
+    }
+
     const confirmed = await this.confirmationService.confirmAction('saveDraft');
     if (!confirmed) return;
 
@@ -1930,7 +1933,7 @@ async submit(): Promise<void> {
 
     this.submitAttempted = true;
 
-    if (!this.declarationAccepted) {
+    if (!this.isManagerEdit && !this.declarationAccepted) {
       this.notificationService.showError(
         'يجب الإقرار بصحة البيانات قبل تقديم الطلب.',
         'الإقرار مطلوب',

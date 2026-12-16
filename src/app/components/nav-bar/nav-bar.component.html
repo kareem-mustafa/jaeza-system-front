@@ -3,7 +3,7 @@
     <div class="nav-brand" *ngIf="showBrand">
       <img src="assets/icons/icon-96x96.png" alt="شعار جامعة قنا" class="nav-brand-logo" width="40" height="40" />
       <div class="nav-brand-text">
-        <div class="nav-brand-title">نظام الجوائز</div>
+        <div class="nav-brand-title">نظام تميز</div>
         <div class="nav-brand-subtitle">جامعه قنا</div>
       </div>
     </div>
@@ -46,6 +46,12 @@
     aria-describedby="logoutModalText"
     (click)="$event.stopPropagation()"
   >
+    <button type="button" class="modal-close-x" (click)="cancelLogout()" aria-label="إغلاق" title="إغلاق">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="modal-close-x" (click)="cancelLogout()" aria-label="إغلاق" title="إغلاق">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
     <div class="modal-icon" aria-hidden="true">
       <i class="fa-solid fa-right-from-bracket"></i>
     </div>
@@ -56,7 +62,7 @@
     </p>
 
     <div class="modal-actions">
-      <button type="button" class="btn btn--cancel btn-cancel" (click)="cancelLogout()">إلغاء</button>
+      <button type="button" autofocus class="btn btn--cancel btn-cancel" (click)="cancelLogout()">إلغاء</button>
       <button type="button" class="btn btn--logout btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
     </div>
   </div>

@@ -558,17 +558,28 @@ export class HumanSuperiorityApplicationFormComponent
     ];
   }
 
-  /** زر «حفظ التعديلات»: يتفعّل فقط عندما يقبل مسار الحفظ نفس التحقق + الإقرار بصحة البيانات. */
+  /** زر «حفظ التعديلات»: يتفعّل فقط عندما يقبل مسار الحفظ نفس التحقق (+ الإقرار بصحة البيانات للمتقدم). */
   get canSaveEdit(): boolean {
     if (this.previewMode || this.saving || !this.hasAwardId) return false;
-    if (!this.declarationAccepted) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
+    return this.saveEditErrors().length === 0;
+  }
+
+  /**
+   * زر «حفظ المسودة/الحفظ»: لا يتفعّل إلا باستكمال جميع البيانات المطلوبة
+   * (نفس تحقق التقديم كاملاً) + تفعيل إقرار المتقدم بصحة البيانات.
+   */
+  get canSaveDraft(): boolean {
+    if (this.previewMode || this.saving || !this.hasAwardId) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
+    if (this.publishedWorksProofErrors().length > 0) return false;
     return this.saveEditErrors().length === 0;
   }
 
   get canSubmitFinal(): boolean {
     if (this.previewMode || this.saving) return false;
     if (!this.hasAwardId) return false;
-    if (!this.declarationAccepted) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
     if (this.publishedWorksProofErrors().length > 0) return false;
     return this.saveEditErrors().length === 0;
   }
@@ -594,6 +605,10 @@ export class HumanSuperiorityApplicationFormComponent
 
   constructor() {
     this.buildForm();
+    // أي تعديل على بيانات الطلب بعد تفعيل إقرار صفحة المراجعة يُبطل الإقرار، فيلزم إعادة التأكيد على البيانات المعدّلة.
+    this.form.valueChanges.subscribe(() => {
+      this.declarationAccepted = false;
+    });
   }
 
   ngOnInit(): void {
@@ -3062,6 +3077,15 @@ export class HumanSuperiorityApplicationFormComponent
       return;
     }
 
+    if (!this.canSaveDraft) {
+      this.notificationService.showError(
+        'أكمل جميع البيانات المطلوبة وفعّل إقرار صحة البيانات قبل الحفظ.',
+        'بيانات ناقصة',
+      );
+      this.cdr.markForCheck();
+      return;
+    }
+
     if (!this.hasAwardId) {
       this.errorMessage =
         'لم يتم تحديد الجائزة الفرعية. افتح الطلب من صفحة الجوائز الفرعية بالضغط على «تقديم» في الجائزة الفرعية المتاحة.';
@@ -3138,7 +3162,7 @@ export class HumanSuperiorityApplicationFormComponent
 
     this.submitAttempted = true;
 
-    if (!this.declarationAccepted) {
+    if (!this.isManagerEdit && !this.declarationAccepted) {
       this.notificationService.showError(
         'يجب الإقرار بصحة البيانات قبل تقديم الطلب.',
         'الإقرار مطلوب',

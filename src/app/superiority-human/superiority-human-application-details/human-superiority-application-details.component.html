@@ -156,7 +156,7 @@
               {{ getStatusLabel(application.status) }}
             </span>
             <span class="hd-meta-item"><i class="fa-solid fa-trophy" aria-hidden="true"></i> {{ getAwardTitle() }}</span>
-            <span class="hd-meta-item" *ngIf="canViewJudgeSections">
+            <span class="hd-meta-item" *ngIf="canViewEvaluations">
               <i class="fa-solid fa-user-tie" aria-hidden="true"></i> المحكّمون: {{ getJudgesCount() }}
             </span>
           </div>
@@ -202,13 +202,13 @@
           </button>
           <button type="button" class="hd-btn hd-btn--outline" (click)="startJudging()"
             [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed"
-            [title]="allowedActions.canStartJudging.allowed ? 'بدء التحكيم على الطلب' : allowedActions.canStartJudging.reason">
+            [title]="allowedActions.canStartJudging.allowed ? 'بدء التحكيم على الطلب' : allowedActions.canStartJudging.reason" [appDisabledReason]="judgingBusy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !allowedActions.canStartJudging.allowed ? allowedActions.canStartJudging.reason : ''">
             <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
             بدء التحكيم
           </button>
           <button type="button" class="hd-btn hd-btn--outline" (click)="finishJudging()"
             [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed"
-            [title]="allowedActions.canFinishJudging.allowed ? 'إنهاء التحكيم على الطلب' : allowedActions.canFinishJudging.reason">
+            [title]="allowedActions.canFinishJudging.allowed ? 'إنهاء التحكيم على الطلب' : allowedActions.canFinishJudging.reason" [appDisabledReason]="judgingBusy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !allowedActions.canFinishJudging.allowed ? allowedActions.canFinishJudging.reason : ''">
             <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
             إنهاء التحكيم
           </button>
@@ -217,12 +217,12 @@
         <div class="hd-action-group" *ngIf="canGenerateReport">
           <span class="hd-action-group__label"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> التقارير</span>
           <button type="button" class="hd-btn hd-btn--outline" (click)="downloadEvaluationReport()"
-            [disabled]="reportLoading" title="إنشاء التقرير">
+            [disabled]="reportLoading" title="إنشاء التقرير" [appDisabledReason]="reportLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-arrow-down'" aria-hidden="true"></i>
             إنشاء التقرير
           </button>
           <button type="button" class="hd-btn hd-btn--outline" (click)="viewEvaluationReport()"
-            [disabled]="reportViewLoading" title="عرض التقرير (PDF)">
+            [disabled]="reportViewLoading" title="عرض التقرير (PDF)" [appDisabledReason]="reportViewLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'" aria-hidden="true"></i>
             عرض التقرير
           </button>
@@ -236,7 +236,7 @@
             تغيير حالة الطلب
           </button>
           <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openJudgeModal()"
-            [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
+            [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'" [appDisabledReason]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
             <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
             إدارة المحكّمين
           </button>
@@ -246,8 +246,7 @@
             المحكّم الرابع
           </button>
         </div>
-
-        <div class="hd-action-group hd-action-group--end">
+          <div class="hd-action-group" *ngIf="canEditApplication || canDeleteApplication">
           <button *ngIf="canEditApplication" type="button" class="hd-btn hd-btn--outline" (click)="editApplication()"
             title="تعديل بيانات الطلب">
             <i class="fa-solid fa-pen" aria-hidden="true"></i>
@@ -356,7 +355,7 @@
       >
         <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
         {{ currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات' }}
-        <span class="hd-count">{{ visibleJudges.length }}</span>
+        <span class="hd-count" *ngIf="currentRole !== 'judge'">{{ visibleJudges.length }}</span>
       </button>
       <button
         type="button"
@@ -372,18 +371,19 @@
       <button
         type="button"
         class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-method'"
+        [class.is-active]="activeSection === 'sec-scoring'"
         *ngIf="
           canViewEvaluations ||
           currentRole === 'judge' ||
           currentRole === 'applicant'
         "
-        (click)="scrollToSection('sec-method')"
+        (click)="scrollToSection('sec-scoring')"
       >
         <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
         طريقة احتساب الدرجات
       </button>
-      <button
+            <p class="hd-sidenav__group" aria-hidden="true">بيانات الطلب</p>
+<button
         type="button"
         class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-research'"
@@ -552,8 +552,7 @@
         </div>
       </section>
 
-      <app-award-scoring-guide kind="superiorityHuman"></app-award-scoring-guide>
-
+      
       <section class="hd-panel" id="sec-applicant">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
@@ -570,86 +569,21 @@
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-applicant')">
-          <div class="hd-applicant">
-            <aside class="hd-applicant-identity">
-              <div class="hd-applicant-avatar">{{ getApplicantInitial() }}</div>
-              <span class="hd-applicant-name">{{ getApplicantName() }}</span>
-              <span
-                class="hd-badge hd-badge--gold"
-                *ngIf="getApplicantDegree() !== '—'"
-              >
-                <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
-                {{ getApplicantDegree() }}
-              </span>
-            </aside>
-            <div class="hd-applicant-body">
-              <div>
-                <h3 class="hd-sub-head">
-                  <i class="fa-solid fa-id-card" aria-hidden="true"></i>
-                  البيانات الشخصية
-                </h3>
-                <div class="hd-kv-grid">
-                  <div class="hd-kv" *ngIf="getApplicantPhone() !== '—'">
-                    <span class="hd-kv__label"
-                      ><i class="fa-solid fa-phone" aria-hidden="true"></i> رقم الهاتف</span
-                    >
-                    <span class="hd-kv__value" dir="ltr">{{
-                      getApplicantPhone()
-                    }}</span>
-                  </div>
-                  <div class="hd-kv" *ngIf="getApplicantNationalId() !== '—'">
-                    <span class="hd-kv__label"
-                      ><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> الرقم القومي</span
-                    >
-                    <span class="hd-kv__value" dir="ltr">{{
-                      getApplicantNationalId()
-                    }}</span>
-                  </div>
-                  <div class="hd-kv" *ngIf="getApplicantEmail() !== '—'">
-                    <span class="hd-kv__label"
-                      ><i class="fa-regular fa-envelope" aria-hidden="true"></i> البريد
-                      الإلكتروني</span
-                    >
-                    <span class="hd-kv__value" dir="ltr">{{
-                      getApplicantEmail()
-                    }}</span>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <h3 class="hd-sub-head">
-                  <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
-                  البيانات الأكاديمية
-                </h3>
-                <div class="hd-kv-grid">
-                  <div class="hd-kv" *ngIf="getApplicantUniversity() !== '—'">
-                    <span class="hd-kv__label"
-                      ><i class="fa-solid fa-university" aria-hidden="true"></i> الجامعة</span
-                    >
-                    <span class="hd-kv__value">{{
-                      getApplicantUniversity()
-                    }}</span>
-                  </div>
-                  <div class="hd-kv" *ngIf="getApplicantCollege() !== '—'">
-                    <span class="hd-kv__label"
-                      ><i class="fa-solid fa-school" aria-hidden="true"></i> الكلية</span
-                    >
-                    <span class="hd-kv__value">{{
-                      getApplicantCollege()
-                    }}</span>
-                  </div>
-                  <div class="hd-kv" *ngIf="getApplicantDepartment() !== '—'">
-                    <span class="hd-kv__label"
-                      ><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> القسم</span
-                    >
-                    <span class="hd-kv__value">{{
-                      getApplicantDepartment()
-                    }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <app-applicant-info-card
+            [name]="getApplicantName()"
+            [initial]="getApplicantInitial()"
+            [degree]="getApplicantDegree()"
+            [personalFields]="[
+              { label: 'رقم الهاتف', icon: 'fa-solid fa-phone', value: getApplicantPhone(), dir: 'ltr' },
+              { label: 'الرقم القومي', icon: 'fa-solid fa-fingerprint', value: getApplicantNationalId(), dir: 'ltr' },
+              { label: 'البريد الإلكتروني', icon: 'fa-regular fa-envelope', value: getApplicantEmail(), dir: 'ltr' }
+            ]"
+            [academicFields]="[
+              { label: 'الجامعة', icon: 'fa-solid fa-university', value: getApplicantUniversity() },
+              { label: 'الكلية', icon: 'fa-solid fa-school', value: getApplicantCollege() },
+              { label: 'القسم', icon: 'fa-solid fa-diagram-project', value: getApplicantDepartment() }
+            ]"
+          ></app-applicant-info-card>
         </div>
       </section>
 
@@ -683,8 +617,11 @@
                 isAwardClosed
                   ? 'إدارة المحكّمين'
                   : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
-              "
-            >
+              " [appDisabledReason]="
+                isAwardClosed
+                  ? 'إدارة المحكّمين'
+                  : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
+              ">
               <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
               إدارة المحكّمين
             </button>
@@ -729,8 +666,11 @@
                 isAwardClosed
                   ? 'إدارة المحكّمين'
                   : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
-              "
-            >
+              " [appDisabledReason]="
+                isAwardClosed
+                  ? 'إدارة المحكّمين'
+                  : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
+              ">
               <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
               إدارة المحكّمين
             </button>
@@ -957,8 +897,7 @@
                   class="hd-btn hd-btn--outline hd-btn--sm"
                   title="عرض التقرير"
                   (click)="viewStoredReport(report)"
-                  [disabled]="!report.filename"
-                >
+                  [disabled]="!report.filename" [appDisabledReason]="!report.filename ? 'التقرير غير متاح حاليًا' : ''">
                   <i class="fa-solid fa-eye" aria-hidden="true"></i>
                   <span>عرض</span>
                 </button>
@@ -968,8 +907,7 @@
                   class="hd-btn hd-btn--danger hd-btn--sm"
                   title="حذف التقرير"
                   (click)="deleteStoredReport(report)"
-                  [disabled]="deletingReportId === report._id"
-                >
+                  [disabled]="deletingReportId === report._id" [appDisabledReason]="deletingReportId === report._id ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
                   <i
                     class="fa-solid"
                     [ngClass]="
@@ -985,77 +923,14 @@
         </div>
       </section>
 
-      <section
-        class="hd-panel"
-        id="sec-method"
-        *ngIf="
-          canViewEvaluations ||
-          currentRole === 'judge' ||
-          currentRole === 'applicant'
-        "
-      >
-        <div class="hd-sec-head">
-          <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-chart-pie" aria-hidden="true"></i
-          ></span>
-          <div class="hd-sec-head__text">
-            <h2 class="hd-sec-head__title">طريقة احتساب الدرجات</h2>
-            <p class="hd-sec-head__hint">
-              بنود التقييم والدرجات والملاحظات حسب استمارة التقييم
-            </p>
-          </div>
+            <app-award-scoring-guide kind="superiorityHuman" sectionId="sec-scoring" heading="طريقة احتساب الدرجات" [averageByKey]="scoringAverageByItem"></app-award-scoring-guide>
 
-          <button type="button" class="hd-collapse" (click)="toggleSection('sec-method')" [attr.aria-expanded]="!isCollapsed('sec-method')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-method') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
-          </button>
-        </div>
-        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-method')">
-          <div *ngIf="summaryRows.length" class="hd-summary-wrap">
-            <table class="hd-summary-table">
-              <thead>
-                <tr>
-                  <th>البند</th>
-                  <th>أساس التقييم</th>
-                  <th class="hd-center">متوسط درجات المحكّمين</th>
-                  <th class="hd-center">الحد الأقصى</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  *ngFor="let row of summaryRows; trackBy: trackByIndex"
-                  [class.hd-row-total]="row.kind === 'total'"
-                  [class.hd-row-final]="row.kind === 'final'"
-                >
-                  <td class="hd-summary-item">{{ row.label }}</td>
-                  <td>
-                    <ul class="hd-method-list">
-                      <li *ngFor="let line of row.method">{{ line }}</li>
-                    </ul>
-                  </td>
-                  <td class="hd-center">
-                    <span
-                      class="hd-avg-score hd-num"
-                      [class.hd-avg-score--none]="
-                        getRowAverage(row) === '—' || getRowAverage(row) === 0
-                      "
-                      >{{ getRowAverage(row) }}</span
-                    >
-                  </td>
-                  <td class="hd-center">
-                    <span class="hd-max-badge hd-num">{{ row.max }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div *ngIf="!summaryRows.length" class="hd-empty">
-            <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
-            <p>لا توجد بنود تقييم متاحة.</p>
-          </div>
-        </div>
-      </section>
+      <div class="hd-main-head">
+        <h2 class="hd-main-head__title">بيانات الطلب</h2>
+        <p class="hd-main-head__hint">بيانات الطلب كما وردت في الاستمارة وبنود النشاط المرفقة بها</p>
+      </div>
 
-      <section class="hd-panel" id="sec-research">
+<section class="hd-panel" id="sec-research">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
             ><i class="fa-solid fa-book-open" aria-hidden="true"></i
@@ -1236,8 +1111,7 @@
                         class="hd-inline-file__main"
                         [disabled]="isFileLoading(file.url)"
                         (click)="viewFile(file.url, file.name)"
-                        [title]="'عرض الإثبات: ' + file.name"
-                      >
+                        [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                         <i
                           class="fa-solid"
                           [ngClass]="
@@ -1254,8 +1128,7 @@
                         class="hd-inline-file__dl"
                         [disabled]="isFileLoading(file.url)"
                         (click)="downloadFile(file.url, file.name)"
-                        title="تنزيل الإثبات"
-                      >
+                        title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                         <i class="fa-solid fa-download" aria-hidden="true"></i>
                       </button>
                     </span>
@@ -1405,7 +1278,7 @@
                     </div>
                     <div
                       class="hd-rb-block"
-                      *ngIf="journal.researcherRole || journal.journalRole"
+                      *ngIf="journal.researcherRole"
                     >
                       <h5 class="hd-rb-title">
                         <i class="fa-solid fa-ranking-star" aria-hidden="true"></i> دور الباحث
@@ -1416,7 +1289,7 @@
                           <dd>
                             {{
                               researcherRoleLabel(
-                                journal.researcherRole || journal.journalRole
+                                journal.researcherRole
                               )
                             }}
                           </dd>
@@ -1445,8 +1318,7 @@
                         class="hd-inline-file__main"
                         [disabled]="isFileLoading(file.url)"
                         (click)="viewFile(file.url, file.name)"
-                        [title]="'عرض الإثبات: ' + file.name"
-                      >
+                        [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                         <i
                           class="fa-solid"
                           [ngClass]="
@@ -1463,8 +1335,7 @@
                         class="hd-inline-file__dl"
                         [disabled]="isFileLoading(file.url)"
                         (click)="downloadFile(file.url, file.name)"
-                        title="تنزيل الإثبات"
-                      >
+                        title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                         <i class="fa-solid fa-download" aria-hidden="true"></i>
                       </button>
                     </span>
@@ -1602,8 +1473,7 @@
                             class="hd-inline-file__main"
                             [disabled]="isFileLoading(file.url)"
                             (click)="viewFile(file.url, file.name)"
-                            [title]="'عرض الإثبات: ' + file.name"
-                          >
+                            [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                             <i
                               class="fa-solid"
                               [ngClass]="
@@ -1620,8 +1490,7 @@
                             class="hd-inline-file__dl"
                             [disabled]="isFileLoading(file.url)"
                             (click)="downloadFile(file.url, file.name)"
-                            title="تنزيل الإثبات"
-                          >
+                            title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                             <i class="fa-solid fa-download" aria-hidden="true"></i>
                           </button>
                         </span>
@@ -1713,8 +1582,7 @@
                           class="hd-inline-file__main"
                           [disabled]="isFileLoading(file.url)"
                           (click)="viewFile(file.url, file.name)"
-                          [title]="'عرض إثبات النشر: ' + file.name"
-                        >
+                          [title]="'عرض إثبات النشر: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                           <i
                             class="fa-solid"
                             [ngClass]="
@@ -1731,8 +1599,7 @@
                           class="hd-inline-file__dl"
                           [disabled]="isFileLoading(file.url)"
                           (click)="downloadFile(file.url, file.name)"
-                          title="تنزيل الإثبات"
-                        >
+                          title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                           <i class="fa-solid fa-download" aria-hidden="true"></i>
                         </button>
                       </span>
@@ -1810,8 +1677,7 @@
                       class="hd-inline-file__main"
                       [disabled]="isFileLoading(file.url)"
                       (click)="viewFile(file.url, file.name)"
-                      [title]="'عرض الإثبات: ' + file.name"
-                    >
+                      [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i
                         class="fa-solid"
                         [ngClass]="
@@ -1826,8 +1692,7 @@
                       class="hd-inline-file__dl"
                       [disabled]="isFileLoading(file.url)"
                       (click)="downloadFile(file.url, file.name)"
-                      title="تنزيل الإثبات"
-                    >
+                      title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i class="fa-solid fa-download" aria-hidden="true"></i>
                     </button>
                   </span>
@@ -1893,8 +1758,7 @@
                       class="hd-inline-file__main"
                       [disabled]="isFileLoading(file.url)"
                       (click)="viewFile(file.url, file.name)"
-                      [title]="'عرض الإثبات: ' + file.name"
-                    >
+                      [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i
                         class="fa-solid"
                         [ngClass]="
@@ -1909,8 +1773,7 @@
                       class="hd-inline-file__dl"
                       [disabled]="isFileLoading(file.url)"
                       (click)="downloadFile(file.url, file.name)"
-                      title="تنزيل الإثبات"
-                    >
+                      title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i class="fa-solid fa-download" aria-hidden="true"></i>
                     </button>
                   </span>
@@ -2037,8 +1900,7 @@
   <div
     class="hd-modal-overlay"
     *ngIf="showStatusModal"
-    (click)="closeStatusModal()"
-  >
+    (click)="closeStatusModal()" [appModalBusy]="savingStatus">
     <div
       class="hd-modal-card hd-modal-card--status"
       dir="rtl"
@@ -2112,8 +1974,7 @@
         <button
           class="hd-btn hd-btn--primary"
           (click)="saveStatus()"
-          [disabled]="savingStatus"
-        >
+          [disabled]="savingStatus" [appDisabledReason]="savingStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i *ngIf="savingStatus" class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
           <i *ngIf="!savingStatus" class="fa-solid fa-check" aria-hidden="true"></i>
           حفظ التغيير
@@ -2126,8 +1987,7 @@
   <div
     class="hd-modal-overlay"
     *ngIf="showFourthPanel"
-    (click)="closeFourthPanel()"
-  >
+    (click)="closeFourthPanel()" [appModalBusy]="savingJudges">
     <div
       class="hd-modal-card hd-modal-card--fourth-panel"
       dir="rtl"
@@ -2166,8 +2026,7 @@
   <div
     class="hd-modal-overlay"
     *ngIf="showJudgeModal"
-    (click)="closeJudgeModal()"
-  >
+    (click)="closeJudgeModal()" [appModalBusy]="savingJudges">
     <div
       class="hd-modal-card"
       dir="rtl"
@@ -2176,6 +2035,7 @@
       (click)="$event.stopPropagation()"
     >
       <div class="hd-modal-header">
+        <span class="hd-modal-icon"><i class="fa-solid fa-users-gear" aria-hidden="true"></i></span>
         <h3 class="hd-modal-title">إدارة المحكّمين</h3>
         <button
           class="hd-modal-close"
@@ -2220,6 +2080,7 @@
             </button>
           </span>
         </div>
+        <h4 class="pm-section-title"><i class="fa-solid fa-list-check" aria-hidden="true"></i>قائمة المحكّمين</h4>
         <div class="hd-judges-list">
           <div
             class="hd-judge-item"
@@ -2231,6 +2092,7 @@
                 [checked]="isJudgeSelected(j.id)"
                 (change)="toggleJudge(j.id)"
               />
+              <span class="hd-judge-option-avatar" aria-hidden="true">{{ (j.fullName || '?').charAt(0) }}</span>
               <span class="hd-judge-option-name">{{ j.fullName }}</span>
               <span class="hd-judge-option-meta" *ngIf="j.scientificDegree">{{
                 j.scientificDegree
@@ -2273,8 +2135,7 @@
         <button
           class="hd-btn hd-btn--primary"
           (click)="saveJudges()"
-          [disabled]="savingJudges || !isJudgeCountValid"
-        >
+          [disabled]="savingJudges || !isJudgeCountValid" [appDisabledReason]="savingJudges ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !isJudgeCountValid ? 'عدد المحكّمين المحدد غير مكتمل أو غير صحيح' : ''">
           <i *ngIf="savingJudges" class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
           <i *ngIf="!savingJudges" class="fa-solid fa-check" aria-hidden="true"></i>
           تأكيد التعيين
@@ -2287,8 +2148,7 @@
   <div
     class="hd-modal-overlay"
     *ngIf="showDeleteConfirm"
-    (click)="cancelDelete()"
-  >
+    (click)="cancelDelete()" [appModalBusy]="deleting">
     <div
       class="hd-modal-card"
       dir="rtl"
@@ -2313,14 +2173,13 @@
         </p>
       </div>
       <div class="hd-modal-footer">
-        <button class="hd-btn hd-btn--outline" (click)="cancelDelete()">
+        <button autofocus class="hd-btn hd-btn--outline" (click)="cancelDelete()">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i> إلغاء
         </button>
         <button
           class="hd-btn hd-btn--danger"
           (click)="executeDelete()"
-          [disabled]="deleting"
-        >
+          [disabled]="deleting" [appDisabledReason]="deleting ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
           <i *ngIf="deleting" class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
           <i *ngIf="!deleting" class="fa-solid fa-trash" aria-hidden="true"></i>
           نعم، احذف الطلب
@@ -2333,8 +2192,7 @@
   <div
     class="hd-modal-overlay"
     *ngIf="showDeleteResearchConfirm"
-    (click)="cancelDeleteResearch()"
-  >
+    (click)="cancelDeleteResearch()" [appModalBusy]="deletingResearch">
     <div
       class="hd-modal-card"
       dir="rtl"
@@ -2356,14 +2214,13 @@
         <p>سيتم حذف هذا البحث ومرفقاته نهائيًا، ولا يمكن التراجع.</p>
       </div>
       <div class="hd-modal-footer">
-        <button class="hd-btn hd-btn--outline" (click)="cancelDeleteResearch()">
+        <button autofocus class="hd-btn hd-btn--outline" (click)="cancelDeleteResearch()">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i> إلغاء
         </button>
         <button
           class="hd-btn hd-btn--danger"
           (click)="executeDeleteResearch()"
-          [disabled]="deletingResearch"
-        >
+          [disabled]="deletingResearch" [appDisabledReason]="deletingResearch ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
           <i
             *ngIf="deletingResearch"
             class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -2378,8 +2235,7 @@
   <div
     class="hd-modal-overlay"
     *ngIf="showEvalStatusModal"
-    (click)="closeEvalStatusModal()"
-  >
+    (click)="closeEvalStatusModal()" [appModalBusy]="savingEvalStatus">
     <div
       class="hd-modal-card hd-modal-card--status"
       dir="rtl"
@@ -2434,8 +2290,7 @@
         <button
           class="hd-btn hd-btn--primary"
           (click)="saveEvalStatus()"
-          [disabled]="savingEvalStatus"
-        >
+          [disabled]="savingEvalStatus" [appDisabledReason]="savingEvalStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i
             *ngIf="savingEvalStatus"
             class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>

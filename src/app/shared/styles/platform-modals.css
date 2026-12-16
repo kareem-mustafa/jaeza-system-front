@@ -1,0 +1,321 @@
+/* ════════════════════════════════════════════════════════════════════
+   platform-modals.css — النوافذ والنماذج الموحّدة خارج الجوائز
+   نفس توكينز الكروت: كحلي #13234a · ذهبي #e3b34a · إطار #e3e8f2 · حواف 16px
+   يُستورد مرة واحدة في styles.css (بعد platform-cards.css).
+   المقاسات المعتمدة فقط: sm ‏440px · md ‏640px (الافتراضي) · lg ‏920px
+   وملء الشاشة على الموبايل (≤640px). فوتر موحّد: إلغاء ثم تأكيد/حفظ.
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+  --pm-navy: var(--pc-navy, #13234a);
+  --pm-gold: var(--pc-gold, #e3b34a);
+  --pm-line: var(--pc-line, #e3e8f2);
+  --pm-radius: var(--pc-radius, 16px);
+  --pm-danger: #b91c1c;
+  --pm-danger-bg: #fef2f2;
+}
+
+/* ── الشيل المشترك: الهيدر ثابت، المحتوى يسكroll، الفوتر يلزق تحت ── */
+body app-modal .modal {
+  border: 1px solid var(--pm-line);
+  border-radius: var(--pm-radius);
+}
+body app-modal .modal-scroll > form { display: flex; flex-direction: column; flex: 1 0 auto; }
+body app-modal .modal-scroll > * { flex-shrink: 0; }
+body app-modal .modal-scroll > form > *,
+body app-modal .modal-scroll > .modal-body { flex-shrink: 0; }
+body app-modal .modal-scroll .exc-modal-body-pad,
+body app-modal .modal-scroll > .modal-body,
+body app-modal .modal-scroll > form > .modal-body { flex: 1 0 auto; }
+body app-modal .modal-scroll .exc-modal-foot,
+body app-modal .modal-scroll .modal-footer,
+body app-modal .modal-scroll .pm-foot {
+  position: sticky; bottom: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  padding: 14px 20px 18px;
+  background: #fff; border-block-start: 1px solid #e9eef6;
+  box-shadow: 0 -8px 18px -14px rgba(15, 30, 61, 0.35);
+}
+
+/* هيدر مخصص جوه app-modal‏ (hideHeader): نفس هيرو الهيدر المشترك + ثابت */
+body app-modal .modal-scroll > .modal-header {
+  position: sticky; top: 0; z-index: 5; overflow: hidden; isolation: isolate;
+  color: #fff; border-bottom: none;
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+}
+body app-modal .modal-scroll > .modal-header::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+}
+body app-modal .modal-scroll > .modal-header::after {
+  content: ''; position: absolute; inset-block-end: 0; inset-inline: 0; block-size: 2px;
+  background: linear-gradient(90deg, rgba(227,180,75,0), rgba(227,180,75,.75), rgba(227,180,75,0));
+}
+body app-modal .modal-scroll > .modal-header :is(h2, h3, .modal-title) { color: #fff !important; }
+body app-modal .modal-scroll > .modal-header .modal-icon {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e); color: #3b2a05;
+  box-shadow: 0 0 0 1px rgba(227,180,75,.55), 0 0 0 7px rgba(227,180,75,.1), 0 10px 24px rgba(0,0,0,.28);
+}
+
+/* المودالات المخصصة (.modal-card / .hd-modal-card / التظلم / المعاينة): نفس الهيرو */
+body .modal-overlay .modal-card .modal-header,
+body .hd-modal-overlay .hd-modal-header,
+body .grievance-modal-overlay .grievance-modal-header,
+body .modal-backdrop .modal-header {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+  color: #fff; border-bottom: none;
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+}
+body .modal-overlay .modal-card .modal-header::before,
+body .hd-modal-overlay .hd-modal-header::before,
+body .grievance-modal-overlay .grievance-modal-header::before,
+body .modal-backdrop .modal-header::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+}
+body .modal-overlay .modal-card .modal-header::after,
+body .hd-modal-overlay .hd-modal-header::after,
+body .grievance-modal-overlay .grievance-modal-header::after,
+body .modal-backdrop .modal-header::after {
+  content: ''; position: absolute; inset-block-end: 0; inset-inline: 0; block-size: 2px;
+  background: linear-gradient(90deg, rgba(227,180,75,0), rgba(227,180,75,.75), rgba(227,180,75,0));
+}
+body .modal-overlay .modal-card .modal-header :is(h2, h3, .modal-title),
+body .hd-modal-overlay .hd-modal-header .hd-modal-title,
+body .grievance-modal-overlay .grievance-modal-header :is(h2, h3),
+body .modal-backdrop .modal-header :is(h2, h3, .modal-title) { color: #fff; font-weight: 800; }
+body .modal-overlay .modal-card .modal-header .modal-title { margin: 0; font-size: 16.5px; }
+body .modal-overlay .modal-card .modal-header .modal-icon,
+body .hd-modal-overlay .hd-modal-header .hd-modal-icon,
+body .grievance-modal-overlay .grievance-modal-header .grievance-modal-icon,
+body .modal-backdrop .modal-header .modal-icon {
+  display: grid; place-items: center; flex: none; margin: 0;
+  inline-size: 44px; block-size: 44px; border-radius: 13px;
+  background: linear-gradient(145deg, #e3b44b, #f2d27e); color: #3b2a05;
+  font-size: 18px;
+  box-shadow: 0 0 0 1px rgba(227,180,75,.55), 0 0 0 7px rgba(227,180,75,.1), 0 10px 24px rgba(0,0,0,.28);
+}
+body .hd-modal-overlay .hd-modal-header .hd-modal-icon--danger {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e); color: #3b2a05;
+}
+body .modal-card { border-radius: var(--pm-radius); border: 1px solid var(--pm-line); }
+/* محدد مضاعف: يكسب على حواف 20px المحلية في قوائم تعيين المحكّمين */
+body .modal-card.modal-card { border-radius: var(--pm-radius); }
+body .modal-card.judge-modal {
+  display: flex; flex-direction: column; inline-size: 100%;
+  max-inline-size: min(640px, 100%); max-block-size: 92dvh; overflow: hidden;
+}
+body .hd-modal-card { border-radius: var(--pm-radius); border-block-start: 4px solid var(--pm-navy); }
+body .hd-modal-card .hd-modal-footer { position: sticky; bottom: 0; z-index: 3; }
+
+/* ── زر الإغلاق الموحّد: 40px على الأقل، مكان ثابت، hover/focus واضح ── */
+body app-modal .modal-scroll > .modal-header :is(.close-btn, .icon-btn, .btn--close),
+body .modal-overlay .modal-card .modal-header :is(.modal-close, .close-btn, .icon-btn, .btn--close),
+body .hd-modal-overlay .hd-modal-header :is(.hd-modal-close, .close-btn, .icon-btn, .btn--close),
+body .grievance-modal-overlay .grievance-modal-header :is(.grievance-modal-close, .close-btn, .icon-btn, .btn--close),
+body .modal-backdrop .modal-header :is(.attachment-preview-close, .close-btn, .icon-btn, .btn--close) {
+  flex: none; inline-size: 40px; min-inline-size: 40px; block-size: 40px; min-block-size: 40px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border: 1px solid rgba(255,255,255,.35); border-radius: 50%;
+  background: rgba(255,255,255,.08); color: #fff; font-size: 15px; cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+body app-modal .modal-scroll > .modal-header :is(.close-btn, .icon-btn, .btn--close):hover:not(:disabled),
+body .modal-overlay .modal-card .modal-header :is(.modal-close, .close-btn, .icon-btn, .btn--close):hover:not(:disabled),
+body .hd-modal-overlay .hd-modal-header :is(.hd-modal-close, .close-btn, .icon-btn, .btn--close):hover:not(:disabled),
+body .grievance-modal-overlay .grievance-modal-header :is(.grievance-modal-close, .close-btn, .icon-btn, .btn--close):hover:not(:disabled),
+body .modal-backdrop .modal-header :is(.attachment-preview-close, .close-btn, .icon-btn, .btn--close):hover:not(:disabled) {
+  background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.5);
+}
+body :is(app-modal .modal-header, .modal-overlay .modal-header, .hd-modal-overlay .hd-modal-header,
+  .grievance-modal-overlay .grievance-modal-header, .modal-backdrop .modal-header)
+  :is(.close-btn, .icon-btn, .btn--close, .modal-close, .hd-modal-close, .grievance-modal-close, .attachment-preview-close):focus-visible {
+  outline: 3px solid rgba(227,180,75,.55); outline-offset: 2px;
+}
+body :is(app-modal .modal-header, .modal-overlay .modal-header, .hd-modal-overlay .hd-modal-header,
+  .grievance-modal-overlay .grievance-modal-header, .modal-backdrop .modal-header)
+  :is(.close-btn, .icon-btn, .btn--close, .modal-close, .hd-modal-close, .grievance-modal-close, .attachment-preview-close):disabled {
+  opacity: .45; cursor: not-allowed;
+}
+
+/* ── فوتر موحّد: أزرار 44px، الترتيب إلغاء ثم تأكيد (RTL: الإلغاء يمين) ── */
+body .modal .modal-footer .btn,
+body .modal-card .modal-footer .btn,
+body .hd-modal-card .hd-modal-footer .btn,
+body app-modal .modal-scroll .modal-footer .btn,
+body app-modal .modal-scroll .exc-modal-foot .btn {
+  min-block-size: 44px; min-inline-size: 120px; border-radius: 12px; font-weight: 800;
+}
+body .modal .modal-footer .btn-danger,
+body .modal-card .modal-footer .btn-danger,
+body .hd-modal-card .hd-modal-footer .btn-danger,
+body app-modal .modal-scroll .modal-footer .btn-danger {
+  background: var(--pm-danger); border-color: var(--pm-danger); color: #fff;
+}
+body .modal .modal-footer .btn-danger:hover:not(:disabled),
+body .modal-card .modal-footer .btn-danger:hover:not(:disabled),
+body .hd-modal-card .hd-modal-footer .btn-danger:hover:not(:disabled),
+body app-modal .modal-scroll .modal-footer .btn-danger:hover:not(:disabled) {
+  background: #991b1b; border-color: #991b1b;
+}
+
+/* ── الحقول جوه النوافذ: ليبل فوق الحقل، إلزامي مميز، الخطأ تحت الحقل ── */
+body .modal .form-group > label,
+body .modal-card .form-group > label,
+body .hd-modal-card .form-group > label,
+body .modal-card .hd-form-label,
+body .hd-modal-card .hd-form-label,
+body app-modal .modal-body .form-label,
+body app-modal .modal-body .form-group > label {
+  display: block; font-size: 12.5px; font-weight: 800; line-height: 1.5; color: #0f1e3d;
+}
+body :is(.modal, .modal-card, .hd-modal-card, app-modal .modal-body)
+  :is(.req, .required, .required-star) { color: var(--pm-danger); font-weight: 800; }
+body .modal .form-control, body .modal-card .form-control, body .hd-modal-card .form-control,
+body .modal .hd-input, body .hd-modal-card .hd-input,
+body .modal .field, body .modal-card .field, body .hd-modal-card .field,
+body app-modal .modal-body .form-input {
+  border: 1px solid #dbe4f0; border-radius: 11px; background: #fff;
+}
+body .modal .form-control:focus, body .modal-card .form-control:focus, body .hd-modal-card .form-control:focus,
+body .modal .hd-input:focus, body .hd-modal-card .hd-input:focus,
+body .modal .field:focus, body .modal-card .field:focus, body .hd-modal-card .field:focus,
+body app-modal .modal-body .form-input:focus {
+  border-color: var(--pm-gold); box-shadow: 0 0 0 3px rgba(227,180,75,.35); outline: none;
+}
+body :is(.modal, .modal-card, .hd-modal-card, app-modal .modal-body)
+  :is(.exc-field-error, .error-text, .field-error, .note-text-error) {
+  font-size: 12px; font-weight: 700; line-height: 1.6; color: var(--pm-danger);
+}
+/* صفوف الحقول: عمودان على الكبير وعمود على الموبايل (الكلاسات المستخدمة فعليًا) */
+body app-modal .modal-body .form-row,
+body .modal-card .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+body app-modal .modal-body .form-row.row-single { grid-template-columns: 1fr; }
+
+/* عنوان قسم داخل النافذة (بيانات ثابتة / قابلة للتعديل / قائمة المحكّمين…) */
+body .pm-section-title {
+  display: flex; align-items: center; gap: 8px;
+  margin: 2px 0 10px; font-size: 13px; font-weight: 800; line-height: 1.5; color: var(--pm-navy);
+}
+body .pm-section-title i { color: #b98a1e; font-size: 13px; }
+body .modal-body .pm-section-title ~ .pm-section-title { margin-block-start: 16px; }
+
+/* عرض (view): أقسام بعناوين وقيم ثابتة — بلا مظهر حقول قابلة للتعديل */
+body app-modal .modal-body .view-section,
+body app-modal .modal-body [class*="view-section"] { margin-block-end: 18px; }
+body app-modal .modal-body .view-item,
+body app-modal .modal-body .exc-detail-item { border-radius: 11px; }
+
+/* ── حوار التأكيد البرمجي (ConfirmationService) بنفس الهوية ── */
+body .app-confirm-dialog { border-radius: var(--pm-radius); border: 1px solid var(--pm-line); max-width: 440px; }
+body .app-confirm-dialog::before { background: linear-gradient(90deg, var(--pm-gold), var(--pm-gold)); }
+body .app-confirm-dialog--danger::before { background: linear-gradient(90deg, var(--pm-danger), var(--pm-danger)); }
+body .app-confirm-button { min-block-size: 44px; border-radius: 12px; font-weight: 800; }
+
+/* أزرار فوتر أجنحة التفاصيل (.hd-btn) ومودال التظلم بنفس المقاس والترتيب */
+body .hd-modal-card .hd-modal-footer .hd-btn,
+body .grievance-modal-overlay .grievance-modal-footer .btn {
+  min-block-size: 44px; min-inline-size: 120px; border-radius: 12px; font-weight: 800;
+}
+body .grievance-modal-overlay .grievance-modal {
+  border: 1px solid var(--pm-line); border-radius: var(--pm-radius);
+}
+body .grievance-modal-overlay .grievance-modal-footer {
+  display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  padding: 14px 20px 18px; border-block-start: 1px solid #e9eef6; background: #fff;
+}
+body .grievance-modal-overlay .grievance-form-group > label,
+body .grievance-modal-overlay .grievance-form-label { display: block; font-weight: 800; color: #0f1e3d; }
+body .grievance-modal-overlay .required-star { color: var(--pm-danger); }
+
+/* زر إغلاق كروت التأكيد البسيطة (تسجيل الخروج): ثابت أعلى الكارت، 40px */
+body .modal-card .modal-close-x {
+  position: absolute; inset-block-start: 12px; inset-inline-end: 12px; z-index: 2;
+  inline-size: 40px; min-inline-size: 40px; block-size: 40px; min-block-size: 40px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border: 1px solid var(--pm-line); border-radius: 50%;
+  background: #f6f8fc; color: #46536b; font-size: 15px; cursor: pointer;
+}
+body .modal-card .modal-close-x:hover { background: #eef2f8; color: var(--pm-navy); }
+body .modal-card .modal-close-x:focus-visible { outline: 3px solid rgba(227,180,75,.55); outline-offset: 2px; }
+body .modal-card { position: relative; }
+
+/* لوحة/مودال المحكّم الرابع: عرض md الموحد وزر تعيين بارز بعرض كامل */
+body .hd-modal-overlay .hd-modal-card--fourth-panel { inline-size: min(640px, 100%); width: min(640px, 100%); }
+body .hd-modal-card--fourth-panel .hd-btn--primary { inline-size: 100%; min-block-size: 44px; }
+body .fourth-judge-panel__btn.fourth-judge-panel__btn {
+  background: var(--pm-navy); border-color: var(--pm-navy); border-radius: 12px; min-block-size: 44px;
+}
+body .fourth-judge-panel__btn.fourth-judge-panel__btn:hover:not(:disabled) {
+  background: var(--pc-navy-2, #1f3460); border-color: var(--pc-navy-2, #1f4168);
+}
+
+/* صفوف اختيار المحكّمين في النشر العلمي: نفس كروت .judge-item في بقية الجوائز */
+body app-modal.judge-modal .dropdown-options { display: flex; flex-direction: column; gap: 6px; }
+body app-modal.judge-modal .dropdown-option {
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid #e6ecf4;
+  border-radius: 12px;
+}
+body app-modal.judge-modal .dropdown-option:hover { border-color: #1b2f5c; background: #f8fafc; }
+body app-modal.judge-modal .dropdown-option.selected {
+  border-color: #1b2f5c; background: #eef3fb;
+  box-shadow: inset 0 0 0 1px #1b2f5c;
+}
+body app-modal.judge-modal .dropdown-option.selected .option-check i { color: #1b2f5c; }
+body app-modal.judge-modal .dropdown-option.unknown {
+  border-style: dashed; border-color: #e6ecf4; background: #fffdf5;
+}
+/* أيقونة هيدر مودال التفاصيل في النشر العلمي: نفس الأيقونة الذهبية الموحّدة */
+body app-modal.judge-modal .modal-header .modal-icon-purple {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e); color: #3b2a05;
+  box-shadow: 0 0 0 1px rgba(227,180,75,.55), 0 0 0 7px rgba(227,180,75,.1), 0 10px 24px rgba(0,0,0,.28);
+}
+
+/* ── كروت نماذج الدخول/الملف خارج المودالات بنفس إطار الكروت ── */
+/* محدد مضاعف ليكسب على auth-shared.css المحدد بالمكوّن */
+body .form-container.form-container {
+  border: 1px solid var(--pm-line); border-block-start: 4px solid var(--pm-navy);
+  border-radius: var(--pm-radius); box-shadow: var(--pc-shadow, 0 1px 2px rgba(19,35,74,.05));
+}
+
+/* ── موبايل: ملء الشاشة لكل أنواع المودالات ── */
+@media (max-width: 640px) {
+  body .modal-overlay, body .hd-modal-overlay, body .grievance-modal-overlay,
+  body .modal-backdrop:has(.attachment-preview-modal) { padding: 0; }
+  body .modal-overlay .modal-card,
+  body .hd-modal-overlay .hd-modal-card,
+  body .grievance-modal-overlay .grievance-modal,
+  body .modal-backdrop .attachment-preview-modal,
+  body .exc-history-backdrop .exc-history-modal {
+    inline-size: 100%; width: 100%; max-inline-size: none; max-width: none;
+    block-size: 100dvh; height: 100dvh; max-block-size: none; max-height: none;
+    border-radius: 0; border: 0;
+  }
+  body .exc-history-backdrop { padding: 0; }
+  body app-modal .modal-body .form-row,
+  body .modal-card .form-row { grid-template-columns: 1fr; }
+  body .modal .modal-footer,
+  body .hd-modal-card .hd-modal-footer,
+  body app-modal .modal-scroll .modal-footer,
+  body app-modal .modal-scroll .exc-modal-foot {
+    flex-wrap: wrap;
+  }
+  body .modal .modal-footer .btn,
+  body .hd-modal-card .hd-modal-footer .btn,
+  body app-modal .modal-scroll .modal-footer .btn,
+  body app-modal .modal-scroll .exc-modal-foot .btn { flex: 1 1 140px; }
+  body .app-confirm-dialog { max-width: none; width: calc(100% - 24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body :is(app-modal .modal-header, .hd-modal-overlay .hd-modal-header)
+    :is(.close-btn, .hd-modal-close) { transition: none; }
+}

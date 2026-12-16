@@ -46,6 +46,7 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { matchesApplicationScope } from '../../core/utils/award-scope';
 import { isScientificPublishingTitle } from '../../core/utils/prize-kind';
 import { statusTone } from '../../core/utils/status-tone';
+import { OverlayStackService } from '../../core/services/overlay-stack.service';
 import { DropdownPortal } from '../../core/utils/dropdown-portal';
 import {
   AcademicRefLike,
@@ -81,6 +82,8 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly hostEl = inject(ElementRef<HTMLElement>);
+  private readonly overlayStack = inject(OverlayStackService);
+  private unregisterJudgeEscape: (() => void) | null = null;
 
   readonly academicTitle = academicTitle;
   readonly getStatusLabel = getStatusLabel;
@@ -188,6 +191,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unregisterJudgeEscape?.();
     this._judgeMenuPortal?.destroy();
     this.destroy$.next();
     this.destroy$.complete();
@@ -767,9 +771,13 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     this.judgeDropdownOpen = true;
     this.cdr.markForCheck();
     this.judgeMenuPortal.schedule();
+    this.unregisterJudgeEscape?.();
+    this.unregisterJudgeEscape = this.overlayStack.register(() => this.closeJudgeDropdown());
   }
 
   closeJudgeDropdown(): void {
+    this.unregisterJudgeEscape?.();
+    this.unregisterJudgeEscape = null;
     this.judgeMenuPortal.detach();
     if (this.judgeDropdownOpen || this.judgeSearchTerm) {
       this.judgeDropdownOpen = false;

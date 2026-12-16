@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { TEAM_MEMBERS, TeamMember } from './team-members.config';
 
 interface PortalAward {
   title: string;
@@ -7,7 +6,7 @@ interface PortalAward {
 }
 
 /**
- * الصفحة التعريفية العامة لنظام الجوائز الجامعية (جامعة قنا).
+ * الصفحة التعريفية العامة لنظام تميز للجوائز الجامعية (جامعة قنا).
  * لا تتصل بأي API ولا تعتمد على حالة تسجيل الدخول — المحتوى ثابت
  * وبيانات فريق العمل تُقرأ من ملف الإعداد team-members.config.ts.
  */
@@ -24,26 +23,6 @@ export class LandingComponent {
     { title: 'جائزة الجامعة التشجيعية', icon: 'fa-solid fa-star' },
     { title: 'جائزة مساهمة تكليف النشر العلمي', icon: 'fa-solid fa-book-open-reader' },
   ];
-
-  /** فريق العمل: رئيس الجامعة + 5 أعضاء (6 بطاقات) */
-  readonly teamMembers: readonly TeamMember[] = TEAM_MEMBERS;
-
-  readonly currentYear = new Date().getFullYear();
-
-  /** فهرس البطاقات التي فشل تحميل صورتها → تُعرض الأيقونة البديلة */
-  private readonly failedImages = new Set<number>();
-
-  showImage(member: TeamMember, index: number): boolean {
-    return !!member.image && !this.failedImages.has(index);
-  }
-
-  onImageError(index: number): void {
-    this.failedImages.add(index);
-  }
-
-  trackByIndex(index: number): number {
-    return index;
-  }
 
   trackByTitle(_index: number, item: PortalAward): string {
     return item.title;

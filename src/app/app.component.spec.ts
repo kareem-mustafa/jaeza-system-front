@@ -57,6 +57,7 @@ describe('AppComponent', () => {
 
     expect(component.showSidebar).toBeTrue();
     expect(component.showNavBar).toBeTrue();
+    expect(component.showFooter).toBeTrue();
   });
 
   it('hides the layout on the auth pages', () => {
@@ -65,6 +66,19 @@ describe('AppComponent', () => {
     expect(component.showSidebar).toBeFalse();
     expect(component.showNavBar).toBeFalse();
     expect(component.isSidebarCollapsed).toBeFalse();
+    expect(component.showFooter).toBeFalse();
+  });
+
+  it('hides the footer on the team page (team section is its main content)', () => {
+    startAt('/team', false);
+
+    expect(component.showFooter).toBeFalse();
+  });
+
+  it('shows the footer for a guest on a public page', () => {
+    startAt('/help', false);
+
+    expect(component.showFooter).toBeTrue();
   });
 
   it('hides the layout for a guest', () => {

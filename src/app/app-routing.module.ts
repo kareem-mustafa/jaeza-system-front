@@ -7,6 +7,7 @@ import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 import { LandingComponent } from './landing/landing.component';
 import { HelpComponent } from './help/help.component';
+import { TeamComponent } from './team/team.component';
 
 // Applicant
 import { SelectAwardComponent } from './components/select-award/select-award.component';
@@ -56,7 +57,7 @@ import { HumanEncouragingMyApplicationsComponent } from './encouraging-human/enc
 import { HumanEncouragingJudgeApplicationsComponent } from './encouraging-human/encouraging-human-judge-applications/encouraging-human-judge-applications.component';
 import { HumanEncouragingEvaluationComponent } from './encouraging-human/encouraging-human-evaluation/encouraging-human-evaluation.component';
 
-// ✅ Appreciation feature (جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمى التطبيقى)
+// ✅ Appreciation feature (جائزة الجامعة التقديرية — قطاع العلوم)
 import { AppreciationListComponent } from './appreciation/appreciation-list/appreciation-list.component';
 import { AppreciationMyApplicationsComponent } from './appreciation/appreciation-my-applications/appreciation-my-applications.component';
 import { AppreciationJudgeApplicationsComponent } from './appreciation/appreciation-judge-applications/appreciation-judge-applications.component';
@@ -64,7 +65,7 @@ import { AppreciationApplicationDetailsComponent } from './appreciation/apprecia
 import { AppreciationApplicationFormComponent } from './appreciation/appreciation-application-form/appreciation-application-form.component';
 import { AppreciationEvaluationComponent } from './appreciation/appreciation-evaluation/appreciation-evaluation.component';
 
-// ✅ Encouraging feature (جائزة الجامعة التشجيعية — قطاع العلوم والبحث العلمى التطبيقى)
+// ✅ Encouraging feature (جائزة الجامعة التشجيعية — قطاع العلوم)
 import { EncouragingListComponent } from './encouraging/encouraging-list/encouraging-list.component';
 import { EncouragingMyApplicationsComponent } from './encouraging/encouraging-my-applications/encouraging-my-applications.component';
 import { EncouragingJudgeApplicationsComponent } from './encouraging/encouraging-judge-applications/encouraging-judge-applications.component';
@@ -1282,6 +1283,9 @@ const routes: Routes = [
 
   // الصفحة التعريفية العامة (Landing Page) — زر «تسجيل الدخول» يوجّه إلى /sign-in
   { path: '', component: LandingComponent, pathMatch: 'full' },
+
+  // فريق العمل — عام بدون أي حارس أو صلاحية (متاح للمسجّل وغير المسجّل)
+  { path: 'team', component: TeamComponent },
 
   // مركز المساعدة — عام بدون أي حارس أو صلاحية (متاح للمسجّل وغير المسجّل)
   { path: 'help', component: HelpComponent },

@@ -29,7 +29,7 @@
       <img src="assets/icons/icon-96x96.png" alt="شعار جامعة قنا" class="prize-icons-logo" width="40" height="40" />
     </div>
     <div class="brand-text" *ngIf="!isCollapsed || isMobile">
-      <div class="brand-title">نظام الجوائز</div>
+      <div class="brand-title">نظام تميز</div>
       <div class="brand-subtitle">جامعه قنا</div>
     </div>
   </div>
@@ -188,7 +188,10 @@
 
 <!-- ============ Logout Confirmation Modal ============ -->
 <div class="modal-overlay" *ngIf="showLogoutConfirm" (click)="cancelLogout()">
-  <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
+  <div class="modal-card" dir="rtl" role="dialog" aria-modal="true" aria-label="تسجيل الخروج" (click)="$event.stopPropagation()">
+    <button type="button" class="modal-close-x" (click)="cancelLogout()" aria-label="إغلاق" title="إغلاق">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
 
     <div class="modal-icon">
       <i class="fa-solid fa-right-from-bracket"></i>
@@ -198,7 +201,7 @@
     <p class="modal-text">هل أنت متأكد أنك تريد تسجيل الخروج من الحساب؟</p>
 
     <div class="modal-actions">
-      <button class="btn-cancel" (click)="cancelLogout()">إلغاء</button>
+      <button type="button" class="btn-cancel" autofocus (click)="cancelLogout()">إلغاء</button>
       <button class="btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
     </div>
 

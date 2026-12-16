@@ -8,39 +8,7 @@
 
 <div class="hp-root" dir="rtl">
 
-  <!-- ============================== HEADER ============================== -->
-  <header class="hp-header">
-    <div class="hp-container hp-header__inner">
-      <a
-        class="hp-brand"
-        routerLink="/"
-        aria-label="نظام الجوائز الجامعية — جامعة قنا — الصفحة الرئيسية"
-      >
-        <span class="hp-brand__logo">
-          <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" />
-        </span>
-        <span class="hp-brand__text">
-          <span class="hp-brand__title">نظام تميز</span>
-          <span class="hp-brand__sub">جامعة قنا</span>
-        </span>
-      </a>
-
-      <nav class="hp-nav" aria-label="التنقل الرئيسي">
-        <a class="hp-nav__link" routerLink="/">الرئيسية</a>
-        <a class="hp-nav__link" href="#team" (click)="goToTeam($event)">فريق العمل</a>
-        <a
-          class="hp-nav__link is-active"
-          routerLink="/help"
-          aria-current="page"
-        >المساعدة</a>
-      </nav>
-
-      <a class="hp-header__cta" [routerLink]="portalCta.link">
-        <i [ngClass]="portalCta.icon" aria-hidden="true"></i>
-        <span>{{ portalCta.label }}</span>
-      </a>
-    </div>
-  </header>
+  <app-public-header></app-public-header>
 
   <main id="help-main" class="hp-main" tabindex="-1">
 
@@ -55,8 +23,9 @@
         <h1 id="help-title" class="hp-hero__title">مركز المساعدة والتوثيق</h1>
 
         <p class="hp-hero__sub">
-          كل ما تحتاجه لاستخدام بوابة الجوائز الجامعية: الأدوار والصلاحيات، خطوات التقديم،
-          الحالات، التحكيم، التظلمات، والتقارير — في صفحة واحدة.
+          كل ما تحتاجه لاستخدام بوابة الجوائز الجامعية من قبل إنشاء الحساب وتسجيل الدخول
+          حتى آخر خطوة: الأدوار والصلاحيات، خطوات التقديم، الحالات، التحكيم،
+          التظلمات، والتقارير — في صفحة واحدة، ومتاح للجميع دون تسجيل دخول.
         </p>
 
         <ul class="hp-hero__facts" role="list">
@@ -79,7 +48,7 @@
         </ul>
 
         <!-- البحث المحلي -->
-        <div class="hp-search" role="search">
+        <div class="hp-search" role="search" [appClickOutside]="closeSearchResults" [appClickOutsideEnabled]="searchOpen">
           <label class="hp-search__label" for="help-search">ابحث في مركز المساعدة</label>
           <div class="hp-search__field">
             <i class="fa-solid fa-magnifying-glass hp-search__icon" aria-hidden="true"></i>
@@ -168,7 +137,7 @@
           <nav id="toc-nav" class="hp-toc__nav" aria-label="محتويات الصفحة">
             <h2 class="hp-toc__title">محتويات الصفحة</h2>
             <ol class="hp-toc__list">
-              <li *ngFor="let section of sections; trackBy: trackBySection">
+              <li *ngFor="let section of visibleSections; trackBy: trackBySection">
                 <a
                   class="hp-toc__link"
                   [class.is-active]="isActive(section.id)"
@@ -193,6 +162,74 @@
 
         <!-- ---------------------------- المحتوى ---------------------------- -->
         <div class="hp-content">
+
+          <!-- رحلة الاستخدام في ست خطوات -->
+          <section class="hp-journey" aria-labelledby="journey-title">
+            <h2 id="journey-title" class="hp-journey__title">رحلتك في النظام خطوة بخطوة</h2>
+            <p class="hp-journey__sub">من قبل ما يكون عندك حساب لحد ما توصلك النتيجة والتقرير — اضغط أي خطوة للانتقال لقسمها:</p>
+            <ol class="hp-journey__list" role="list">
+              <li>
+                <a class="hp-journey__item" href="#start" (click)="goToSection('start', $event)">
+                  <span class="hp-journey__num" aria-hidden="true">1</span>
+                  <span class="hp-journey__body">
+                    <strong>قبل الدخول</strong>
+                    <small>إنشاء الحساب بالبريد الجامعي وتأكيده، تسجيل الدخول واستعادة كلمة المرور</small>
+                  </span>
+                  <i class="fa-solid fa-arrow-left hp-journey__arrow" aria-hidden="true"></i>
+                </a>
+              </li>
+              <li>
+                <a class="hp-journey__item" href="#awards" (click)="goToSection('awards', $event)">
+                  <span class="hp-journey__num" aria-hidden="true">2</span>
+                  <span class="hp-journey__body">
+                    <strong>اختر جائزتك وقطاعك</strong>
+                    <small>نظام الجائزة ثم القطاع ثم الجائزة الفرعية</small>
+                  </span>
+                  <i class="fa-solid fa-arrow-left hp-journey__arrow" aria-hidden="true"></i>
+                </a>
+              </li>
+              <li>
+                <a class="hp-journey__item" href="#apply" (click)="goToSection('apply', $event)">
+                  <span class="hp-journey__num" aria-hidden="true">3</span>
+                  <span class="hp-journey__body">
+                    <strong>قدّم طلبك</strong>
+                    <small>املأ النموذج، احفظ كمسودة ثم قدّم، وتابع من «طلباتي»</small>
+                  </span>
+                  <i class="fa-solid fa-arrow-left hp-journey__arrow" aria-hidden="true"></i>
+                </a>
+              </li>
+              <li>
+                <a class="hp-journey__item" href="#workflow" (click)="goToSection('workflow', $event)">
+                  <span class="hp-journey__num" aria-hidden="true">4</span>
+                  <span class="hp-journey__body">
+                    <strong>التحكيم حتى النتيجة</strong>
+                    <small>إسناد المحكّمين وبدء التحكيم وإنهاؤه حتى الاعتماد والنتيجة</small>
+                  </span>
+                  <i class="fa-solid fa-arrow-left hp-journey__arrow" aria-hidden="true"></i>
+                </a>
+              </li>
+              <li>
+                <a class="hp-journey__item" href="#grievances" (click)="goToSection('grievances', $event)">
+                  <span class="hp-journey__num" aria-hidden="true">5</span>
+                  <span class="hp-journey__body">
+                    <strong>لو عندك اعتراض</strong>
+                    <small>التظلم في النشر العلمي بسبب مكتوب ومتابعته</small>
+                  </span>
+                  <i class="fa-solid fa-arrow-left hp-journey__arrow" aria-hidden="true"></i>
+                </a>
+              </li>
+              <li>
+                <a class="hp-journey__item" href="#reports" (click)="goToSection('reports', $event)">
+                  <span class="hp-journey__num" aria-hidden="true">6</span>
+                  <span class="hp-journey__body">
+                    <strong>التقرير والملف الشخصي</strong>
+                    <small>تنزيل التقرير، الإشعارات، وتحديث البيانات</small>
+                  </span>
+                  <i class="fa-solid fa-arrow-left hp-journey__arrow" aria-hidden="true"></i>
+                </a>
+              </li>
+            </ol>
+          </section>
 
           <!-- 01 · نظرة عامة -->
           <section id="about" class="hp-section" aria-labelledby="about-title" tabindex="-1">
@@ -343,7 +380,7 @@
           </section>
 
           <!-- 03 · الأدوار -->
-          <section id="roles" class="hp-section" aria-labelledby="roles-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('roles')" id="roles" class="hp-section" aria-labelledby="roles-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">03</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -358,7 +395,7 @@
             </p>
 
             <div class="hp-grid hp-grid--2">
-              <article class="hp-role" *ngFor="let role of roles; trackBy: trackByIndex">
+              <article class="hp-role" *ngFor="let role of visibleRoles; trackBy: trackByIndex">
                 <header class="hp-role__head">
                   <span class="hp-role__icon" aria-hidden="true">
                     <i [ngClass]="role.icon"></i>
@@ -433,7 +470,7 @@
           </section>
 
           <!-- 05 · لوحات التحكم -->
-          <section id="dashboard" class="hp-section" aria-labelledby="dashboard-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('dashboard')" id="dashboard" class="hp-section" aria-labelledby="dashboard-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">05</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -461,7 +498,7 @@
                 </ul>
               </article>
 
-              <article class="hp-panel">
+              <article *ngIf="canSeeJudgeDetails" class="hp-panel">
                 <h3 class="hp-panel__title">
                   <i class="fa-solid fa-gavel" aria-hidden="true"></i>
                   لوحة المحكّم
@@ -474,7 +511,7 @@
                 </ul>
               </article>
 
-              <article class="hp-panel">
+              <article *ngIf="isManagement" class="hp-panel">
                 <h3 class="hp-panel__title">
                   <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
                   لوحة رئيس اللجنة
@@ -486,7 +523,7 @@
                 </ul>
               </article>
 
-              <article class="hp-panel">
+              <article *ngIf="isAdmin" class="hp-panel">
                 <h3 class="hp-panel__title">
                   <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
                   لوحة المدير
@@ -509,7 +546,7 @@
           </section>
 
           <!-- 06 · دورة حياة الطلب -->
-          <section id="workflow" class="hp-section" aria-labelledby="workflow-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('workflow')" id="workflow" class="hp-section" aria-labelledby="workflow-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">06</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -523,7 +560,7 @@
             </p>
 
             <ol class="hp-flow">
-              <li class="hp-flow__item" *ngFor="let step of workflow; let i = index; trackBy: trackByIndex">
+              <li class="hp-flow__item" *ngFor="let step of visibleWorkflow; let i = index; trackBy: trackByIndex">
                 <span class="hp-flow__num" aria-hidden="true">{{ i + 1 }}</span>
                 <span class="hp-flow__icon" aria-hidden="true">
                   <i [ngClass]="step.icon"></i>
@@ -571,6 +608,7 @@
               </li>
             </ul>
 
+            <ng-container *ngIf="canSeeJudgeDetails">
             <h3 class="hp-h3">حكم المحكّم على التقييم</h3>
             <ul class="hp-status-list" role="list">
               <li class="hp-status" *ngFor="let status of judgmentStatuses; trackBy: trackByLabel">
@@ -586,6 +624,7 @@
                 <p class="hp-status__text">{{ status.description }}</p>
               </li>
             </ul>
+          </ng-container>
           </section>
 
           <!-- 08 · خطوات التقديم -->
@@ -619,7 +658,7 @@
                 <div>
                   <h3 class="hp-check__title">اختر القطاع</h3>
                   <p class="hp-check__text">
-                    القطاع يحدد شكل النموذج: العلوم التطبيقية، أو العلوم الإنسانية والتربوية
+                    القطاع يحدد شكل النموذج: العلوم، أو العلوم الإنسانية والتربوية
                     والتجارية.
                   </p>
                 </div>
@@ -675,7 +714,7 @@
           </section>
 
           <!-- 09 · النماذج والحقول -->
-          <section id="fields" class="hp-section" aria-labelledby="fields-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('fields')" id="fields" class="hp-section" aria-labelledby="fields-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">09</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -712,7 +751,7 @@
           </section>
 
           <!-- 10 · التحكيم -->
-          <section id="judging" class="hp-section" aria-labelledby="judging-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('judging')" id="judging" class="hp-section" aria-labelledby="judging-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">10</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -802,14 +841,14 @@
                 </ul>
               </article>
 
-              <article class="hp-panel">
+              <article *ngIf="canSeeJudgeDetails" class="hp-panel">
                 <h3 class="hp-panel__title">
                   <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
                   للجنة والمحكّم
                 </h3>
                 <ul class="hp-list">
                   <li>تراجع اللجنة التظلمات على مستوى الجائزة.</li>
-                  <li>يظهر للمحكّم ما أُسند إليه من تظلمات في «تظلمات مسندة إليّ».</li>
+                  <li>يظهر للمحكّم ما أُسند إليه من تظلمات في «التظلمات المسندة إليّ».</li>
                   <li>يمكن إعادة تقييم البحث/الطلب بعد التظلم وفق قرار اللجنة.</li>
                 </ul>
               </article>
@@ -825,7 +864,7 @@
           </section>
 
           <!-- 12 · التعديلات الاستثنائية -->
-          <section id="exceptions" class="hp-section" aria-labelledby="exceptions-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('exceptions')" id="exceptions" class="hp-section" aria-labelledby="exceptions-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">12</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -872,7 +911,7 @@
           </section>
 
           <!-- 13 · التقارير والإشعارات والملف الشخصي -->
-          <section id="reports" class="hp-section" aria-labelledby="reports-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('reports')" id="reports" class="hp-section" aria-labelledby="reports-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">13</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -916,7 +955,7 @@
           </section>
 
           <!-- 14 · التحقق -->
-          <section id="validation" class="hp-section" aria-labelledby="validation-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('validation')" id="validation" class="hp-section" aria-labelledby="validation-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">14</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -992,7 +1031,7 @@
           </section>
 
           <!-- 15 · الأخطاء -->
-          <section id="errors" class="hp-section" aria-labelledby="errors-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('errors')" id="errors" class="hp-section" aria-labelledby="errors-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">15</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -1029,7 +1068,7 @@
           </section>
 
           <!-- 16 · الأسئلة الشائعة -->
-          <section id="faq" class="hp-section" aria-labelledby="faq-title" tabindex="-1">
+          <section *ngIf="isSectionVisible('faq')" id="faq" class="hp-section" aria-labelledby="faq-title" tabindex="-1">
             <header class="hp-section__head">
               <span class="hp-section__num" aria-hidden="true">16</span>
               <span class="hp-section__icon" aria-hidden="true">
@@ -1057,6 +1096,24 @@
             </div>
           </section>
 
+          <!-- خاتمة: ابدأ التقديم -->
+          <section class="hp-cta" aria-labelledby="hp-cta-title">
+            <h2 id="hp-cta-title" class="hp-cta__title">جاهز تبدأ؟</h2>
+            <p class="hp-cta__text">
+              أنشئ حسابك بالبريد الجامعي وأكّده ثم قدّم طلبك — ولأي خطأ راجع «الأخطاء الشائعة» أعلاه.
+            </p>
+            <div class="hp-cta__actions">
+              <a class="hp-cta__btn hp-cta__btn--gold" routerLink="/sign-up">
+                <span>إنشاء حساب جديد</span>
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+              </a>
+              <a class="hp-cta__btn hp-cta__btn--ghost" routerLink="/sign-in">
+                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                <span>تسجيل الدخول</span>
+              </a>
+            </div>
+          </section>
+
           <button type="button" class="hp-top" (click)="scrollToTop($event)">
             <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
             <span>إلى أعلى الصفحة</span>
@@ -1065,39 +1122,5 @@
       </div>
     </div>
   </main>
-
-  <!-- ============================== FOOTER ============================== -->
-  <footer class="hp-footer">
-    <div class="hp-container hp-footer__inner">
-      <div class="hp-footer__brand">
-        <span class="hp-footer__logo">
-          <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" loading="lazy" />
-        </span>
-        <div>
-          <p class="hp-footer__title">نظام الجوائز الجامعية</p>
-          <p class="hp-footer__sub">جامعة قنا</p>
-        </div>
-      </div>
-
-      <p class="hp-footer__blurb">
-        منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة.
-      </p>
-
-      <nav class="hp-footer__nav" aria-label="روابط التذييل">
-        <a routerLink="/">الرئيسية</a>
-        <a href="#team" (click)="goToTeam($event)">فريق العمل</a>
-        <a routerLink="/help" aria-current="page">المساعدة</a>
-        <a [routerLink]="portalCta.link">{{ portalCta.label }}</a>
-      </nav>
-    </div>
-
-    <div class="hp-container hp-footer__bottom">
-      <p>© {{ currentYear }} جامعة قنا — جميع الحقوق محفوظة</p>
-      <p class="hp-footer__security">
-        <i class="fa-solid fa-lock" aria-hidden="true"></i>
-        <span>بوابة موحّدة وآمنة</span>
-      </p>
-    </div>
-  </footer>
 
 </div>

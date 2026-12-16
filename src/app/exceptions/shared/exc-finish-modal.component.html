@@ -3,8 +3,7 @@
   title="إنهاء تحكيم"
   icon="fa-flag-checkered"
   cssClass="exc-modal"
-  (close)="close.emit()"
->
+  (close)="close.emit()" [busy]="busy" [hasUnsavedChanges]="verdictFilters.length > 0 || reason.trim() !== ''">
   <div class="exc-finish-body">
     <div class="exc-finish-score">
       <span class="exc-finish-score-label">الدرجة النهائية</span>
@@ -25,6 +24,7 @@
       <span class="exc-finish-status-chip exc-finish-status-chip--after">أنهى التحكيم</span>
     </div>
 
+    <h4 class="pm-section-title"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>قرار الإنهاء</h4>
     <div class="exc-form-group">
       <app-searchable-select
         label="حكم التحكيم"
@@ -49,10 +49,10 @@
   </div>
 
   <div class="exc-modal-foot">
-    <button type="button" class="btn btn--cancel" (click)="close.emit()" [disabled]="busy">
+    <button type="button" class="btn btn--cancel" (click)="close.emit()" [disabled]="busy" [appDisabledReason]="busy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
       <span>إلغاء</span>
     </button>
-    <button type="button" class="btn btn--save" (click)="confirm()" [disabled]="busy || !verdict || !reason.trim()">
+    <button type="button" class="btn btn--save" (click)="confirm()" [disabled]="busy || !verdict || !reason.trim()" [appDisabledReason]="busy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !verdict ? 'اختر نتيجة التقييم أولًا' : !reason.trim() ? 'اكتب سببًا أولًا قبل الإنهاء' : ''">
       <i class="fa-solid" [ngClass]="busy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
       <span>{{ busy ? 'جارٍ الإنهاء...' : 'تأكيد الإنهاء' }}</span>
     </button>

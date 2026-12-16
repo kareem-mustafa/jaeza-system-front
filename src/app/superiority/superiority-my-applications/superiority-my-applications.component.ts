@@ -39,7 +39,7 @@ import {
 } from '../../core/utils/award-kind';
 
 /**
- * «طلباتي في التفوق» — القطاع التطبيقي فقط.
+ * «طلباتي» — قطاع العلوم فقط.
  * طلبات القطاع الإنساني لها صفحتها المستقلة
  * `/applicant/superiority-human-applications`.
  */
@@ -65,8 +65,8 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   readonly roleArea: SuperiorityRoleArea =
     this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
 
-  readonly awardKind: AwardKind = 'superiority-applied';
-  readonly meta = AWARD_KIND_META['superiority-applied'];
+  readonly awardKind: AwardKind = 'superiority-science';
+  readonly meta = AWARD_KIND_META['superiority-science'];
 
   applications: SuperiorityApplication[] = [];
   filteredApplications: SuperiorityApplication[] = [];
@@ -241,7 +241,7 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
-            'فشل تحميل طلبات التفوق الخاصة بك',
+            'فشل تحميل طلباتي',
           );
           return of([] as SuperiorityApplication[]);
         }),
@@ -469,6 +469,15 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
 
   getCardNotes(app: any): any[] {
     return this.applicantNotesStore.notesFor(app?._id);
+  }
+
+    /** ملاحظات الكارت الموحّد: نصوص جاهزة العرض بصيغة تواريخ هذا الأب كما هي. */
+  getCardNotesForCard(app: any): { author: string; dateLabel: string | null; body: string }[] {
+    return this.getCardNotes(app).map((note: any) => ({
+      author: this.getCardNoteAuthor(note),
+      dateLabel: note?.createdAt ? this.formatDate(note.createdAt) : null,
+      body: note?.body ?? '',
+    }));
   }
 
   getCardNoteAuthor(note: any): string {

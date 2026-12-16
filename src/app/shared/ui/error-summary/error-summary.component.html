@@ -20,8 +20,7 @@
         type="button"
         class="btn btn--view error-summary__link"
         [disabled]="!error.key"
-        (click)="select(error)"
-      >
+        (click)="select(error)" [appDisabledReason]="!error.key ? 'لا يوجد حقل مرتبط بهذا الخطأ' : ''">
         <span class="error-summary__label">{{ error.label }}</span>
         <span class="error-summary__message">{{ error.message }}</span>
         <span class="error-summary__hint" *ngIf="error.hint">{{ error.hint }}</span>

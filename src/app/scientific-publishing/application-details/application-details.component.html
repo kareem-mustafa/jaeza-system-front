@@ -68,8 +68,7 @@
           *ngIf="canManageApplication"
           (click)="viewReport()"
           [disabled]="reportViewLoading"
-          title="عرض تقرير PDF للطلب في تبويب جديد"
-        >
+          title="عرض تقرير PDF للطلب في تبويب جديد" [appDisabledReason]="reportViewLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
           <span>{{ reportViewLoading ? "جارٍ التحميل..." : "عرض التقرير" }}</span>
         </button>
@@ -85,8 +84,7 @@
           *ngIf="canManageApplication"
           (click)="downloadReport()"
           [disabled]="reportLoading"
-          title="إنشاء تقرير PDF للطلب"
-        >
+          title="إنشاء تقرير PDF للطلب" [appDisabledReason]="reportLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'" aria-hidden="true"></i>
           <span>{{ reportLoading ? "جارٍ الإنشاء..." : "تقرير PDF" }}</span>
         </button>
@@ -707,8 +705,7 @@
                       class="btn-attach-action"
                       (click)="viewAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
-                      title="عرض"
-                    >
+                      title="عرض" [appDisabledReason]="isAttachmentLoading(att) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i
                         class="fa-solid"
                         [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
@@ -718,8 +715,7 @@
                       class="btn-attach-action btn-attach-download"
                       (click)="downloadAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
-                      title="تحميل"
-                    >
+                      title="تحميل" [appDisabledReason]="isAttachmentLoading(att) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i
                         class="fa-solid"
                         [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-download'" aria-hidden="true"></i>
@@ -750,8 +746,7 @@
                       class="btn-attach-action"
                       (click)="viewAttachment({ url: att.url })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
-                      title="عرض"
-                    >
+                      title="عرض" [appDisabledReason]="isAttachmentLoading({ url: att.url }) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i
                         class="fa-solid"
                         [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
@@ -761,8 +756,7 @@
                       class="btn-attach-action btn-attach-download"
                       (click)="downloadAttachment({ url: att.url, category: att.category })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
-                      title="تحميل"
-                    >
+                      title="تحميل" [appDisabledReason]="isAttachmentLoading({ url: att.url }) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                       <i
                         class="fa-solid"
                         [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-download'" aria-hidden="true"></i>
@@ -792,8 +786,7 @@
     [hideHeader]="true"
     size="md"
     cssClass="judge-modal"
-    (close)="closeJudgeModal()"
-  >
+    (close)="closeJudgeModal()" [busy]="savingJudges">
     <div class="modal-header">
       <div class="modal-icon modal-icon-purple">
         <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
@@ -837,6 +830,7 @@
 
         <p class="text-muted small">{{ judgeCountHint }}</p>
 
+        <h4 class="pm-section-title"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>اختيار المحكّمين</h4>
         <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
           <button
             type="button"
@@ -954,14 +948,13 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeJudgeModal()" [disabled]="savingJudges">
+      <button class="btn btn-ghost" (click)="closeJudgeModal()" [disabled]="savingJudges" [appDisabledReason]="savingJudges ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         إلغاء
       </button>
       <button
         class="btn btn-primary"
         (click)="saveJudges()"
-        [disabled]="savingJudges || !isJudgeCountValid"
-      >
+        [disabled]="savingJudges || !isJudgeCountValid" [appDisabledReason]="savingJudges ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !isJudgeCountValid ? 'عدد المحكّمين المحدد غير مكتمل أو غير صحيح' : ''">
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges" aria-hidden="true"></i>
         <i class="fa-solid fa-check" *ngIf="!savingJudges" aria-hidden="true"></i>
         <span>{{
@@ -978,15 +971,17 @@
     *ngIf="showStatusModal && canChangeApplicationStatus"
     [visible]="true"
     [hideHeader]="true"
-    cssClass="modal-480"
+    size="sm" cssClass="modal-480"
     (close)="closeStatusModal()"
-    (click)="$event.stopPropagation()"
-  >
+    (click)="$event.stopPropagation()" [busy]="savingStatus">
     <div class="modal-header">
       <div class="modal-icon modal-icon-blue">
         <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
       </div>
       <h3>{{ isReviewerMode ? "تحديث حالة التحكيم" : "تغيير حالة الطلب" }}</h3>
+      <button type="button" class="icon-btn" (click)="closeStatusModal()" [disabled]="savingStatus" aria-label="إغلاق" title="إغلاق" [appDisabledReason]="savingStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
     </div>
 
     <div class="modal-body">
@@ -1016,14 +1011,13 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeStatusModal()" [disabled]="savingStatus">
+      <button class="btn btn-ghost" (click)="closeStatusModal()" [disabled]="savingStatus" [appDisabledReason]="savingStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         إلغاء
       </button>
       <button
         class="btn btn-primary"
         (click)="saveStatus()"
-        [disabled]="savingStatus || !isStatusChangeAllowed(newStatus)"
-      >
+        [disabled]="savingStatus || !isStatusChangeAllowed(newStatus)" [appDisabledReason]="savingStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !isStatusChangeAllowed(newStatus) ? 'الحالة المختارة غير مسموح الانتقال إليها من الحالة الحالية' : ''">
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingStatus" aria-hidden="true"></i>
         <i class="fa-solid fa-check" *ngIf="!savingStatus" aria-hidden="true"></i>
         <span>{{ savingStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
@@ -1036,10 +1030,9 @@
     *ngIf="showJournalStatusModal"
     [visible]="true"
     [hideHeader]="true"
-    cssClass="modal-480"
+    size="sm" cssClass="modal-480"
     (close)="closeJournalStatusModal()"
-    (click)="$event.stopPropagation()"
-  >
+    (click)="$event.stopPropagation()" [busy]="savingJournalStatus">
     <div class="modal-header">
       <div class="modal-icon modal-icon-blue">
         <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
@@ -1083,10 +1076,10 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeJournalStatusModal()" [disabled]="savingJournalStatus">
+      <button class="btn btn-ghost" (click)="closeJournalStatusModal()" [disabled]="savingJournalStatus" [appDisabledReason]="savingJournalStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         إلغاء
       </button>
-      <button class="btn btn-primary" (click)="saveJournalStatus()" [disabled]="savingJournalStatus">
+      <button class="btn btn-primary" (click)="saveJournalStatus()" [disabled]="savingJournalStatus" [appDisabledReason]="savingJournalStatus ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJournalStatus" aria-hidden="true"></i>
         <i class="fa-solid fa-check" *ngIf="!savingJournalStatus" aria-hidden="true"></i>
         <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
@@ -1099,15 +1092,17 @@
     *ngIf="showDeleteJournalConfirm && canDeleteJournal"
     [visible]="true"
     [hideHeader]="true"
-    cssClass="modal-480"
+    size="sm" cssClass="modal-480"
     (close)="cancelDeleteJournal()"
-    (click)="$event.stopPropagation()"
-  >
+    (click)="$event.stopPropagation()" [busy]="deletingJournal">
     <div class="modal-header">
       <div class="modal-icon modal-icon-danger">
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
       </div>
       <h3>تأكيد حذف البحث</h3>
+      <button type="button" class="icon-btn" (click)="cancelDeleteJournal()" [disabled]="deletingJournal" aria-label="إغلاق" title="إغلاق" [appDisabledReason]="deletingJournal ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
     </div>
 
     <div class="modal-body">
@@ -1119,10 +1114,10 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="cancelDeleteJournal()" [disabled]="deletingJournal">
+      <button autofocus class="btn btn-ghost" (click)="cancelDeleteJournal()" [disabled]="deletingJournal" [appDisabledReason]="deletingJournal ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
         إلغاء
       </button>
-      <button class="btn btn-danger" (click)="executeDeleteJournal()" [disabled]="deletingJournal">
+      <button class="btn btn-danger" (click)="executeDeleteJournal()" [disabled]="deletingJournal" [appDisabledReason]="deletingJournal ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
         <i class="fa-solid fa-trash" *ngIf="!deletingJournal" aria-hidden="true"></i>
         <i class="fa-solid fa-spinner fa-spin" *ngIf="deletingJournal" aria-hidden="true"></i>
         <span>{{ deletingJournal ? "جارٍ الحذف..." : "حذف" }}</span>
@@ -1135,15 +1130,17 @@
     *ngIf="showDeleteConfirm && canDeleteApplication"
     [visible]="true"
     [hideHeader]="true"
-    cssClass="modal-480"
+    size="sm" cssClass="modal-480"
     (close)="cancelDelete()"
-    (click)="$event.stopPropagation()"
-  >
+    (click)="$event.stopPropagation()" [busy]="deleting">
     <div class="modal-header">
       <div class="modal-icon modal-icon-danger">
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
       </div>
       <h3>تأكيد الحذف</h3>
+      <button type="button" class="icon-btn" (click)="cancelDelete()" [disabled]="deleting" aria-label="إغلاق" title="إغلاق" [appDisabledReason]="deleting ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
     </div>
 
     <div class="modal-body">
@@ -1155,10 +1152,10 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deleting">
+      <button autofocus class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deleting" [appDisabledReason]="deleting ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
         إلغاء
       </button>
-      <button class="btn btn-danger" (click)="executeDelete()" [disabled]="deleting">
+      <button class="btn btn-danger" (click)="executeDelete()" [disabled]="deleting" [appDisabledReason]="deleting ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
         <i class="fa-solid fa-trash" *ngIf="!deleting" aria-hidden="true"></i>
         <i class="fa-solid fa-spinner fa-spin" *ngIf="deleting" aria-hidden="true"></i>
         <span>{{ deleting ? "جارٍ الحذف..." : "حذف" }}</span>
@@ -1173,8 +1170,7 @@
     [hideHeader]="true"
     size="lg"
     cssClass="edit-modal"
-    (click)="$event.stopPropagation()"
-  >
+    (click)="$event.stopPropagation()" [busy]="savingEdit" [hasUnsavedChanges]="editForm.dirty" (close)="closeEditModal()">
     <div class="modal-header">
       <div class="modal-icon modal-icon-blue">
         <i class="fa-solid fa-pen" aria-hidden="true"></i>
@@ -1292,12 +1288,6 @@
                 <option [ngValue]="''">— اختر —</option>
                 <option *ngFor="let r of journalRoleOptions" [ngValue]="r">
                   {{ r }}
-                </option>
-                <option
-                  *ngIf="isLegacyOption(jg, 'journalRole', journalRoleOptions)"
-                  [ngValue]="asFormGroup(jg).get('journalRole')?.value"
-                >
-                  {{ asFormGroup(jg).get("journalRole")?.value }}
                 </option>
               </select>
             </div>
@@ -1614,12 +1604,6 @@
                     <option *ngFor="let m of paymentMethods" [ngValue]="m">
                       {{ m }}
                     </option>
-                    <option
-                      *ngIf="isLegacyOption(jg, 'paymentMethod', paymentMethods)"
-                      [ngValue]="asFormGroup(jg).get('paymentMethod')?.value"
-                    >
-                      {{ asFormGroup(jg).get("paymentMethod")?.value }}
-                    </option>
                   </select>
                 </div>
               </div>
@@ -1696,8 +1680,7 @@
                         class="edit-file-action"
                         [disabled]="savingEdit"
                         (click)="viewEditFile(i, category)"
-                        title="عرض الملف"
-                      >
+                        title="عرض الملف" [appDisabledReason]="savingEdit ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                         <i class="fa-solid fa-eye" aria-hidden="true"></i>
                       </button>
                       <button
@@ -1705,8 +1688,7 @@
                         class="edit-file-action"
                         [disabled]="savingEdit"
                         (click)="downloadEditFile(i, category)"
-                        title="تحميل الملف"
-                      >
+                        title="تحميل الملف" [appDisabledReason]="savingEdit ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                         <i class="fa-solid fa-download" aria-hidden="true"></i>
                       </button>
                       <button
@@ -1714,8 +1696,7 @@
                         class="edit-file-action edit-file-action-danger"
                         [disabled]="savingEdit"
                         (click)="removeEditFile(i, category)"
-                        title="إزالة الملف"
-                      >
+                        title="إزالة الملف" [appDisabledReason]="savingEdit ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                         <i class="fa-solid fa-trash" aria-hidden="true"></i>
                       </button>
                     </div>
@@ -1753,14 +1734,13 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeEditModal()" [disabled]="savingEdit">
+      <button class="btn btn-ghost" (click)="closeEditModal()" [disabled]="savingEdit" [appDisabledReason]="savingEdit ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         إلغاء
       </button>
       <button
         class="btn btn-primary"
         (click)="saveEdit()"
-        [disabled]="savingEdit"
-      >
+        [disabled]="savingEdit" [appDisabledReason]="savingEdit ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingEdit" aria-hidden="true"></i>
         <i class="fa-solid fa-check" *ngIf="!savingEdit" aria-hidden="true"></i>
         <span>{{

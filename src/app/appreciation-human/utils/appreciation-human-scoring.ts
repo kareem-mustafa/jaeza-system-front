@@ -1,3 +1,4 @@
+import { awardItemMaxOf, awardSectionMaxOf, AWARD_SCORING } from '../../core/award-form/award-scoring.config';
 /**
  * احتساب درجات استمارة «جائزة الجامعة التقديرية في العلوم الإنسانية
  * والتربوية والتجارية» في الواجهة.
@@ -12,19 +13,19 @@
  */
 
 export const HUMAN_SCORE_LIMITS = {
-  publication: 35,
-  scientificActivity: 40,
-  communityActivity: 25,
-  final: 100,
-  awardsGrantsPatents: 5,
-  scientificBodyMembership: 5,
-  conferenceParticipation: 5,
-  thesisSupervision: 15,
+  publication: awardSectionMaxOf('appreciationHuman', 'scientificPublishing') ?? 35,
+  scientificActivity: awardSectionMaxOf('appreciationHuman', 'scientificActivity') ?? 40,
+  communityActivity: awardSectionMaxOf('appreciationHuman', 'communityActivity') ?? 25,
+  final: AWARD_SCORING['appreciationHuman'].total,
+  awardsGrantsPatents: awardItemMaxOf('appreciationHuman', 'awardsGrantsPatents') ?? 5,
+  scientificBodyMembership: awardItemMaxOf('appreciationHuman', 'scientificBodyMembership') ?? 5,
+  conferenceParticipation: awardItemMaxOf('appreciationHuman', 'conferenceParticipation') ?? 5,
+  thesisSupervision: awardItemMaxOf('appreciationHuman', 'thesisSupervision') ?? 15,
   combinedActivity:
     'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
-  combinedActivityMax: 10,
-  communityActivitiesSub: 20,
-  administrativePositions: 5,
+  combinedActivityMax: awardItemMaxOf('appreciationHuman', 'combinedGroupScore') ?? 10,
+  communityActivitiesSub: awardItemMaxOf('appreciationHuman', 'communityActivities') ?? 20,
+  administrativePositions: awardItemMaxOf('appreciationHuman', 'administrativePositions') ?? 5,
   researchScoreMax: 5,
   researcherRoleScoreMax: 2,
   maxResearchPapers: 7,
@@ -125,7 +126,7 @@ const sumScope = (
   return total;
 };
 
-/** تطبيع دور الباحث (القيم الرسمية + قيم `journalRole` القديمة). */
+/** تطبيع دور الباحث بالقيم الرسمية. */
 export const humanNormalizeResearcherRole = (value: unknown): string => {
   const text = String(value ?? '').trim().replace(/\s+/g, ' ');
   if (!text) return '';
@@ -201,7 +202,7 @@ export const humanInternationalResearchParts = (
   if (!isRecord(entry)) return null;
   const quartile = humanNormalizeQuartile(entry['quartile']);
   const role = humanNormalizeResearcherRole(
-    entry['researcherRole'] ?? entry['journalRole'],
+    entry['researcherRole'],
   );
   const specialized = humanNormalizeIsSpecialized(entry['isSpecialized']);
   const row = HUMAN_INTERNATIONAL_SCORE_TABLE[quartile]?.[role];
@@ -376,9 +377,9 @@ export const humanFundedResearchScore = (value: unknown): number => {
 /** تحقيق وترجمة الكتب: 3 درجات لكل كتاب. */
 export const humanBookTranslationsScore = (
   list: unknown,
-  legacy?: unknown,
+  singleValue?: unknown,
 ): number => {
-  const count = Array.isArray(list) ? list.length : humanFlagCount(legacy);
+  const count = Array.isArray(list) ? list.length : humanFlagCount(singleValue);
   return round2(count * 3);
 };
 
@@ -626,7 +627,7 @@ export const humanResearchReason = (
     isRecord(entry) ? entry['quartile'] : undefined,
   ).toUpperCase();
   const role = humanNormalizeResearcherRole(
-    isRecord(entry) ? entry['researcherRole'] ?? entry['journalRole'] : undefined,
+    isRecord(entry) ? entry['researcherRole'] : undefined,
   );
   const specialized = humanNormalizeIsSpecialized(
     isRecord(entry) ? entry['isSpecialized'] : undefined,

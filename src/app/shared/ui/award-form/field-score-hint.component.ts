@@ -23,6 +23,16 @@ export class FieldScoreHintComponent {
   @Input() open = false;
   /** نسخة مدمجة لصفوف الأنشطة وأزرار الرفع (خط أصغر وهوامش أقل). */
   @Input() compact = false;
+  /**
+   * وضع «ماذا ترفع؟» فقط: سطر ظاهر بلا طي وبلا شارة درجات —
+   * يُستخدم عند زر الإثبات حتى لا تتكرر الدرجات/الحد الأقصى عند كل ملف،
+   * فالحد يُقال مرة واحدة في هيدر القسم.
+   */
+  @Input() uploadOnly = false;
+  /** إخفاء عنوان السطر في الملخص (العنوان ظاهر أصلاً في هيدر القسم). */
+  @Input() hideTitle = false;
+  /** إخفاء شارة الدرجات في الملخص (الحد ظاهر أصلاً في هيدر القسم). */
+  @Input() hidePoints = false;
 
   get effectivePoints(): string {
     return this.hint?.points || this.points;

@@ -18,10 +18,7 @@
 }
 
 /* ===== مودال الملاحظة: هيدر مخصص + خطوات مرقّمة + فوتر ثابت ===== */
-.note-modal {
-  --app-modal-max-width: 640px;
-  --app-modal-max-height: calc(100dvh - 24px);
-}
+/* المقاس md المعتمد (640px) من app-modal نفسه */
 
 /* نفس توكينز الهيرو المعتمد .hero في styles.css */
 .note-modal-head {
@@ -141,8 +138,10 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  inline-size: 36px;
-  block-size: 36px;
+  inline-size: 40px;
+  min-inline-size: 40px;
+  block-size: 40px;
+  min-block-size: 40px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);

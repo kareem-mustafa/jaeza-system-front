@@ -1766,3 +1766,238 @@
   flex: 0 0 auto;
   min-height: 34px;
 }
+
+/* ══════════ توحيد التلميحات في كل صفحات التقييم (محكّم + استثناءات) ══════════
+   كتلة واحدة في نهاية evaluation-form.css العام ونسخ المحكّم الست المحلية
+   وexception-evaluation-detail، ببادئة .he-page لرفع الأسبقية على الأقدم.
+   الأنواع: إرشاد (مصباح/لهجة القسم) · محسوبة تلقائياً (آلة حاسبة/ذهبي) ·
+   بيانات بحث مرجعية (كتاب/متقطّع) · داخل حقل درجة (نسخة مضغوطة). */
+
+/* ── تلميح المعيار: صندوق إرشادي واضح بدل النص الرمادي العائم ── */
+.he-page .he-criterion-hint {
+  position: relative;
+  display: block;
+  margin: 6px 0 10px;
+  padding: 9px 12px;
+  padding-inline-start: 34px;
+  background: var(--sc-soft);
+  border: 1px solid var(--border-light);
+  border-inline-start: 3px solid var(--sc);
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.75;
+  color: var(--ink-soft);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.he-page .he-criterion-hint::before {
+  content: "\f0eb";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 11px;
+  font-size: 14px;
+  color: var(--sc);
+  pointer-events: none;
+}
+
+/* تلميح فارغ (لا نص من الباك) لا يترك فراغاً وهمياً */
+.he-page .he-criterion-hint:empty { display: none; }
+
+/* تلميح مباشر تحت رأس القسم (تصنيف مجموعات الأبحاث): بهوامش الصفوف */
+.he-page .he-section-card > .he-criterion-hint { margin: 14px 28px 2px; }
+
+/* سبب الدرجة المحسوبة تلقائياً: ذهبي مميّز عن الإرشاد العام */
+.he-page .he-hint--derived {
+  background: var(--gold-soft);
+  border-color: var(--gold-line);
+  border-inline-start-color: var(--gold);
+  color: var(--ink-soft);
+}
+.he-page .he-hint--derived::before {
+  content: "\f1ec";
+  color: var(--gold-text);
+}
+
+/* بيانات البحث المرجعية (اسم المجلة · الربع · التخصص): هادئة ومتقطّعة */
+.he-page .he-hint--meta {
+  background: var(--surface);
+  border-style: dashed;
+  border-inline-start-style: dashed;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.he-page .he-hint--meta::before {
+  content: "\f02d";
+  color: var(--muted);
+}
+
+/* تلميح داخل خلية الدرجة (أمام حقل إدخال): نسخة مضغوطة بنفس الهوية */
+.he-page .he-score-field .he-criterion-hint {
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  padding-inline-start: 29px;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.he-page .he-score-field .he-criterion-hint::before {
+  inset-inline-start: 10px;
+  top: 9px;
+  font-size: 12px;
+}
+.he-page .he-score-field > label { font-size: 13px; font-weight: 800; }
+
+/* ── بيانات الطلب المرجعية أسفل كل بند: رأس أوضح وفواصل بين الأزواج ── */
+.he-page .he-facts { background: var(--canvas); border-color: var(--border-strong); }
+.he-page .he-facts__head { padding: 10px 14px; gap: 10px; }
+.he-page .he-facts__title { font-size: 13px; font-weight: 800; }
+.he-page .he-facts__hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.he-page .he-facts__count { min-width: 24px; height: 22px; font-size: 11.5px; }
+.he-page .he-facts__list { padding: 8px 16px 11px; gap: 2px 26px; background: transparent; }
+.he-page .he-fact { padding: 6px 0; border-bottom: 1px dashed var(--border-light); }
+.he-page .he-fact__label { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.he-page .he-fact__value { font-size: 13px; }
+
+/* ── سطر توضيح القسم وشرائح الأعداد والسقوف ── */
+.he-page .he-section-head .he-section-sub {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.he-page .he-count-chip { font-size: 12.5px; padding: 4px 12px; }
+.he-page .he-max-chip,
+.he-page .he-quantity-chip { font-size: 13px; padding: 5px 14px; }
+
+/* ── تنبيهات الصفحة: أكبر وأوضح، ونوع تحذير مستقل عن الأزرق ── */
+.he-page .he-notice { align-items: flex-start; padding: 14px 18px; font-size: 13.5px; line-height: 1.75; }
+.he-page .he-notice > i { flex: 0 0 auto; margin-top: 3px; font-size: 18px; }
+.he-page .he-notice--warning {
+  background: var(--warning-soft);
+  border-color: var(--warning-line);
+  color: var(--warning-text);
+}
+
+/* ── رسالة خطأ الحقل: شريط خطأ صغير بأيقونة بدل سطر أحمر عائم ── */
+.he-page .he-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-line);
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.he-page .he-field-error::before {
+  content: "\f06a";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+/* ── حبّات الترويسة على الخلفية الداكنة: خلفية مقروءة لكل الحالات ── */
+.he-page .he-hero .he-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #fff;
+  font-size: 12.5px;
+  padding: 6px 14px;
+}
+.he-page .he-hero .he-pill--sector {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #fff;
+}
+.he-page .he-hero .he-pill--sector i { color: var(--gold-bright); }
+.he-page .he-hero .he-pill--warning {
+  background: var(--warning-soft);
+  border-color: var(--warning-line);
+  color: var(--warning-text);
+}
+
+/* ── الدرجة المحسوبة تلقائياً (بديل حقل الإدخال) ── */
+.he-page .he-auto-score { gap: 7px; padding: 13px 16px; font-size: 13.5px; line-height: 1.7; }
+.he-page .he-auto-score__reason { font-size: 12.5px; line-height: 1.7; color: var(--ink-soft); }
+.he-page .he-auto-score__total { font-size: 13.5px; }
+
+/* ── خلية درجة للعرض فقط (مشتقة/مرسومة في الاستثناءات): متقطّعة ووسم صريح ── */
+.he-page .he-score-cell--readonly .he-stepper {
+  border-style: dashed;
+  background: var(--surface-sunken);
+}
+.he-page .he-score-cell--readonly::after {
+  content: 'درجة محسوبة تلقائياً — للعرض فقط';
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-text);
+}
+
+/* ── كتلة أبحاث التفوق: إطار ذهبي موحّد بهوامش الصفوف ── */
+.he-page .he-research-block {
+  margin: 18px 28px 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--gold-soft), var(--surface));
+}
+.he-page .he-research-block__head {
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 14px;
+  padding-bottom: 11px;
+  border-bottom: 1px dashed var(--gold-line);
+}
+.he-page .he-research-block__head i { color: var(--gold-text); }
+
+/* ── راحة أثناء التحرير: لا قفز للبطاقات عند التمرير فوقها ── */
+.he-page .he-section-card:hover,
+.he-page .he-sidebar:hover { transform: none; box-shadow: var(--shadow-sm); }
+
+/* ── ملحوظة السقوف في الشريط الجانبي: شريط ذهبي مقروء ── */
+.he-page .he-sidebar__footnote {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+}
+
+/* ── عناوين البنود وحشو الصفوف: إيقاع أريح ── */
+.he-page .he-criterion-row { padding-top: 22px; padding-bottom: 22px; }
+.he-page .he-criterion-title { font-size: 16px; }
+
+/* ── تلميحات خاصة بالاستثناءات (تُتجاهل حيث لا توجد الكلاسات) ── */
+.he-page .exc-hero-status__hint { font-size: 12.5px; line-height: 1.7; color: var(--ink-soft); }
+.he-page .exc-status-note { font-size: 12.5px; line-height: 1.75; }
+
+@media (max-width: 960px) {
+  .he-page .he-research-block { margin-inline: 20px; }
+  .he-page .he-section-card > .he-criterion-hint { margin-inline: 20px; }
+}
+
+@media (max-width: 600px) {
+  /* التلميحات المرجعية تظهر على الجوال أيضاً — لا تُخفى */
+  .he-page .he-facts__hint { display: inline; }
+  .he-page .he-facts__list { grid-template-columns: 1fr; }
+  .he-page .he-criterion-hint { font-size: 13px; }
+}

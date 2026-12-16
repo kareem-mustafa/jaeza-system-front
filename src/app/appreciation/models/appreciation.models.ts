@@ -1,3 +1,4 @@
+import { awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
 /* ============================================================
    Appreciation - Model (جائزة الجامعة التقديرية — قطاع العلوم)
    المسار الأساسي: /appreciation/general/applications
@@ -344,18 +345,18 @@ export const APPRECIATION_EVALUATION_GROUPS: readonly AppreciationEvaluationGrou
   {
     key: 'scipScore',
     title: 'النشر العلمي الدولي',
-    maxTotal: 40,
+    maxTotal: awardSectionMaxOf('appreciation', 'internationalPublication') ?? 40,
     criteria: [
       {
         path: 'hindexScore',
         label: 'درجة مؤشر هيرش (H-index)',
-        max: 25,
+        max: awardItemMaxOf('appreciation', 'hindexScore') ?? 25,
         hint: 'نقطة لكل درجة h-index (بحد أقصى 25)',
       },
       {
         path: 'citationsScore',
         label: 'درجة الاقتباسات',
-        max: 15,
+        max: awardItemMaxOf('appreciation', 'citationsScore') ?? 15,
         hint: 'نقطة لكل 100 اقتباس كامل (بحد أقصى 15)',
       },
     ],
@@ -363,48 +364,48 @@ export const APPRECIATION_EVALUATION_GROUPS: readonly AppreciationEvaluationGrou
   {
     key: 'scientificActivity',
     title: 'النشاط العلمي',
-    maxTotal: 40,
+    maxTotal: awardSectionMaxOf('appreciation', 'scientificActivity') ?? 40,
     criteria: [
       {
         path: 'awardsGrantsPatents',
         label: 'الجوائز والمنح وبراءات الاختراع',
-        max: 5,
+        max: awardItemMaxOf('appreciation', 'awardsGrantsPatents') ?? 5,
         hint: 'عالمي=2، إقليمي=1، محلي=0.5 (جوائز الجامعة غير محسوبة)',
       },
       {
         path: 'scientificBodyMembership',
         label: 'العضوية في الهيئات العلمية',
-        max: 5,
+        max: awardItemMaxOf('appreciation', 'scientificBodyMembership') ?? 5,
         hint: 'هيئة تحرير Scopus/WOS=1، جمعية متخصصة=1، هيئة تحرير محلية=0.5',
       },
       {
         path: 'conferenceParticipation',
         label: 'المشاركة في المؤتمرات',
-        max: 5,
+        max: awardItemMaxOf('appreciation', 'conferenceParticipation') ?? 5,
         hint: 'مؤتمر دولي=1، محلي=0.5، تنظيم/رئاسة جلسة=0.5',
       },
       {
         path: 'thesisSupervision',
         label: 'الإشراف على الرسائل',
-        max: 5,
+        max: awardItemMaxOf('appreciation', 'thesisSupervision') ?? 5,
         hint: 'نقطة لكل 3 رسائل (نقاط كاملة فقط)',
       },
       {
         path: 'publishedWorks',
         label: 'مؤلفات علمية تم نشرها في دور نشر دولية',
-        max: 5,
+        max: awardItemMaxOf('appreciation', 'publishedWorks') ?? 5,
         hint: 'دولي=2، محلي=1، فصل كتاب=0.5، مراجعة=0.5',
       },
       {
         path: 'reviewActivities',
         label: 'أنشطة التحكيم والمراجعة',
-        max: 5,
+        max: awardItemMaxOf('appreciation', 'reviewActivities') ?? 5,
         hint: '0.5 لكل مجلة/رسالة/كتاب/لجنة ترقيات',
       },
       {
         path: 'fundedResearch',
         label: 'الحصول على المشروعات البحثية الممولة أو إنشاء مراكز ومعامل بحثية بالجامعة',
-        max: 10,
+        max: awardItemMaxOf('appreciation', 'fundedResearch') ?? 10,
         hint: 'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=1.5، باحث مشارك لمشروع ممول من الأكاديمية أو دولي=1، مشروع ممول من الجامعة=0.5، درجتان لكل معمل أو مركز بحثي متخصص — بحد أقصى 10',
       },
     ],
@@ -412,18 +413,18 @@ export const APPRECIATION_EVALUATION_GROUPS: readonly AppreciationEvaluationGrou
   {
     key: 'communityActivity',
     title: 'النشاط المجتمعي والمناصب الإدارية',
-    maxTotal: 20,
+    maxTotal: awardSectionMaxOf('appreciation', 'communityActivity') ?? 20,
     criteria: [
       {
         path: 'communityActivitySub',
         label: 'الأنشطة المجتمعية',
-        max: 15,
+        max: awardItemMaxOf('appreciation', 'communityActivitySub') ?? 15,
         hint: 'نقطة لكل نشاط له ملف إثبات',
       },
       {
         path: 'administrativePositions',
         label: 'المناصب الإدارية',
-        max: 5,
+        max: awardItemMaxOf('appreciation', 'administrativePositions') ?? 5,
         hint: 'رئيس/نائب رئيس جامعة=5، عميد/وكيل كلية=4، رئيس قسم/مدير برنامج=3 — المجموع بحد أقصى 5',
       },
     ],
@@ -597,26 +598,6 @@ export const APPRECIATION_PUBLICATION_SCOPE_LABELS: Record<AppreciationPublicati
   chapter: 'فصل في كتاب',
   review: 'بحث مرجعي (Review)',
 };
-
-/**
- * العنوان المعياري الوحيد لنشاط الأعمال الإنشائية في التقديرية-عام.
- * (كان يُضاف قديمًا كعنوان إضافي مكررًا «المشاركة في الأعمال الإنشائية» فتعارض
- * عند الإرسال والاستدعاء — الآن يُوحَّد على الصيغة المعيارية فقط.)
- */
-export const APPRECIATION_EXTRA_COMMUNITY_TITLE = 'المشاركة في الأعمال الإنشائية';
-
-/** أسماء أنشطة مجتمعية قديمة مخزّنة في مسودات سابقة ← الاسم المعياري الحالي. */
-export const APPRECIATION_COMMUNITY_TITLE_ALIASES: Record<string, string> = {
-  'المشروعات القومية': 'المشاريع القومية',
-  'مشاركة في أعمال إنشائية': 'المشاركة في الأعمال الإنشائية',
-  'استشارات وخدمات مجتمعية': 'استشارات وخدمات مجتمعية وثقافية',
-};
-
-/** تحويل أي اسم نشاط قديم لصيغته المعيارية (مطابق لباك التقديرية-عام). */
-export function normalizeAppreciationCommunityTitle(title: unknown): string {
-  const text = String(title ?? '').trim();
-  return APPRECIATION_COMMUNITY_TITLE_ALIASES[text] || text;
-}
 
 export const APPRECIATION_ADMIN_POSITION_POINTS: Record<string, number> = {
   'رئيس جامعة': 5,

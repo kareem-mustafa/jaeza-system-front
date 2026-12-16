@@ -165,14 +165,14 @@
             <button *ngIf="isHumanAward" type="button" class="btn btn--primary btn-human"
               [disabled]="isEligibilityBlocked"
               (click)="startHumanAwardApplication()"
-              title="تقديم طلب جديد على جائزة التفوق — قطاع العلوم الإنسانية">
+              title="تقديم طلب جديد على جائزة التفوق — قطاع العلوم الإنسانية" [appDisabledReason]="isEligibilityBlocked ? 'المتقدم مقيّد حاليًا ولا يمكن تنفيذ هذا الإجراء' : ''">
               <i class="fa-solid fa-people-group"></i>
               تقديم طلب جديد — قطاع العلوم الإنسانية
             </button>
 
             <button *ngIf="!isHumanAward" type="button" class="btn btn--primary"
               [disabled]="isEligibilityBlocked"
-              (click)="startNewApplication()" title="بدء طلب جديد على هذه الجائزة">
+              (click)="startNewApplication()" title="بدء طلب جديد على هذه الجائزة" [appDisabledReason]="isEligibilityBlocked ? 'المتقدم مقيّد حاليًا ولا يمكن تنفيذ هذا الإجراء' : ''">
               <i class="fa-solid fa-plus"></i>
               تقديم طلب جديد
             </button>
@@ -215,14 +215,14 @@
 
             <button *ngIf="isHumanAward" type="button" class="btn btn--primary btn-human"
               [disabled]="isEligibilityBlocked"
-              (click)="startHumanAwardApplication()" title="بدء طلب على جائزة التفوق — قطاع العلوم الإنسانية">
+              (click)="startHumanAwardApplication()" title="بدء طلب على جائزة التفوق — قطاع العلوم الإنسانية" [appDisabledReason]="isEligibilityBlocked ? 'المتقدم مقيّد حاليًا ولا يمكن تنفيذ هذا الإجراء' : ''">
               <i class="fa-solid fa-people-group"></i>
               بدء طلبك — قطاع العلوم الإنسانية
             </button>
 
             <button *ngIf="!isHumanAward" type="button" class="btn btn--primary"
               [disabled]="isEligibilityBlocked"
-              (click)="startNewApplication()" title="بدء طلبك جديد">
+              (click)="startNewApplication()" title="بدء طلبك جديد" [appDisabledReason]="isEligibilityBlocked ? 'المتقدم مقيّد حاليًا ولا يمكن تنفيذ هذا الإجراء' : ''">
               <i class="fa-solid fa-plus"></i>
               بدء طلبك جديد
             </button>
@@ -324,7 +324,11 @@
                   item.availability === 'open'
                     ? (item.hasApplied ? 'عرض / تقديم جديد' : 'فتح ' + item.title)
                     : getAwardItemStatus(item)
-                " [attr.aria-label]="'فتح ' + item.title">
+                " [attr.aria-label]="'فتح ' + item.title" [appDisabledReason]="
+                  item.availability === 'open'
+                    ? (item.hasApplied ? 'عرض / تقديم جديد' : 'فتح ' + item.title)
+                    : getAwardItemStatus(item)
+                ">
                 <i class="fa-solid fa-chevron-left"></i>
               </button>
             </div>

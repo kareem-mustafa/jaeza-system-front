@@ -40,18 +40,18 @@ export const TEAM_MEMBERS: readonly TeamMember[] = [
   {
     name: 'أ.م.د سامح محمد مصطفى',
     role: 'مشرف التطبيق',
-    image: 'assets/img/samih.png',
+    image: 'assets/img/samih.jpg',
     fallbackIcon: 'fa-solid fa-user',
   },
   {
     name: 'م. مصطفى أسامة',
     role: 'مهندس برمجيات',
-    image: 'assets/img/Mustafa-Osama.png',
+    image: 'assets/img/Mustafa-Osama.jpg',
     fallbackIcon: 'fa-solid fa-user',
   },
   {
     name: 'م. كريم مصطفى',
-    role: ' مهندس برمجيات',
+    role: 'مهندس برمجيات',
     image: 'assets/img/Kareem-Elkady.jpeg',
     fallbackIcon: 'fa-solid fa-user',
   },

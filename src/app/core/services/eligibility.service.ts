@@ -40,7 +40,7 @@ export interface ParticipationRecord {
   submissionYear: number | null;
   submittedAt: string | null;
   applicationStatus: string | null;
-  source: 'submission' | 'backfill' | string;
+  source: 'submission' | string;
   note: string | null;
   manuallyEditedAt?: string | null;
   manuallyEditedBy?: string | null;

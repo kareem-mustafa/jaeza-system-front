@@ -9,6 +9,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, takeUntil, finalize } from 'rxjs';
 import { loadAllUsers } from '../../core/utils/load-all-users';
+import { AWARD_SCORING, awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
 import { forkJoin, map, switchMap, catchError, of } from 'rxjs';
 
 import { SuperiorityService } from '../services/superiority.service';
@@ -107,6 +108,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
 
   // Judges modal
   showJudgeModal = false;
+  showFourthPanel = false;
   selectedJudgeIds: string[] = [];
   savingJudges = false;
   judgeAssignmentError: string | null = null;
@@ -229,7 +231,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
             }),
           )
         : of(null),
-      summary: this.canViewEvaluationSummary
+      summary: this.shouldFetchSummary
         ? this.service.getEvaluationSummary(appId).pipe(
             catchError((err) => {
               if (!isErrorPresentedGlobally(err)) {
@@ -250,7 +252,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
             ? this.service.getMyEvaluation(appId).pipe(catchError(() => of(null)))
             : of(null);
           const wantsReports =
-            this.allowedActions.canViewReports.allowed && !this.isJudgeOwner;
+            this.canSeeReports && !this.isJudgeOwner;
           if (wantsReports) this.reportsLoading = true;
           const reports$ = wantsReports
             ? this.reportsService.getReportsByApplication(appId).pipe(
@@ -292,8 +294,9 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
           }
           this.applyMyEvaluation(extra.mine);
           if (extra.reports) {
-            this.applicationReports = (extra.reports as any)?.data || [];
+            this.applicationReports = this.filterReportsForViewer((extra.reports as any)?.data || []);
           }
+          setTimeout(() => this.setupScrollSpy());
           this.cdr.markForCheck();
           setTimeout(() => this.setupScrollSpy(), 0);
         },
@@ -362,6 +365,11 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
+  /** الملخص ومتوسطات البنود يُجلبان لكل الأدوار (المتوسطات في جدول الدرجات لأي دور). */
+  get shouldFetchSummary(): boolean {
+    return true;
+  }
+
   get canViewEvaluationSummary(): boolean {
     // الملخّص مخصص للإدارة (المشرف) فقط؛ إذ لا يملك صاحب الطلب
     // ولا المحكّم غير المعيَّن صلاحية عرضه، ومحاولة جلبه تنتج 403
@@ -390,8 +398,19 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
   }
 
   /** عرض قسم «التقارير والمستندات» (صلاحية عرض التقارير وليس محكّمًا صاحب الطلب). */
+  get canSeeReports(): boolean {
+    return (
+      this.currentRole === 'admin' ||
+      this.currentRole === 'supervisor' ||
+      this.isJudgeNotApplicant ||
+      (this.currentRole === 'applicant' && this.isOwner)
+    );
+  }
+
   get showReportsSection(): boolean {
-    return this.allowedActions.canViewReports.allowed && !this.isJudgeOwner;
+    return (this.allowedActions.canViewReports.allowed ||
+        (this.currentRole === 'applicant' && this.isOwner)) &&
+        !this.isJudgeOwner;
   }
 
   reportDate(report: Report): string {
@@ -490,7 +509,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     }
 
     if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
-      return this.allowedActions.canEdit.allowed;
+      return true;
     }
 
     if (this.currentRole === 'judge') {
@@ -777,6 +796,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
       )
       .subscribe({
         next: () => {
+          this.closeFourthPanel();
           this.notificationService.showSuccess(
             'تم تعيين المحكّم الرابع بنجاح',
             'تم بنجاح',
@@ -790,6 +810,18 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
           this.cdr.markForCheck();
         },
       });
+  }
+
+  /** فتح حالة المحكّم الرابع في نافذة مستقلة (ظاهرة بدون تمرير الصفحة). */
+  openFourthPanel(): void {
+    if (!this.canAssignJudges) return;
+    this.showFourthPanel = true;
+    this.cdr.markForCheck();
+  }
+
+  closeFourthPanel(): void {
+    this.showFourthPanel = false;
+    this.cdr.markForCheck();
   }
 
   openJudgeModal(): void {
@@ -1218,7 +1250,55 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
   }
 
   // ─────────────────────────────── Reports ─────────────────────────
-  private loadApplicationReports(): void {
+    /** فلترة قائمة التقارير حسب دور المشاهِد (متقدم: مشرف فقط — محكّم: هو + المشرف — إدارة: الكل). */
+  private filterReportsForViewer(all: any[]): any[] {
+    const roleOf = (r: any): string =>
+      String(r?.ownerRole || r?.createdBy?.role || r?.uploadedBy?.role || '').toLowerCase();
+    const isSupervisorReport = (r: any): boolean => roleOf(r) === 'supervisor';
+
+    if (this.currentRole === 'applicant') {
+      return (all || []).filter(isSupervisorReport);
+    }
+    if (this.currentRole !== 'judge') {
+      return all || [];
+    }
+
+    const user = this.authService.getCurrentUser() as any;
+    const myId = String(user?.id || '');
+    const norm = (s: unknown): string =>
+      String(s ?? '')
+        .replace(/[_\s]+/g, ' ')
+        .replace(/[\u200e\u200f\u200b]/g, '')
+        .trim()
+        .toLowerCase();
+    const myName = norm(user?.fullName);
+    const nameCore = myName
+      .split(' ')
+      .filter((w) => w && w.replace(/[./\\-]/g, '') !== 'د' && w !== 'dr' && w.length > 1)
+      .join(' ');
+
+    const ownerId = (r: any): string => {
+      const cand =
+        r?.judgeId ?? r?.judge ?? r?.createdBy ?? r?.generatedBy ?? r?.ownerId ?? r?.uploadedBy;
+      return typeof cand === 'object' && cand !== null
+        ? String((cand as any)._id || '')
+        : String(cand || '');
+    };
+
+    return (all || []).filter((r: any) => {
+      if (isSupervisorReport(r)) return true;
+      const owner = ownerId(r);
+      if (owner) return owner === myId;
+      const fn = norm(r?.filename);
+      if (!fn) return false;
+      return (
+        (!!myName && fn.includes(myName)) ||
+        (!!nameCore && fn.includes(nameCore))
+      );
+    });
+  }
+
+private loadApplicationReports(): void {
     if (!this.applicationId) return;
     this.reportsLoading = true;
     this.reportsError = null;
@@ -1235,7 +1315,8 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
       )
       .subscribe({
         next: (res) => {
-          this.applicationReports = (res as any)?.data || [];
+          const all = (res as any)?.data || [];
+          this.applicationReports = this.filterReportsForViewer(all);
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -1642,6 +1723,14 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
         : null;
     }
 
+    // المتقدم لا يرى الدرجة النهائية قبل اعتماد رئيس اللجنة (evaluated / finished)
+    if (this.currentRole === 'applicant' || this.isJudgeOwner) {
+      const appStatus = String((this.application as any)?.status || '');
+      if (!['evaluated', 'finished', 'grievance', 'grievance_editing'].includes(appStatus)) {
+        return null;
+      }
+    }
+
     const appScore = (this.application as any)?.finalAvgScore;
     if (
       appScore !== null &&
@@ -1849,7 +1938,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
       },
     ];
 
-    if (this.canViewJudgeSections) {
+    if (this.canViewEvaluations) {
       stats.push({
         key: 'judges',
         label: 'المحكّمون (أنهوا / الإجمالي)',
@@ -2080,12 +2169,14 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     label: string;
     icon: string;
     count: number | null;
+    group?: boolean;
   }> {
     const links: Array<{
       id: string;
       label: string;
       icon: string;
       count: number | null;
+    group?: boolean;
     }> = [
       {
         id: 'sec-overview',
@@ -2099,6 +2190,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
         icon: 'fa-id-card',
         count: null,
       },
+      { id: '__group__', label: 'بيانات الطلب', icon: '', count: null, group: true },
       {
         id: 'sec-research',
         label: 'النشر العلمي الدولي',
@@ -2135,7 +2227,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
         id: 'sec-judges',
         label: this.currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات',
         icon: 'fa-user-tie',
-        count: this.getJudges().length,
+        count: this.currentRole === 'judge' ? null : this.getJudges().length,
       });
     }
     if (this.showReportsSection) {
@@ -2147,7 +2239,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
       });
     }
     links.push({
-      id: 'sec-method',
+      id: 'sec-scoring',
       label: 'طريقة احتساب الدرجات',
       icon: 'fa-chart-pie',
       count: null,
@@ -2598,17 +2690,17 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
   }> = [
     {
       key: 'scipScore.hindexScore',
-      max: 20,
+      max: awardItemMaxOf('superiority', 'hindexScore') ?? 20,
       method: ['درجة لكل H-index واحد (موقع Scopus)', 'بحد أقصى 20 درجة'],
     },
     {
       key: 'scipScore.citationsScore',
-      max: 15,
+      max: awardItemMaxOf('superiority', 'citationsScore') ?? 15,
       method: ['درجة لكل 50 استشهادًا كاملًا (Citations)', 'بحد أقصى 15 درجة'],
     },
     {
       key: 'internationalResearchEvaluationScore.quartileScore',
-      max: 20,
+      max: awardItemMaxOf('superiority', 'quartileScore') ?? 20,
       method: [
         'حسب تصنيف المجلة وقت النشر في Web of Science (WOS):',
         'Q1 = 4 درجات، Q2 = 3، Q3 = 2، Q4 = 1 — لكل بحث',
@@ -2617,7 +2709,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'internationalResearchEvaluationScore.researchRoleScore',
-      max: 10,
+      max: awardItemMaxOf('superiority', 'researchRoleScore') ?? 10,
       method: [
         'الباحث الوحيد = 2 درجات',
         'الباحث المراسل = درجة واحدة',
@@ -2626,7 +2718,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'scientificActivity.awardsGrantsPatents',
-      max: 6,
+      max: awardItemMaxOf('superiority', 'awardsGrantsPatents') ?? 6,
       method: [
         'درجتان للجوائز والمنح وبراءات الاختراع العالمية',
         'درجة للجوائز والمنح الإقليمية',
@@ -2636,7 +2728,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'scientificActivity.scientificBodyMembership',
-      max: 4,
+      max: awardItemMaxOf('superiority', 'scientificBodyMembership') ?? 4,
       method: [
         'درجة للانضمام لهيئة تحرير مجلة دولية مدرجة في Scopus أو WOS',
         'درجة لعضوية الجمعيات العلمية الدولية المتخصصة',
@@ -2645,7 +2737,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'scientificActivity.conferenceParticipation',
-      max: 4,
+      max: awardItemMaxOf('superiority', 'conferenceParticipation') ?? 4,
       method: [
         'درجة لحضور مؤتمر دولي بإلقاء بحث',
         'نصف درجة لحضور مؤتمر محلي بإلقاء بحث',
@@ -2654,12 +2746,12 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'scientificActivity.thesisSupervision',
-      max: 4,
+      max: awardItemMaxOf('superiority', 'thesisSupervision') ?? 4,
       method: ['درجة لكل 3 رسائل علمية (ماجستير أو دكتوراه)'],
     },
     {
       key: 'scientificActivity.publishedWorks',
-      max: 3,
+      max: awardItemMaxOf('superiority', 'publishedWorks') ?? 3,
       method: [
         'درجتان لكتاب منشور دوليًا',
         'درجة لكتاب منشور محليًا',
@@ -2669,7 +2761,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'scientificActivity.reviewActivities',
-      max: 3,
+      max: awardItemMaxOf('superiority', 'reviewActivities') ?? 3,
       method: [
         'نصف درجة لكل مجلة دولية مدرجة في Scopus أو WOS يُحكّم لها',
         'نصف درجة لتحكيم رسالة علمية أو كتاب منشور دوليًا',
@@ -2677,7 +2769,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'scientificActivity.fundedResearch',
-      max: 6,
+      max: awardItemMaxOf('superiority', 'fundedResearch') ?? 6,
       method: [
         'درجة للباحث الرئيسي في مشروع ممول من الأكاديمية أو تمويل دولي',
         'نصف درجة للباحث المشارك في مشروع ممول من الأكاديمية أو دوليًا',
@@ -2686,7 +2778,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     },
     {
       key: 'scientificActivity.communityActivities',
-      max: 5,
+      max: awardItemMaxOf('superiority', 'communityActivities') ?? 5,
       method: ['درجة لكل نشاط مختلف'],
     },
   ];
@@ -2711,6 +2803,32 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
       this.scoringCriteria.find((c) => c.key === key)?.method ??
       []
     );
+  }
+
+  /** متوسطات المحكمين بمفاتيح بنود دليل الدرجات (للعرض داخل بطاقات البنود لكل الأدوار). */
+  get scoringAverageByItem(): Record<string, number | string> {
+    const map: Record<string, number | string> = {};
+    const scoringRowKeys: string[] = (this as any).scoringCriteria?.map((r: any) => r.key) || [];
+    const specials: Record<string, string> = {
+      councilApprovedResearch: 'councilApprovedResearchScore',
+      internationalResearchEvaluation: 'internationalResearchScore',
+      academicActivities: 'scientificActivity.publishedWorks_reviewActivities_thesisSupervision',
+    };
+    const guideKeys: string[] = (AWARD_SCORING['superiority']?.sections || []).flatMap((s) => s.items).map((i) => i.key);
+    for (const g of guideKeys) {
+      const matchedKey =
+        specials[g] ||
+        scoringRowKeys.find(
+          (k) => k === g || k === `scientificActivity.${g}` || k.split('.').pop() === g || k === `${g}Score`,
+        );
+      if (matchedKey) {
+        const v = this.getAverageJudgeScore(matchedKey);
+        if (v !== '—') map[g] = v;
+      }
+    }
+    const fin = this.getAverageJudgeScore('finalScore');
+    if (fin !== '—') map['__final'] = fin;
+    return map;
   }
 
   getAverageJudgeScore(key?: string | null): number | string {
@@ -2743,7 +2861,22 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
       }
     }
 
-    return count > 0 ? this.round2(sum / count) : '—';
+    if (count > 0) return this.round2(sum / count);
+
+    // عند عدم توفر التقييمات كاملة (متقدم/محكّم): من متوسطات الملخص من الباك
+    const avgs = (this.evaluationSummary as any)?.scoreAverages;
+    if (avgs && key) {
+      let cur: any = avgs;
+      for (const part of key.split('.')) {
+        if (cur === null || typeof cur !== 'object') {
+          cur = undefined;
+          break;
+        }
+        cur = cur[part];
+      }
+      if (typeof cur === 'number' && Number.isFinite(cur)) return this.round2(cur);
+    }
+    return '—';
   }
 
   // ─────────────────────────────── Helpers ─────────────────────────

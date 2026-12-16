@@ -125,6 +125,22 @@
   }
 }
 
+/* وضع «ماذا ترفع؟» فقط — عند زر الإثبات: سطر هادئ ظاهر بلا طي وبلا درجات */
+.fsh--upload {
+  border-style: dashed;
+  background: transparent;
+}
+
+.fsh__upload-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
 /* نسخة مدمجة: صفوف الأنشطة وأزرار الرفع داخل الشبكات الضيقة */
 .fsh--compact > .fsh__summary {
   padding: 4px 8px;

@@ -19,6 +19,7 @@ import {
   of,
 } from 'rxjs';
 import { loadAllUsers } from '../../core/utils/load-all-users';
+import { AWARD_SCORING, awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
 
 import { AppreciationService } from '../services/appreciation.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -50,7 +51,6 @@ import {
   AppreciationActivityField,
   AppreciationActivityGroup,
   AppreciationScientificActivity,
-  normalizeAppreciationCommunityTitle,
 } from '../models/appreciation.models';
 import {
   getComponentErrorMessage,
@@ -377,7 +377,7 @@ export class AppreciationApplicationDetailsComponent
             }),
           )
         : of(null),
-      summary: this.canViewEvaluationSummary
+      summary: this.shouldFetchSummary
         ? this.service.getEvaluationSummary(appId).pipe(
             catchError((err) => {
               if (!isErrorPresentedGlobally(err)) {
@@ -398,7 +398,7 @@ export class AppreciationApplicationDetailsComponent
             ? this.service.getMyEvaluation(appId).pipe(catchError(() => of(null)))
             : of(null);
           const wantsReports =
-            this.allowedActions.canViewReports.allowed && !this.isJudgeOwner;
+            this.canSeeReports && !this.isJudgeOwner;
           if (wantsReports) this.reportsLoading = true;
           const reports$ = wantsReports
             ? this.reportsService.getReportsByApplication(appId).pipe(
@@ -440,8 +440,9 @@ export class AppreciationApplicationDetailsComponent
           }
           this.applyMyEvaluation(extra.mine);
           if (extra.reports) {
-            this.applicationReports = (extra.reports as any)?.data || [];
+            this.applicationReports = this.filterReportsForViewer((extra.reports as any)?.data || []);
           }
+          setTimeout(() => this.setupScrollSpy());
           this.cdr.markForCheck();
           setTimeout(() => this.setupScrollSpy(), 0);
         },
@@ -515,6 +516,11 @@ export class AppreciationApplicationDetailsComponent
 
   get canManageEvaluations(): boolean {
     return this.currentRole === 'supervisor' || this.currentRole === 'admin';
+  }
+
+  /** الملخص ومتوسطات البنود يُجلبان لكل الأدوار (المتوسطات في جدول الدرجات لأي دور). */
+  get shouldFetchSummary(): boolean {
+    return true;
   }
 
   get canViewEvaluationSummary(): boolean {
@@ -627,7 +633,7 @@ export class AppreciationApplicationDetailsComponent
     }
 
     if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
-      return this.allowedActions.canEdit.allowed;
+      return true;
     }
 
     if (this.currentRole === 'judge') {
@@ -1138,9 +1144,9 @@ export class AppreciationApplicationDetailsComponent
   }
 
   /** تعيين المحكّم الرابع من قائمة المودال: يُضاف آخرًا فيصبح صاحب خانة fourth. */
-  assignFourthJudge(): void {
+  assignFourthJudge(judgeId?: string): void {
     if (!this.applicationId || !this.canAssignJudges || !this.isAwardClosed) return;
-    const fourthId = String(this.fourthJudgeCandidateId || '');
+    const fourthId = String(judgeId || this.fourthJudgeCandidateId || '');
     if (!fourthId) return;
     if (fourthId === this.applicantIdValue) {
       this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
@@ -1530,7 +1536,55 @@ export class AppreciationApplicationDetailsComponent
   }
 
   // ─────────────────────────────── Reports ─────────────────────────
-  private loadApplicationReports(): void {
+    /** فلترة قائمة التقارير حسب دور المشاهِد (متقدم: مشرف فقط — محكّم: هو + المشرف — إدارة: الكل). */
+  private filterReportsForViewer(all: any[]): any[] {
+    const roleOf = (r: any): string =>
+      String(r?.ownerRole || r?.createdBy?.role || r?.uploadedBy?.role || '').toLowerCase();
+    const isSupervisorReport = (r: any): boolean => roleOf(r) === 'supervisor';
+
+    if (this.currentRole === 'applicant') {
+      return (all || []).filter(isSupervisorReport);
+    }
+    if (this.currentRole !== 'judge') {
+      return all || [];
+    }
+
+    const user = this.authService.getCurrentUser() as any;
+    const myId = String(user?.id || '');
+    const norm = (s: unknown): string =>
+      String(s ?? '')
+        .replace(/[_\s]+/g, ' ')
+        .replace(/[\u200e\u200f\u200b]/g, '')
+        .trim()
+        .toLowerCase();
+    const myName = norm(user?.fullName);
+    const nameCore = myName
+      .split(' ')
+      .filter((w) => w && w.replace(/[./\\-]/g, '') !== 'د' && w !== 'dr' && w.length > 1)
+      .join(' ');
+
+    const ownerId = (r: any): string => {
+      const cand =
+        r?.judgeId ?? r?.judge ?? r?.createdBy ?? r?.generatedBy ?? r?.ownerId ?? r?.uploadedBy;
+      return typeof cand === 'object' && cand !== null
+        ? String((cand as any)._id || '')
+        : String(cand || '');
+    };
+
+    return (all || []).filter((r: any) => {
+      if (isSupervisorReport(r)) return true;
+      const owner = ownerId(r);
+      if (owner) return owner === myId;
+      const fn = norm(r?.filename);
+      if (!fn) return false;
+      return (
+        (!!myName && fn.includes(myName)) ||
+        (!!nameCore && fn.includes(nameCore))
+      );
+    });
+  }
+
+private loadApplicationReports(): void {
     if (!this.applicationId) return;
     this.reportsLoading = true;
     this.reportsError = null;
@@ -1547,7 +1601,8 @@ export class AppreciationApplicationDetailsComponent
       )
       .subscribe({
         next: (res) => {
-          this.applicationReports = (res as any)?.data || [];
+          const all = (res as any)?.data || [];
+          this.applicationReports = this.filterReportsForViewer(all);
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -1561,8 +1616,19 @@ export class AppreciationApplicationDetailsComponent
   }
 
   /** يظهر قسم التقارير والمستندات لكل من يملك صلاحية عرض التقارير. */
+  get canSeeReports(): boolean {
+    return (
+      this.currentRole === 'admin' ||
+      this.currentRole === 'supervisor' ||
+      this.isJudgeNotApplicant ||
+      (this.currentRole === 'applicant' && this.isOwner)
+    );
+  }
+
   get showReportsSection(): boolean {
-    return this.allowedActions.canViewReports.allowed && !this.isJudgeOwner;
+    return (this.allowedActions.canViewReports.allowed ||
+        (this.currentRole === 'applicant' && this.isOwner)) &&
+        !this.isJudgeOwner;
   }
 
   reportDate(report: Report): string {
@@ -1932,6 +1998,14 @@ export class AppreciationApplicationDetailsComponent
     }
 
     // المتوسط النهائي يُقرأ من مستند الطلب فقط.
+    // المتقدم لا يرى الدرجة النهائية قبل اعتماد رئيس اللجنة (evaluated / finished)
+    if (this.currentRole === 'applicant' || this.isJudgeOwner) {
+      const appStatus = String((this.application as any)?.status || '');
+      if (!['evaluated', 'finished', 'grievance', 'grievance_editing'].includes(appStatus)) {
+        return null;
+      }
+    }
+
     const appScore = (this.application as any)?.finalAvgScore;
     if (
       appScore !== null &&
@@ -2288,7 +2362,7 @@ export class AppreciationApplicationDetailsComponent
       },
     ];
 
-    if (this.canViewJudgeSections) {
+    if (this.canViewEvaluations) {
       stats.push({
         key: 'judges',
         label: 'المحكّمون (أنهوا / الإجمالي)',
@@ -2376,12 +2450,14 @@ export class AppreciationApplicationDetailsComponent
     label: string;
     icon: string;
     count: number | null;
+    group?: boolean;
   }> {
     const links: Array<{
       id: string;
       label: string;
       icon: string;
       count: number | null;
+    group?: boolean;
     }> = [
       {
         id: 'sec-overview',
@@ -2401,7 +2477,7 @@ export class AppreciationApplicationDetailsComponent
         id: 'sec-judges',
         label: this.currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات',
         icon: 'fa-user-tie',
-        count: this.visibleJudges.length,
+        count: this.currentRole === 'judge' ? null : this.visibleJudges.length,
       });
     }
     if (this.showReportsSection) {
@@ -2414,11 +2490,12 @@ export class AppreciationApplicationDetailsComponent
     }
     links.push(
       {
-        id: 'sec-method',
+        id: 'sec-scoring',
         label: 'طريقة احتساب الدرجات',
         icon: 'fa-chart-pie',
         count: null,
       },
+      { id: '__group__', label: 'بيانات الطلب', icon: '', count: null, group: true },
       {
         id: 'sec-research',
         label: 'النشر العلمي الدولي',
@@ -2581,12 +2658,11 @@ export class AppreciationApplicationDetailsComponent
   }
 
   getCommunityActivities(): AppreciationCommunityActivity[] {
-    // عرض موحّد: الأسماء القديمة المخزّنة تظهر بصيغتها المعيارية الحالية.
     const rows = this.application?.scientificActivity?.communityActivities || [];
     return rows.map((item) => {
       const rawTitles: unknown[] = Array.isArray(item.title) ? item.title : [item.title];
       const titles = rawTitles
-        .map((t) => normalizeAppreciationCommunityTitle(t))
+        .map((t) => String(t ?? ''))
         .filter((t) => !!t);
       return { ...item, title: titles };
     });
@@ -3032,22 +3108,22 @@ export class AppreciationApplicationDetailsComponent
   }> = [
     {
       key: 'scipScore.hindexScore',
-      max: 25,
+      max: awardItemMaxOf('appreciation', 'hindexScore') ?? 25,
       method: ['درجة لكل درجة h-index', 'بحد أقصى 25 درجة'],
     },
     {
       key: 'scipScore.citationsScore',
-      max: 15,
+      max: awardItemMaxOf('appreciation', 'citationsScore') ?? 15,
       method: ['درجة لكل 100 استشهاد كامل', 'بحد أقصى 15 درجة'],
     },
     {
       key: 'scientificActivity.awardsGrantsPatents',
-      max: 5,
+      max: awardItemMaxOf('appreciation', 'awardsGrantsPatents') ?? 5,
       method: ['عالمي = 2، إقليمي = 1، محلي = 0.5', 'لا تُحتسب جوائز الجامعة'],
     },
     {
       key: 'scientificActivity.scientificBodyMembership',
-      max: 5,
+      max: awardItemMaxOf('appreciation', 'scientificBodyMembership') ?? 5,
       method: [
         'هيئة تحرير Scopus/WOS = 1',
         'جمعية متخصصة = 1',
@@ -3056,27 +3132,27 @@ export class AppreciationApplicationDetailsComponent
     },
     {
       key: 'scientificActivity.conferenceParticipation',
-      max: 5,
+      max: awardItemMaxOf('appreciation', 'conferenceParticipation') ?? 5,
       method: ['مؤتمر دولي = 1', 'مؤتمر محلي = 0.5', 'تنظيم/رئاسة جلسة = 0.5'],
     },
     {
       key: 'scientificActivity.thesisSupervision',
-      max: 5,
+      max: awardItemMaxOf('appreciation', 'thesisSupervision') ?? 5,
       method: ['نقطة لكل 3 رسائل (نقاط كاملة فقط)'],
     },
     {
       key: 'scientificActivity.publishedWorks',
-      max: 5,
+      max: awardItemMaxOf('appreciation', 'publishedWorks') ?? 5,
       method: ['دولي = 2', 'محلي = 1', 'فصل كتاب = 0.5', 'مراجعة = 0.5'],
     },
     {
       key: 'scientificActivity.reviewActivities',
-      max: 5,
+      max: awardItemMaxOf('appreciation', 'reviewActivities') ?? 5,
       method: ['0.5 لكل مجلة/رسالة/كتاب/لجنة ترقيات'],
     },
     {
       key: 'scientificActivity.fundedResearch',
-      max: 10,
+      max: awardItemMaxOf('appreciation', 'fundedResearch') ?? 10,
       method: [
         'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي = 1.5',
         'باحث مشارك لمشروع ممول من الأكاديمية أو دولي = 1',
@@ -3086,12 +3162,12 @@ export class AppreciationApplicationDetailsComponent
     },
     {
       key: 'communityActivity.communityActivitySub',
-      max: 15,
+      max: awardItemMaxOf('appreciation', 'communityActivitySub') ?? 15,
       method: ['نقطة لكل نشاط له ملف إثبات'],
     },
     {
       key: 'communityActivity.administrativePositions',
-      max: 5,
+      max: awardItemMaxOf('appreciation', 'administrativePositions') ?? 5,
       method: [
         'رئيس/نائب رئيس جامعة = 5',
         'عميد/وكيل كلية = 4',
@@ -3119,9 +3195,9 @@ export class AppreciationApplicationDetailsComponent
   }> {
     const rows: Array<{ key: string; method: string[]; max: number }> = [];
     const sections: Array<[string, string, number]> = [
-      ['scipScore.', 'scipScore.total', 40],
-      ['scientificActivity.', 'scientificActivity.total', 40],
-      ['communityActivity.', 'communityActivity.total', 20],
+      ['scipScore.', 'scipScore.total', awardSectionMaxOf('appreciation', 'internationalPublication') ?? 40],
+      ['scientificActivity.', 'scientificActivity.total', awardSectionMaxOf('appreciation', 'scientificActivity') ?? 40],
+      ['communityActivity.', 'communityActivity.total', awardSectionMaxOf('appreciation', 'communityActivity') ?? 20],
     ];
     for (const [prefix, totalKey, max] of sections) {
       rows.push(
@@ -3132,7 +3208,7 @@ export class AppreciationApplicationDetailsComponent
     rows.push({
       key: 'finalScore',
       method: this.totalMethods['finalScore'],
-      max: 100,
+      max: AWARD_SCORING['appreciation'].total,
     });
     return rows;
   }
@@ -3148,6 +3224,32 @@ export class AppreciationApplicationDetailsComponent
       this.scoringCriteria.find((c) => c.key === key)?.method ??
       []
     );
+  }
+
+  /** متوسطات المحكمين بمفاتيح بنود دليل الدرجات (للعرض داخل بطاقات البنود لكل الأدوار). */
+  get scoringAverageByItem(): Record<string, number | string> {
+    const map: Record<string, number | string> = {};
+    const scoringRowKeys: string[] = this.scoringRows.map((r) => r.key);
+    const specials: Record<string, string> = {
+      councilApprovedResearch: 'councilApprovedResearchScore',
+      internationalResearchEvaluation: 'internationalResearchScore',
+      academicActivities: 'scientificActivity.publishedWorks_reviewActivities_thesisSupervision',
+    };
+    const guideKeys: string[] = (AWARD_SCORING['appreciation']?.sections || []).flatMap((s) => s.items).map((i) => i.key);
+    for (const g of guideKeys) {
+      const matchedKey =
+        specials[g] ||
+        scoringRowKeys.find(
+          (k) => k === g || k === `scientificActivity.${g}` || k.split('.').pop() === g || k === `${g}Score`,
+        );
+      if (matchedKey) {
+        const v = this.getAverageJudgeScore(matchedKey);
+        if (v !== '—') map[g] = v;
+      }
+    }
+    const fin = this.getAverageJudgeScore('finalScore');
+    if (fin !== '—') map['__final'] = fin;
+    return map;
   }
 
   getAverageJudgeScore(key?: string | null): number | string {
@@ -3180,7 +3282,22 @@ export class AppreciationApplicationDetailsComponent
       }
     }
 
-    return count > 0 ? this.round2(sum / count) : '—';
+    if (count > 0) return this.round2(sum / count);
+
+    // عند عدم توفر التقييمات كاملة (متقدم/محكّم): من متوسطات الملخص من الباك
+    const avgs = (this.evaluationSummary as any)?.scoreAverages;
+    if (avgs && key) {
+      let cur: any = avgs;
+      for (const part of key.split('.')) {
+        if (cur === null || typeof cur !== 'object') {
+          cur = undefined;
+          break;
+        }
+        cur = cur[part];
+      }
+      if (typeof cur === 'number' && Number.isFinite(cur)) return this.round2(cur);
+    }
+    return '—';
   }
 
   // ─────────────────────────────── Helpers ─────────────────────────

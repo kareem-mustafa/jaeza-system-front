@@ -6,6 +6,7 @@ import { CategoryService } from '../../core/services/category.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { Category } from '../../core/models/category';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { displaySectorTitle, SCIENCE_SECTOR_TITLE } from '../../core/utils/sector-kind';
 
 interface SectorMeta {
   icon: string;
@@ -19,7 +20,8 @@ const HUMANITIES: SectorMeta = {
 
 const SCIENCES: SectorMeta = {
   icon: 'fa-flask',
-  description: 'يشمل تخصصات العلوم الطبيعية والتطبيقية والهندسة والطب والحاسوب.',
+  description:
+    'يشمل العلوم الأساسية والهندسية، والعلوم الزراعية والبيطرية، والعلوم الطبية.',
 };
 
 const DEFAULT_META: SectorMeta = {
@@ -116,7 +118,7 @@ export class SelectSectorComponent implements OnInit {
   }
 
   getSectorTitle(category: Category): string {
-    return category?.title || '';
+    return displaySectorTitle(category?.title);
   }
 
   getSectorDescription(category: Category): string {
@@ -131,7 +133,7 @@ export class SelectSectorComponent implements OnInit {
     const title = normalize(category?.title);
 
     if (title.includes('الانسانيه')) return HUMANITIES;
-    if (title.includes('التطبيقي')) return SCIENCES;
+    if (displaySectorTitle(category?.title) === SCIENCE_SECTOR_TITLE) return SCIENCES;
     return DEFAULT_META;
   }
 }

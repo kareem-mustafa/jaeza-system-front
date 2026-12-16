@@ -21,7 +21,7 @@
     <button type="button" class="btn btn--create btn-hero-add"
             (click)="openAddModal()"
             [disabled]="!fixedPrize"
-            title="إضافة جائزة فرعية جديدة">
+            title="إضافة جائزة فرعية جديدة" [appDisabledReason]="!fixedPrize ? 'لم يتم تحديد الجائزة بعد' : ''">
       <span class="btn-hero-add__icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
       <span>إضافة جائزة فرعية</span>
     </button>
@@ -302,7 +302,7 @@
               </p>
               <p class="empty-subtitle">ابدأ بإضافة جائزة فرعية جديدة</p>
               <button type="button" class="btn btn--create empty-cta"
-                      (click)="openAddModal()" [disabled]="!fixedPrize">
+                      (click)="openAddModal()" [disabled]="!fixedPrize" [appDisabledReason]="!fixedPrize ? 'لم يتم تحديد الجائزة بعد' : ''">
                 <i class="fa-solid fa-plus"></i>
                 <span>إضافة جائزة فرعية</span>
               </button>
@@ -332,7 +332,7 @@
     [editIcon]="modalMode === 'edit'"
     size="lg"
     [cssClass]="modalMode === 'view' ? 'view-modal' : ''"
-    (close)="closeModal()">
+    (close)="closeModal()" [busy]="isSaving" [hasUnsavedChanges]="awardForm.dirty">
 
     <!-- رأس مخصص في وضع العرض -->
     <div class="modal-header view-modal-header" *ngIf="modalMode === 'view' && viewingAward">
@@ -644,13 +644,13 @@
         <!-- وضع الإضافة/التعديل -->
         <ng-container *ngIf="modalMode !== 'view'">
           <button type="button" class="btn btn--view"
-                  (click)="closeModal()" [disabled]="isSaving">
+                  (click)="closeModal()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <i class="fa-solid fa-xmark"></i>
             <span>إلغاء</span>
           </button>
 
           <button type="submit" class="btn btn--create"
-                  [disabled]="isSaving || awardForm.invalid">
+                  [disabled]="isSaving || awardForm.invalid" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : awardForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
             <i class="fa-solid"
                [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
             <span *ngIf="!isSaving">

@@ -25,42 +25,32 @@
     </div>
   </header>
 
-  <!-- ================= كروت الإحصاء ================= -->
-  <section class="stats-bar" aria-label="إحصاءات التقارير">
-    <div class="stat stat--gold">
-      <span class="stat-icon stat-icon--gold"><i class="fa-solid fa-layer-group"></i></span>
-      <div class="stat-body">
-        <strong class="stat-num">{{ total }}</strong>
-        <span class="stat-label">إجمالي التقارير</span>
-      </div>
-    </div>
-    <div class="stat" *ngIf="canSeeOriginals">
-      <span class="stat-icon stat-icon--gray"><i class="fa-solid fa-file-lines"></i></span>
-      <div class="stat-body">
-        <strong class="stat-num">{{ originalsCount }}</strong>
-        <span class="stat-label">مولّد آليًا</span>
-      </div>
-    </div>
-    <div class="stat">
-      <span class="stat-icon stat-icon--green"><i class="fa-solid fa-file-signature"></i></span>
-      <div class="stat-body">
-        <strong class="stat-num">{{ signedCount }}</strong>
-        <span class="stat-label">موقّع مرفوع</span>
-      </div>
-    </div>
-    <div class="stat">
-      <span class="stat-icon stat-icon--amber"><i class="fa-solid fa-users"></i></span>
-      <div class="stat-body">
-        <strong class="stat-num">{{ applicantsCount }}</strong>
-        <span class="stat-label">المتقدمون</span>
-      </div>
-    </div>
-  </section>
+  <!-- ================= كروت الإحصاء (مكوّن الموقع الموحّد) ================= -->
+  <app-exc-stat-cards [cards]="reportStatCards" ariaLabel="إحصاءات التقارير"></app-exc-stat-cards>
 
   <!-- ================= الفلاتر ================= -->
   <section class="filters-bar">
 
     <div class="filter-dropdowns-grid">
+
+      <!-- البحث النصي -->
+      <div class="filter-dropdown reports-search-filter">
+        <label class="dropdown-label" for="reports-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          البحث
+        </label>
+        <div class="reports-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input
+            id="reports-search"
+            class="field reports-search__input"
+            type="search"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearchChange()"
+            placeholder="اسم المتقدم، البريد، اسم الملف، أو كود الطلب"
+          />
+        </div>
+      </div>
 
       <!-- نوع الجائزة -->
       <div class="filter-dropdown" *ngIf="!selectedPrize">
@@ -228,8 +218,7 @@
                   type="button"
                   class="btn btn--view"
                   (click)="viewReport(report)"
-                  [disabled]="!report.filename || isFileLoading(report)"
-                >
+                  [disabled]="!report.filename || isFileLoading(report)" [appDisabledReason]="!report.filename ? 'التقرير غير متاح حاليًا' : isFileLoading(report) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                   <i class="fa-solid" [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
                   <span>عرض</span>
                 </button>
@@ -238,8 +227,7 @@
                   type="button"
                   class="btn btn--view"
                   (click)="downloadReport(report)"
-                  [disabled]="!report.filename || isFileLoading(report)"
-                >
+                  [disabled]="!report.filename || isFileLoading(report)" [appDisabledReason]="!report.filename ? 'التقرير غير متاح حاليًا' : isFileLoading(report) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                   <i class="fa-solid" [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
                   <span>تحميل</span>
                 </button>
@@ -248,8 +236,7 @@
                   type="button"
                   class="btn btn--view"
                   (click)="viewApplication(report)"
-                  [disabled]="!getApplicationId(report)"
-                >
+                  [disabled]="!getApplicationId(report)" [appDisabledReason]="!getApplicationId(report) ? 'الطلب المرتبط بهذا التقرير غير متاح' : ''">
                   <i class="fa-solid fa-eye"></i>
                   <span>فتح</span>
                 </button>
@@ -269,9 +256,9 @@
                   (click)="deleteReport(report)"
                   [disabled]="deletingReportId === report._id"
                   aria-label="حذف"
-                  title="حذف"
-                >
+                  title="حذف" [appDisabledReason]="deletingReportId === report._id ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
                   <i class="fa-solid" [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+                  <span>حذف</span>
                 </button>
               </div>
             </td>

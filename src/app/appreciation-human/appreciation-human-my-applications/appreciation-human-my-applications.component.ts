@@ -266,7 +266,7 @@ export class HumanAppreciationMyApplicationsComponent implements OnInit, OnDestr
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
-            'فشل تحميل طلبات التقديرية الخاصة بك',
+            'فشل تحميل طلباتي',
           );
           return of([] as HumanAppreciationApplication[]);
         }),
@@ -700,6 +700,15 @@ export class HumanAppreciationMyApplicationsComponent implements OnInit, OnDestr
 
   getCardNotes(app: any): any[] {
     return this.applicantNotesStore.notesFor(app?._id);
+  }
+
+    /** ملاحظات الكارت الموحّد: نصوص جاهزة العرض بصيغة تواريخ هذا الأب كما هي. */
+  getCardNotesForCard(app: any): { author: string; dateLabel: string | null; body: string }[] {
+    return this.getCardNotes(app).map((note: any) => ({
+      author: this.getCardNoteAuthor(note),
+      dateLabel: note?.createdAt ? this.formatDate(note.createdAt) : null,
+      body: note?.body ?? '',
+    }));
   }
 
   getCardNoteAuthor(note: any): string {

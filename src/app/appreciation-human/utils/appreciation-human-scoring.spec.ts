@@ -89,15 +89,6 @@ describe('احتساب درجات التقديرية (الإنسانية)', () =
       ).toEqual({ total: 7, researchScore: 5, researcherRoleScore: 2 });
     });
 
-    it('قيم journalRole القديمة تُطبَّع لدور الباحث', () => {
-      const parts = humanInternationalResearchParts({
-        quartile: 'Q1',
-        journalRole: 'باحث مراسل',
-        isSpecialized: true,
-      });
-      expect(parts?.total).toBe(6);
-      expect(parts?.researcherRoleScore).toBe(1);
-    });
   });
 
   describe('احتساب أفضل 7 أبحاث ضمن آخر 5 سنوات', () => {

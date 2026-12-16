@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { shareReplay, tap } from 'rxjs/operators';
+import { map, shareReplay, tap } from 'rxjs/operators';
+import { displaySectorTitle } from '../utils/sector-kind';
 
 import { environment } from '../../environments/environment';
 import { SessionListCache } from '../utils/session-list-cache';
@@ -31,6 +32,14 @@ export class CategoryService {
   private readonly categoriesByTypeCache = new SessionListCache();
 
   constructor(private http: HttpClient) {}
+
+  /** تصحيح اسم القطاع القديم عند العرض: «العلوم والبحث العلمى التطبيقى» ← «العلوم». */
+  private normalizeTitles<T extends { title: string }>(items: T[] | undefined): T[] | undefined {
+    return items?.map((item) => ({
+      ...item,
+      title: displaySectorTitle(item.title),
+    }));
+  }
 
   private invalidateCategories(): void {
     this.categoriesCache$ = null;
@@ -106,6 +115,7 @@ export class CategoryService {
   getCategories(): Observable<CategoriesResponse> {
     if (!this.categoriesCache$) {
       this.categoriesCache$ = this.http.get<CategoriesResponse>(this.apiUrl).pipe(
+        map((res) => ({ ...res, data: this.normalizeTitles(res.data) ?? [] })),
         shareReplay({ bufferSize: 1, refCount: true }),
         tap({
           error: () => {
@@ -125,6 +135,8 @@ export class CategoryService {
   getCategoryById(id: string): Observable<CategoryResponse> {
     return this.http.get<CategoryResponse>(
       `${this.apiUrl}/${id}`
+    ).pipe(
+      map((res) => ({ ...res, data: { ...res.data, title: displaySectorTitle(res.data.title) as CategoryTitle } })),
     );
   }
 
@@ -140,7 +152,9 @@ export class CategoryService {
     typeId: string
   ): Observable<CategoriesResponse> {
     return this.categoriesByTypeCache.get(`categories:type:${typeId}`, () =>
-      this.http.get<CategoriesResponse>(`${this.apiUrl}/type/${typeId}`),
+      this.http.get<CategoriesResponse>(`${this.apiUrl}/type/${typeId}`).pipe(
+        map((res) => ({ ...res, data: this.normalizeTitles(res.data) ?? [] })),
+      ),
     );
   }
 }

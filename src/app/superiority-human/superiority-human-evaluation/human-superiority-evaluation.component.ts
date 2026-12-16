@@ -510,24 +510,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         if (position) details.push({ label: 'منصب', value: position });
       }
 
-      // دعم البيانات القديمة التي كانت تُخزَّن كبنود رقمية منفصلة.
-      const legacy: ReadonlyArray<readonly [string, string]> = [
-        ['studyPrograms', 'البرامج الدراسية'],
-        ['nationalProjects', 'المشروعات القومية'],
-        ['caravansConsultations', 'القوافل والاستشارات'],
-        ['communityPrograms', 'البرامج المجتمعية'],
-        ['charitableAssociations', 'الجمعيات الخيرية'],
-        ['publicServiceWorks', 'الخدمات العامة'],
-        ['qualityActivities', 'أنشطة الجودة'],
-        ['studentCommunityActivities', 'الأنشطة الطلابية'],
-        ['administrativePositions', 'المناصب الإدارية'],
-      ];
-      const legacyValues = new Map<string, number>();
-      for (const [key] of legacy) {
-        const value = Number(activity[key]);
-        if (Number.isFinite(value) && value > 0) legacyValues.set(key, value);
-      }
-      this.pushCounts(details, legacyValues, legacy);
       return details;
     }
 
@@ -1110,30 +1092,12 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       if (g.key === COUNCIL_SCORE_GROUP || g.key === INTERNATIONAL_SCORE_GROUP) continue;
 
       for (const c of g.criteria) {
-        // ب-6 تُقرأ من الحقل الرقمي scientificActivity.block6 (مع دعم البيانات القديمة).
+        // ب-6 تُقرأ من الحقل الرقمي scientificActivity.block6.
         if (g.key === BLOCK6_SCORE_GROUP) {
-          const legacyKeys = [
-            'studyPrograms',
-            'nationalProjects',
-            'caravansConsultations',
-            'communityPrograms',
-            'charitableAssociations',
-            'publicServiceWorks',
-            'qualityActivities',
-            'studentCommunityActivities',
-            'administrativePositions',
-          ];
-          let value: number | null =
+          const value: number | null =
             typeof scientificActivity['block6'] === 'number'
               ? (scientificActivity['block6'] as number)
               : null;
-          if (value === null) {
-            const sum = legacyKeys.reduce(
-              (total, key) => total + (Number(scientificActivity[key]) || 0),
-              0,
-            );
-            value = sum > 0 ? sum : null;
-          }
           this.form.get(`${g.key}.${c.path}`)?.setValue(value);
           continue;
         }

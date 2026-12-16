@@ -81,8 +81,7 @@
       type="button"
       class="btn btn--filter btn-clear-all"
       [disabled]="!hasAwardFilters"
-      (click)="clearAwardFilters()"
-    >
+      (click)="clearAwardFilters()" [appDisabledReason]="!hasAwardFilters ? 'لا توجد فلاتر مفعّلة لمسحها' : ''">
       <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
       <span>مسح الكل</span>
     </button>
@@ -144,110 +143,26 @@
     aria-label="الجوائز الفرعية"
   >
 
-    <article
-      class="award-card"
+    <app-award-card
       *ngFor="let award of filteredAwards; let i = index; trackBy: trackByAwardId"
-      [style.animation-delay]="(i * 80) + 'ms'"
-      [class.is-closed]="!canEnterAward(award) || isEligibilityBlocked(award)"
-    >
-
-      <!-- الحالة + نوع الجائزة -->
-      <div class="award-top">
-
-        <span class="card-ribbon" [ngClass]="getStatusClass(award)">
-          <span class="ribbon-dot" aria-hidden="true"></span>
-          <span>{{ getStatusLabel(award) }}</span>
-        </span>
-
-        <span class="award-type" *ngIf="getTypeTitle(award)">
-          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-          {{ getTypeTitle(award) }}
-        </span>
-
-      </div>
-
-      <!-- HEADER -->
-      <div class="card-strip">
-
-        <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-
-        <div class="card-strip-text">
-
-          <h3 class="card-title">{{ award.title }}</h3>
-
-          <span class="card-sector" *ngIf="getCategoryTitle(award)">
-            {{ getCategoryTitle(award) }}
-          </span>
-
-        </div>
-
-      </div>
-
-      <!-- DESCRIPTION -->
-      <p class="card-description" *ngIf="award.description">
-        {{ award.description }}
-      </p>
-
-      <!-- DATES -->
-      <div class="card-meta">
-
-        <span class="meta-chip">
-          <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-          <span>بداية التقديم</span>
-          <strong>{{ formatDate(award.startDate) }}</strong>
-        </span>
-
-        <span class="meta-chip">
-          <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
-          <span>نهاية التقديم</span>
-          <strong>{{ formatDate(award.endDate) }}</strong>
-        </span>
-
-      </div>
-
-      <!-- COUNTDOWN -->
-      <div
-        class="countdown"
-        *ngIf="getDaysRemaining(award) !== null && canEnterAward(award)"
-        [class.warning]="getDaysRemaining(award)! <= 7"
-        [class.danger]="getDaysRemaining(award)! <= 3"
-      >
-        <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-
-        <ng-container [ngSwitch]="true">
-          <span *ngSwitchCase="getDaysRemaining(award) === 0">آخر يوم للتقديم!</span>
-          <span *ngSwitchCase="getDaysRemaining(award) === 1">يتبقى يوم واحد فقط</span>
-          <span *ngSwitchDefault>يتبقى {{ getDaysRemaining(award) }} يوم للتقديم</span>
-        </ng-container>
-      </div>
-
-      <!-- ELIGIBILITY: سبب المنع على الكارت نفسه -->
-      <div class="eligibility-reason" *ngIf="isEligibilityBlocked(award)">
-        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-        <div>
-          <p class="eligibility-reason__message">{{ eligibilityOf(award)?.message }}</p>
-          <p class="eligibility-reason__hint" *ngIf="eligibilityOf(award)?.hint">
-            {{ eligibilityOf(award)?.hint }}
-          </p>
-        </div>
-      </div>
-
-      <!-- ACTION -->
-      <footer class="card-action">
-
-        <button
-          type="button"
-          class="btn btn--primary enter-btn"
-          [disabled]="!canEnterAward(award) || isEligibilityBlocked(award)"
-          (click)="enterAward(award._id)"
-        >
-          <i class="fa-solid" [ngClass]="enterAwardIcon(award)" aria-hidden="true"></i>
-          <span>{{ enterAwardLabel(award) }}</span>
-        </button>
-
-      </footer>
-
-    </article>
+      [award]="award"
+      [animationDelayMs]="i * 80"
+      [statusClass]="getStatusClass(award)"
+      [statusLabel]="getStatusLabel(award)"
+      [typeTitle]="getTypeTitle(award)"
+      [categoryTitle]="getCategoryTitle(award)"
+      [startDateLabel]="formatDate(award.startDate)"
+      [endDateLabel]="formatDate(award.endDate)"
+      [daysRemaining]="getDaysRemaining(award)"
+      [canEnter]="canEnterAward(award)"
+      [eligibilityBlocked]="isEligibilityBlocked(award)"
+      [eligibilityMessage]="eligibilityOf(award)?.message || null"
+      [eligibilityHint]="eligibilityOf(award)?.hint || null"
+      [enterDisabled]="!canEnterAward(award) || isEligibilityBlocked(award)"
+      [enterIcon]="enterAwardIcon(award)"
+      [enterLabel]="enterAwardLabel(award)"
+      (enter)="enterAward($event)"
+    ></app-award-card>
 
   </section>
 
@@ -278,7 +193,7 @@
 
     <div class="footer-content">
       <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
-      <span>نظام إدارة الجوائز الجامعية — جامعة قنا</span>
+      <span>نظام تميز لإدارة الجوائز الجامعية — جامعة قنا</span>
       <span class="footer-dot" aria-hidden="true">•</span>
       <span>جميع الحقوق محفوظة &copy; {{ currentYear }}</span>
     </div>

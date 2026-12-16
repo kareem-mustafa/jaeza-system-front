@@ -4,8 +4,7 @@
   [attr.title]="label"
   [attr.aria-label]="label"
   [disabled]="!applicationId || uploading"
-  (click)="fileInput.click()"
->
+  (click)="fileInput.click()" [appDisabledReason]="!applicationId ? 'لم يتم تحديد الطلب بعد' : uploading ? 'جارٍ رفع الملف، انتظر اكتماله' : ''">
   <i
     class="fa-solid"
     [ngClass]="uploading ? 'fa-spinner fa-spin' : icon"

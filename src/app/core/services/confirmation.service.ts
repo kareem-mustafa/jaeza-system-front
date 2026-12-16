@@ -4,6 +4,7 @@ import {
   actionExplanation,
   ActionExplanation,
 } from '../config/action-explanations';
+import { OverlayStackService } from './overlay-stack.service';
 
 export type ConfirmationTone = 'primary' | 'danger' | 'warning';
 
@@ -29,6 +30,8 @@ export interface ConfirmationOptions {
 @Injectable({ providedIn: 'root' })
 export class ConfirmationService {
   private activeClose: ((result: boolean) => void) | null = null;
+
+  constructor(private readonly stack: OverlayStackService) {}
 
   /**
    * مودال تأكيد مبني على ملف الإعدادات المركزي (action-explanations.ts).
@@ -212,11 +215,13 @@ export class ConfirmationService {
       document.body.classList.add('app-confirm-open');
 
       let settled = false;
+      let unregisterEscape: (() => void) | null = null;
       const close = (result: boolean): void => {
         if (settled) return;
         settled = true;
 
-        document.removeEventListener('keydown', onKeyDown);
+        unregisterEscape?.();
+        unregisterEscape = null;
         overlay.remove();
         document.body.classList.remove('app-confirm-open');
         if (this.activeClose === close) {
@@ -226,24 +231,20 @@ export class ConfirmationService {
         resolve(result);
       };
 
-      const onKeyDown = (event: KeyboardEvent): void => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          close(false);
-        }
-      };
-
       this.activeClose = close;
+      // Escape عبر المكدّس الموحّد: هذا الحوار في الأعلى دائمًا عند ظهوره،
+      // فلا يُغلق المودال أسفله في نفس الضغطة.
+      unregisterEscape = this.stack.register(() => close(false));
       cancelButton.addEventListener('click', () => close(false));
       confirmButton.addEventListener('click', () => close(true));
       overlay.addEventListener('click', (event: MouseEvent) => {
         if (event.target === overlay) close(false);
       });
-      document.addEventListener('keydown', onKeyDown);
 
       const showDialog = (): void => {
         overlay.classList.add('is-visible');
-        confirmButton.focus();
+        // النبرات الخطرة/التحذيرية: الإلغاء هو المحدد افتراضيًا حتى لا يُؤكَّد بالخطأ
+        (tone === 'primary' ? confirmButton : cancelButton).focus();
       };
 
       if (typeof window.requestAnimationFrame === 'function') {

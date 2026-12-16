@@ -1,0 +1,169 @@
+:host {
+  display: block;
+}
+
+.lp-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+/* ================================ FOOTER ================================ */
+.lp-footer {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(227, 180, 75, 0.16), transparent 60%),
+    linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%);
+  color: #cbd5e1;
+  /* قسم الفريق في أول الفوتر له حشوه الداخلي، فلا حاجة لحشو إضافي هنا */
+  padding-top: 0;
+}
+
+.lp-footer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.6), transparent 80%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.6), transparent 80%);
+}
+
+.lp-footer .lp-container {
+  position: relative;
+}
+
+.lp-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 32px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.lp-footer__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lp-footer__logo {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(227, 180, 75, 0.5);
+}
+
+.lp-footer__logo img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.lp-footer__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.5;
+}
+
+.lp-footer__sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f4d58a;
+  line-height: 1.5;
+}
+
+.lp-footer__blurb {
+  flex: 1 1 260px;
+  margin: 0;
+  max-width: 50ch;
+  text-align: start;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: rgba(203, 213, 225, 0.85);
+}
+
+.lp-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lp-footer__nav a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  text-decoration: none;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.lp-footer__nav a:hover {
+  color: #f4d58a;
+  border-color: rgba(227, 180, 75, 0.55);
+  background: rgba(227, 180, 75, 0.1);
+}
+
+.lp-footer__nav a:focus-visible {
+  outline: 3px solid rgba(227, 180, 75, 0.6);
+  outline-offset: 3px;
+}
+
+.lp-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding-block: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  color: rgba(203, 213, 225, 0.75);
+}
+
+.lp-footer__bottom p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.lp-footer__security {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-footer__security i {
+  color: #e3b44b;
+  font-size: 12px;
+}
+
+
+@media (max-width: 768px) {
+  .lp-footer__blurb { flex-basis: 100%; max-width: none; }
+}
+@media (max-width: 680px) {
+  .lp-footer__inner { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .lp-footer__bottom { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-footer__nav a { transition: none; }
+}

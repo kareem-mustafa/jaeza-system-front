@@ -13,8 +13,7 @@
         [attr.aria-disabled]="isLocked(s) ? 'true' : null"
         [attr.title]="isLocked(s) ? 'أكمل الخطوات السابقة أولًا' : s.label"
         (click)="goTo(s)"
-        (keydown)="onKeydown($event, s)"
-      >
+        (keydown)="onKeydown($event, s)" [appDisabledReason]="readonly ? 'النموذج للقراءة فقط حاليًا' : isLocked(s) ? 'هذا البند مقفول حاليًا' : ''">
         <span class="app-stepper__icon" aria-hidden="true">
           <i class="fa-solid fa-check" *ngIf="current > s.num"></i>
           <i class="fa-solid fa-lock" *ngIf="current <= s.num && isLocked(s)"></i>

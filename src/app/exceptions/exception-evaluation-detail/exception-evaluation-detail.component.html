@@ -47,20 +47,20 @@
         </button>
         <button type="button" class="he-btn he-btn--primary" (click)="askStart()"
           *ngIf="originalJudgingStatus === 'not_started'"
-          [disabled]="isSaving" title="بدء التحكيم">
+          [disabled]="isSaving" title="بدء التحكيم" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-play" aria-hidden="true"></i>
           <span>بدء التحكيم</span>
         </button>
         <button type="button" class="he-btn he-btn--primary" (click)="askReopen()"
           *ngIf="originalJudgingStatus === 'finished'"
-          [disabled]="isSaving" title="إرجاع للتحكيم">
+          [disabled]="isSaving" title="إرجاع للتحكيم" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
           <span>إرجاع للتحكيم</span>
         </button>
         <button type="button" class="he-btn he-btn--primary" (click)="openFinish()"
           *ngIf="originalJudgingStatus === 'started'"
           [disabled]="isSaving || judgingStatus === 'finished'"
-          title="إنهاء التحكيم">
+          title="إنهاء التحكيم" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : judgingStatus === 'finished' ? 'التحكيم منتهٍ وتم حفظ التقييم نهائيًا' : ''">
           <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
           <span>إنهاء التحكيم</span>
         </button>
@@ -190,7 +190,7 @@
                   <div class="he-criterion-row" *ngFor="let item of group.items">
                     <div class="he-criterion-main">
                       <h3 class="he-criterion-title">{{ item.label }}</h3>
-                      <p class="he-criterion-hint">{{ item.hint }}</p>
+                      <p class="he-criterion-hint" *ngIf="item.hint">{{ item.hint }}</p>
                       <span class="he-quantity-chip" *ngIf="quantityFor(group.key, item.path) !== null">
                         المُحتسب من الطلب: <strong class="he-num">{{ quantityFor(group.key, item.path) }}</strong>
                       </span>
@@ -201,7 +201,7 @@
                       <div class="he-stepper-line">
                         <div class="he-stepper">
                           <button type="button" class="he-step-btn" [disabled]="isSaving"
-                            [attr.aria-label]="'إنقاص درجة ' + item.label" (click)="stepScore(item.path, item.max, -0.5)">
+                            [attr.aria-label]="'إنقاص درجة ' + item.label" (click)="stepScore(item.path, item.max, -0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                             <i class="fa-solid fa-minus" aria-hidden="true"></i>
                           </button>
                           <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
@@ -212,7 +212,7 @@
                             (blur)="onScoreBlur(item.path, item.max)"
                             (keydown.enter)="$event.preventDefault(); $any($event.target).blur()" />
                           <button type="button" class="he-step-btn" [disabled]="isSaving"
-                            [attr.aria-label]="'زيادة درجة ' + item.label" (click)="stepScore(item.path, item.max, 0.5)">
+                            [attr.aria-label]="'زيادة درجة ' + item.label" (click)="stepScore(item.path, item.max, 0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                             <i class="fa-solid fa-plus" aria-hidden="true"></i>
                           </button>
                         </div>
@@ -222,18 +222,18 @@
                       </div>
                       <span class="he-field-error" *ngIf="fieldError(item.path)">{{ fieldError(item.path) }}</span>
                     </div>
-                    <div class="he-score-cell" *ngIf="isMappedItem(item.path)">
+                    <div class="he-score-cell he-score-cell--readonly" *ngIf="isMappedItem(item.path)">
                       <span class="he-score-label">الدرجة</span>
                       <div class="he-stepper-line">
                         <div class="he-stepper">
                           <button type="button" class="he-step-btn" disabled
-                            [attr.aria-label]="'إنقاص درجة ' + item.label">
+                            [attr.aria-label]="'إنقاص درجة ' + item.label" [appDisabledReason]="'هذا العنصر للعرض فقط في هذا السياق ولا يمكن تعديله'">
                             <i class="fa-solid fa-minus" aria-hidden="true"></i>
                           </button>
                           <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
                             [value]="values[item.path] ?? 0" disabled [attr.aria-label]="item.label" />
                           <button type="button" class="he-step-btn" disabled
-                            [attr.aria-label]="'زيادة درجة ' + item.label">
+                            [attr.aria-label]="'زيادة درجة ' + item.label" [appDisabledReason]="'هذا العنصر للعرض فقط في هذا السياق ولا يمكن تعديله'">
                             <i class="fa-solid fa-plus" aria-hidden="true"></i>
                           </button>
                         </div>
@@ -254,6 +254,7 @@
                         <div class="he-facts__head">
                           <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
                           <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                          <span class="he-facts__hint">بيانات مرجعية من الطلب — تُستخدم لتقدير الدرجة</span>
                           <span class="he-facts__count">{{ facts.length }}</span>
                         </div>
                         <div class="he-facts__list" role="list">
@@ -279,7 +280,7 @@
                   <div class="he-criterion-row" *ngIf="derivedSourceGroups(group).length === 0">
                     <div class="he-criterion-main">
                       <h3 class="he-criterion-title">{{ group.label }}</h3>
-                      <p class="he-criterion-hint">{{ group.hint }}</p>
+                      <p class="he-criterion-hint" *ngIf="group.hint">{{ group.hint }}</p>
                       <span class="he-quantity-chip" *ngIf="quantityFor(group.key, group.key) !== null">
                         المُحتسب من الطلب: <strong class="he-num">{{ quantityFor(group.key, group.key) }}</strong>
                       </span>
@@ -290,7 +291,7 @@
                       <div class="he-stepper-line">
                         <div class="he-stepper">
                           <button type="button" class="he-step-btn" [disabled]="isSaving"
-                            [attr.aria-label]="'إنقاص درجة ' + group.label" (click)="stepScore(group.key, group.max, -0.5)">
+                            [attr.aria-label]="'إنقاص درجة ' + group.label" (click)="stepScore(group.key, group.max, -0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                             <i class="fa-solid fa-minus" aria-hidden="true"></i>
                           </button>
                           <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
@@ -301,7 +302,7 @@
                             (blur)="onScoreBlur(group.key, group.max)"
                             (keydown.enter)="$event.preventDefault(); $any($event.target).blur()" />
                           <button type="button" class="he-step-btn" [disabled]="isSaving"
-                            [attr.aria-label]="'زيادة درجة ' + group.label" (click)="stepScore(group.key, group.max, 0.5)">
+                            [attr.aria-label]="'زيادة درجة ' + group.label" (click)="stepScore(group.key, group.max, 0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                             <i class="fa-solid fa-plus" aria-hidden="true"></i>
                           </button>
                         </div>
@@ -311,18 +312,18 @@
                       </div>
                       <span class="he-field-error" *ngIf="fieldError(group.key)">{{ fieldError(group.key) }}</span>
                     </div>
-                    <div class="he-score-cell" *ngIf="group.derivedFrom">
+                    <div class="he-score-cell he-score-cell--readonly" *ngIf="group.derivedFrom">
                       <span class="he-score-label">الدرجة</span>
                       <div class="he-stepper-line">
                         <div class="he-stepper">
                           <button type="button" class="he-step-btn" disabled
-                            [attr.aria-label]="'إنقاص درجة ' + group.label">
+                            [attr.aria-label]="'إنقاص درجة ' + group.label" [appDisabledReason]="'هذا العنصر للعرض فقط في هذا السياق ولا يمكن تعديله'">
                             <i class="fa-solid fa-minus" aria-hidden="true"></i>
                           </button>
                           <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
                             [value]="groupPreviewTotal(group)" disabled [attr.aria-label]="group.label" />
                           <button type="button" class="he-step-btn" disabled
-                            [attr.aria-label]="'زيادة درجة ' + group.label">
+                            [attr.aria-label]="'زيادة درجة ' + group.label" [appDisabledReason]="'هذا العنصر للعرض فقط في هذا السياق ولا يمكن تعديله'">
                             <i class="fa-solid fa-plus" aria-hidden="true"></i>
                           </button>
                         </div>
@@ -343,6 +344,7 @@
                         <div class="he-facts__head">
                           <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
                           <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                          <span class="he-facts__hint">بيانات مرجعية من الطلب — تُستخدم لتقدير الدرجة</span>
                           <span class="he-facts__count">{{ facts.length }}</span>
                         </div>
                         <div class="he-facts__list" role="list">
@@ -378,7 +380,7 @@
                   <span class="he-item-tag" [ngClass]="tag.className">{{ tag.label }}</span>
                 </ng-container>
                 <h3 class="he-criterion-title">{{ researchTitle(row) }}</h3>
-                <p class="he-criterion-hint">{{ researchHint(row) }}</p>
+                <p class="he-criterion-hint" *ngIf="researchHint(row)">{{ researchHint(row) }}</p>
                 <span class="he-max-chip">الدرجة العظمى للبحث: <strong class="he-num">{{ group.rowMaxes?.['researchScore'] ?? '—' }}</strong></span>
               </div>
 
@@ -388,7 +390,7 @@
                   <div class="he-stepper-line">
                     <div class="he-stepper">
                       <button type="button" class="he-step-btn" [disabled]="isSaving"
-                        aria-label="إنقاص درجة البحث" (click)="stepResearch(row, 'researchScore', group.rowMaxes?.['researchScore'], -0.5)">
+                        aria-label="إنقاص درجة البحث" (click)="stepResearch(row, 'researchScore', group.rowMaxes?.['researchScore'], -0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                         <i class="fa-solid fa-minus" aria-hidden="true"></i>
                       </button>
                       <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
@@ -399,7 +401,7 @@
                         (blur)="onResearchBlur(row, 'researchScore', group.rowMaxes?.['researchScore'])"
                         (keydown.enter)="$event.preventDefault(); $any($event.target).blur()" />
                       <button type="button" class="he-step-btn" [disabled]="isSaving"
-                        aria-label="زيادة درجة البحث" (click)="stepResearch(row, 'researchScore', group.rowMaxes?.['researchScore'], 0.5)">
+                        aria-label="زيادة درجة البحث" (click)="stepResearch(row, 'researchScore', group.rowMaxes?.['researchScore'], 0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i>
                       </button>
                     </div>
@@ -414,11 +416,11 @@
 
                 <div class="he-score-field" *ngIf="!isCouncilGroup(group)">
                   <label [for]="'exc-res-role-' + row.groupKey + '-' + row.researchId">درجة دور الباحث</label>
-                  <p class="he-criterion-hint">وحيد = 2 · مراسل = 1 · مشارك = 0</p>
+                  <p class="he-criterion-hint">وحيد = 2 · مراسل = 1 · مشارك = 0.5</p>
                   <div class="he-stepper-line">
                     <div class="he-stepper">
                       <button type="button" class="he-step-btn" [disabled]="isSaving"
-                        aria-label="إنقاص درجة دور الباحث" (click)="stepResearch(row, 'researcherRoleScore', group.rowMaxes?.['researcherRoleScore'], -0.5)">
+                        aria-label="إنقاص درجة دور الباحث" (click)="stepResearch(row, 'researcherRoleScore', group.rowMaxes?.['researcherRoleScore'], -0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                         <i class="fa-solid fa-minus" aria-hidden="true"></i>
                       </button>
                       <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
@@ -429,7 +431,7 @@
                         (blur)="onResearchBlur(row, 'researcherRoleScore', group.rowMaxes?.['researcherRoleScore'])"
                         (keydown.enter)="$event.preventDefault(); $any($event.target).blur()" />
                       <button type="button" class="he-step-btn" [disabled]="isSaving"
-                        aria-label="زيادة درجة دور الباحث" (click)="stepResearch(row, 'researcherRoleScore', group.rowMaxes?.['researcherRoleScore'], 0.5)">
+                        aria-label="زيادة درجة دور الباحث" (click)="stepResearch(row, 'researcherRoleScore', group.rowMaxes?.['researcherRoleScore'], 0.5)" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i>
                       </button>
                     </div>
@@ -456,6 +458,7 @@
                   <div class="he-facts__head">
                     <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
                     <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                          <span class="he-facts__hint">بيانات مرجعية من الطلب — تُستخدم لتقدير الدرجة</span>
                     <span class="he-facts__count">{{ facts.length }}</span>
                   </div>
                   <div class="he-facts__list" role="list">
@@ -529,7 +532,7 @@
                   <small>{{ f.type }}</small>
                 </div>
                 <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="viewFile(f.url, f.name)"
-                  [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + f.name">
+                  [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + f.name" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                   <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
                     aria-hidden="true"></i>
                 </button>
@@ -616,24 +619,24 @@
           </button>
           <button type="button" class="he-btn he-btn--outline" (click)="askStart()"
             *ngIf="originalJudgingStatus === 'not_started'"
-            [disabled]="isSaving" title="بدء التحكيم">
+            [disabled]="isSaving" title="بدء التحكيم" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <i class="fa-solid fa-play" aria-hidden="true"></i>
             <span>بدء التحكيم</span>
           </button>
           <button type="button" class="he-btn he-btn--outline" (click)="askReopen()"
             *ngIf="originalJudgingStatus === 'finished'"
-            [disabled]="isSaving" title="إرجاع للتحكيم">
+            [disabled]="isSaving" title="إرجاع للتحكيم" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
             <span>إرجاع للتحكيم</span>
           </button>
           <button type="button" class="he-btn he-btn--outline" (click)="openFinish()"
             *ngIf="originalJudgingStatus === 'started'"
             [disabled]="isSaving || judgingStatus === 'finished'"
-            title="إنهاء التحكيم">
+            title="إنهاء التحكيم" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : judgingStatus === 'finished' ? 'التحكيم منتهٍ وتم حفظ التقييم نهائيًا' : ''">
             <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
             <span>إنهاء التحكيم</span>
           </button>
-          <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="save()" [disabled]="saveDisabled" title="حفظ التعديل">
+          <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="save()" [disabled]="saveDisabled" title="حفظ التعديل" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ الحفظ، انتظر اكتماله' : !hasChanges ? 'لا توجد تعديلات لحفظها' : ''">
             <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
             <span *ngIf="!isSaving">{{ originalJudgingStatus === 'finished' ? 'حفظ كتعديل استثنائي' : 'حفظ التعديل' }}</span>
             <span *ngIf="isSaving">جارٍ الحفظ…</span>

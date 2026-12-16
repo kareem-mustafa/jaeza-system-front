@@ -205,11 +205,11 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
       case 'superiority-human':
         return 'superiority-human';
       case 'superiority':
-        return human ? 'superiority-human' : 'superiority-applied';
+        return human ? 'superiority-human' : 'superiority-science';
       case 'appreciation':
-        return human ? 'appreciation-human' : 'appreciation-applied';
+        return human ? 'appreciation-human' : 'appreciation-science';
       case 'encouraging':
-        return human ? 'encouraging-human' : 'encouraging-applied';
+        return human ? 'encouraging-human' : 'encouraging-science';
       default:
         return 'scientific-publishing';
     }
@@ -221,19 +221,19 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
     userId: string
   ): ReturnType<ScientificPublishingService['getApplicationsByUserId']> {
     switch (kind) {
-      case 'superiority-applied':
+      case 'superiority-science':
         return this.superiorityService.getApplicationsByUserId(userId) as any;
       case 'superiority-human':
         return this.superiorityHumanService.getApplicationsByUserId(
           userId
         ) as any;
-      case 'appreciation-applied':
+      case 'appreciation-science':
         return this.appreciationService.getApplicationsByUserId(userId) as any;
       case 'appreciation-human':
         return this.appreciationHumanService.getApplicationsByUserId(
           userId
         ) as any;
-      case 'encouraging-applied':
+      case 'encouraging-science':
         return this.encouragingService.getApplicationsByUserId(userId) as any;
       case 'encouraging-human':
         return this.encouragingHumanService.getApplicationsByUserId(

@@ -71,8 +71,8 @@ export class AppreciationMyApplicationsComponent implements OnInit, OnDestroy {
   readonly roleArea: AppreciationRoleArea =
     this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
 
-  readonly awardKind: AwardKind = 'appreciation-applied';
-  readonly meta = AWARD_KIND_META['appreciation-applied'];
+  readonly awardKind: AwardKind = 'appreciation-science';
+  readonly meta = AWARD_KIND_META['appreciation-science'];
 
   applications: AppreciationApplication[] = [];
   filteredApplications: AppreciationApplication[] = [];
@@ -187,7 +187,7 @@ export class AppreciationMyApplicationsComponent implements OnInit, OnDestroy {
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
-            'فشل تحميل طلباتك في جائزة الجامعة التقديرية',
+            'فشل تحميل طلباتي',
           );
           return of([] as AppreciationApplication[]);
         }),
@@ -555,6 +555,15 @@ export class AppreciationMyApplicationsComponent implements OnInit, OnDestroy {
 
   getCardNotes(app: any): any[] {
     return this.applicantNotesStore.notesFor(app?._id);
+  }
+
+    /** ملاحظات الكارت الموحّد: نصوص جاهزة العرض بصيغة تواريخ هذا الأب كما هي. */
+  getCardNotesForCard(app: any): { author: string; dateLabel: string | null; body: string }[] {
+    return this.getCardNotes(app).map((note: any) => ({
+      author: this.getCardNoteAuthor(note),
+      dateLabel: note?.createdAt ? this.formatDate(note.createdAt) : null,
+      body: note?.body ?? '',
+    }));
   }
 
   getCardNoteAuthor(note: any): string {

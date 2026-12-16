@@ -11,6 +11,12 @@
 /* جائزة التفوق — القطاع الإنساني (مستقل تمامًا) */
 @import './app/superiority-human/_design-tokens.css';
 
+/* عائلة كروت المنصة الموحّدة — تُحمَّل مرة واحدة لكل الكروت */
+@import './app/shared/styles/platform-cards.css';
+
+/* النوافذ والنماذج الموحّدة خارج الجوائز — تُستورد مرة واحدة هنا */
+@import './app/shared/styles/platform-modals.css';
+
 /* ============================================
    1) DESIGN TOKENS (Variables)
    ============================================ */
@@ -2323,7 +2329,7 @@ body .admin-reports {
   color: var(--text-body);
 }
 
-/* Reports/judge-reports header: البانر متصمَّم بالكامل داخل الكومبوننت
+/* Reports header: البانر متصمَّم بالكامل داخل الكومبوننت
    (بانر كحلي بنفس لغة صفحات التقديرية) — لا يوجد overrides هنا.
    صفحات الإدارة الأخرى: نفس شكل الهيدر بدون زخارف */
 body .users-page .page-header,

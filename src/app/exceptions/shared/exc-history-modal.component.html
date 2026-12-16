@@ -67,8 +67,7 @@
                   *ngIf="canRestore(change)"
                   [disabled]="busyRestoreId === change._id"
                   (click)="onRestore(change)"
-                  title="استرجاع القيمة السابقة لهذا الحقل"
-                >
+                  title="استرجاع القيمة السابقة لهذا الحقل" [appDisabledReason]="busyRestoreId === change._id ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                   <i class="fa-solid" [ngClass]="busyRestoreId === change._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'" aria-hidden="true"></i>
                   <span>استرجاع</span>
                 </button>
@@ -132,8 +131,7 @@
                   *ngIf="canRestore(change)"
                   [disabled]="busyRestoreId === change._id"
                   (click)="onRestore(change)"
-                  title="استرجاع القيمة السابقة لهذا الحقل"
-                >
+                  title="استرجاع القيمة السابقة لهذا الحقل" [appDisabledReason]="busyRestoreId === change._id ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                   <i class="fa-solid" [ngClass]="busyRestoreId === change._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'" aria-hidden="true"></i>
                   <span>استرجاع</span>
                 </button>

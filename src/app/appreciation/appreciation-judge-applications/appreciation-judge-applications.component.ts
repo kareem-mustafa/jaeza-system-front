@@ -43,7 +43,7 @@ import {
   appreciationEvaluationRoute,
 } from '../utils/appreciation-routes';
 
-/** جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمي التطبيقي */
+/** جائزة الجامعة التقديرية — قطاع العلوم */
 const PRIZE_TITLE_KEYWORD = 'تقديرية';
 
 @Component({
@@ -447,6 +447,15 @@ export class AppreciationJudgeApplicationsComponent
 
   getCardNotes(app: any): any[] {
     return this.applicantNotesStore.notesFor(app?._id);
+  }
+
+    /** ملاحظات كارت المحكّم الموحّد: نصوص جاهزة العرض بصيغة تواريخ هذا الأب كما هي. */
+  getCardNotesForCard(app: any): { author: string; dateLabel: string | null; body: string }[] {
+    return this.getCardNotes(app).map((note: any) => ({
+      author: this.getCardNoteAuthor(note),
+      dateLabel: note?.createdAt ? this.formatDate(note.createdAt) : null,
+      body: note?.body ?? '',
+    }));
   }
 
   getCardNoteAuthor(note: any): string {

@@ -41,7 +41,7 @@ import { awardTypeIdOf } from '../../core/utils/award-scope';
 import { UserRole } from '../../core/models/auth';
 import { encouragingDetailsRoute } from '../utils/encouraging-routes';
 
-/** جائزة الجامعة التشجيعية — قطاع العلوم والبحث العلمي التطبيقي */
+/** جائزة الجامعة التشجيعية — قطاع العلوم */
 const PRIZE_TITLE_KEYWORD = 'تشجيعية';
 
 @Component({
@@ -69,8 +69,8 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
 
   readonly prizeName = 'التشجيعية';
   readonly sectorName = 'علمي وإنساني';
-  readonly pageHeading = `طلبات ${this.prizeName} — ${this.sectorName}`;
-  readonly pageSubheading = `متابعة طلبات ${this.prizeName} وتعيين المحكمين عليها`;
+  readonly pageHeading = 'إدارة الطلبات';
+  readonly pageSubheading = 'متابعة الطلبات وتعيين المحكّمين عليها';
 
   applications: EncouragingApplication[] = [];
   filteredApplications: EncouragingApplication[] = [];
@@ -183,7 +183,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
-            `فشل تحميل طلبات جائزة الجامعة ${this.prizeName}`,
+            'فشل تحميل الطلبات',
           );
           return of([] as EncouragingApplication[]);
         }),

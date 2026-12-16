@@ -1,0 +1,41 @@
+<header class="lp-header">
+  <div class="lp-container lp-header__inner">
+    <a
+      class="lp-brand"
+      routerLink="/"
+      aria-label="نظام تميز للجوائز الجامعية — جامعة قنا — الصفحة الرئيسية"
+    >
+      <span class="lp-brand__logo">
+        <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" />
+      </span>
+      <span class="lp-brand__text">
+        <span class="lp-brand__title">نظام تميز</span>
+        <span class="lp-brand__sub">جامعة قنا</span>
+      </span>
+    </a>
+
+    <nav class="lp-nav" aria-label="التنقل الرئيسي">
+      <a
+        class="lp-nav__link"
+        routerLink="/"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >الرئيسية</a>
+      <a
+        class="lp-nav__link"
+        routerLink="/team"
+        routerLinkActive="is-active"
+      >فريق العمل</a>
+      <a
+        class="lp-nav__link"
+        routerLink="/help"
+        routerLinkActive="is-active"
+      >المساعدة</a>
+    </nav>
+
+    <a class="lp-header__cta" [routerLink]="portalCta.link">
+      <i [ngClass]="portalCta.icon" aria-hidden="true"></i>
+      <span>{{ portalCta.label }}</span>
+    </a>
+  </div>
+</header>

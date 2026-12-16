@@ -145,11 +145,11 @@
 .exc-history-head .exc-history-close {
   position: relative;
   z-index: 1;
-  flex: 0 0 36px;
-  inline-size: 36px;
-  min-inline-size: 36px;
-  block-size: 36px;
-  min-block-size: 36px;
+  flex: 0 0 40px;
+  inline-size: 40px;
+  min-inline-size: 40px;
+  block-size: 40px;
+  min-block-size: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,9 +164,14 @@
 }
 
 .exc-history-head .exc-history-close:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   color: #fff;
-  transform: rotate(90deg);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.exc-history-head .exc-history-close:focus-visible {
+  outline: 3px solid rgba(227, 180, 75, 0.55);
+  outline-offset: 2px;
 }
 
 .exc-history-body {
@@ -507,9 +512,9 @@
   min-inline-size: 120px;
 }
 
-/* نسخة الخط الزمني: عرض 760 + شيب عدد الحركات */
+/* نسخة الخط الزمني: نفس المقاس الكبير المعتمد (lg) + شيب عدد الحركات */
 .exc-history-modal--timeline {
-  inline-size: min(760px, 100%);
+  inline-size: min(920px, 100%);
 }
 
 .exc-history-badge {
@@ -718,11 +723,16 @@
 
 @media (max-width: 640px) {
   .exc-history-backdrop {
-    padding: 12px;
+    padding: 0;
   }
 
-  .exc-history-modal {
-    border-radius: 16px;
+  /* موبايل: ملء الشاشة */
+  .exc-history-modal,
+  .exc-history-modal--timeline {
+    inline-size: 100%;
+    block-size: 100dvh;
+    max-block-size: none;
+    border-radius: 0;
   }
 
   .exc-details-grid {

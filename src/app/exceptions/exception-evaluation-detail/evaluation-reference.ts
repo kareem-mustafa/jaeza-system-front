@@ -393,23 +393,6 @@ function humanCriterionDetails(
       if (position) details.push({ label: 'منصب', value: position });
     }
 
-    const legacy: ReadonlyArray<readonly [string, string]> = [
-      ['studyPrograms', 'البرامج الدراسية'],
-      ['nationalProjects', 'المشروعات القومية'],
-      ['caravansConsultations', 'القوافل والاستشارات'],
-      ['communityPrograms', 'البرامج المجتمعية'],
-      ['charitableAssociations', 'الجمعيات الخيرية'],
-      ['publicServiceWorks', 'الخدمات العامة'],
-      ['qualityActivities', 'أنشطة الجودة'],
-      ['studentCommunityActivities', 'الأنشطة الطلابية'],
-      ['administrativePositions', 'المناصب الإدارية'],
-    ];
-    const legacyValues = new Map<string, number>();
-    for (const [key] of legacy) {
-      const value = Number(activity[key]);
-      if (Number.isFinite(value) && value > 0) legacyValues.set(key, value);
-    }
-    pushCounts(details, legacyValues, legacy);
     return details;
   }
 

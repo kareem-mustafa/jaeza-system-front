@@ -105,7 +105,7 @@ export class ExceptionsService {
       submissionYear?: number;
       submittedAt?: string | null;
       applicationStatus?: string;
-      source?: 'submission' | 'backfill' | string;
+      source?: 'submission' | string;
       note?: string | null;
       reason?: string | null;
     },

@@ -23,7 +23,7 @@
       <div class="header-action-wrap">
         <div class="btn-with-tooltip">
           <button class="btn btn--create btn-add-user" type="button" (click)="openAddModal()"
-            [disabled]="availableTitlesForAdd.length === 0">
+            [disabled]="availableTitlesForAdd.length === 0" [appDisabledReason]="availableTitlesForAdd.length === 0 ? 'لا توجد عناصر متاحة للإضافة' : ''">
             <i class="fa-solid fa-plus"></i>
             <span>إضافة جائزة</span>
           </button>
@@ -120,7 +120,7 @@
   <!-- ════════════════ Add/Edit Modal ════════════════ -->
   <app-modal [visible]="showModal" [title]="modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة'"
     [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'" [editIcon]="modalMode === 'edit'"
-    (close)="closeModal()">
+    (close)="closeModal()" [busy]="isSaving" [hasUnsavedChanges]="prizeForm.dirty">
     <form [formGroup]="prizeForm" (ngSubmit)="savePrize()">
       <app-error-summary [errors]="summaryErrors" [visible]="summaryErrors.length > 0"
         (focusField)="focusField($event)"></app-error-summary>
@@ -158,11 +158,11 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn--view" (click)="closeModal()" [disabled]="isSaving">
+        <button type="button" class="btn btn--view" (click)="closeModal()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-xmark"></i>
           <span>إلغاء</span>
         </button>
-        <button type="submit" class="btn btn--primary" [disabled]="isSaving || prizeForm.invalid">
+        <button type="submit" class="btn btn--primary" [disabled]="isSaving || prizeForm.invalid" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : prizeForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
           <span *ngIf="!isSaving">
             {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}

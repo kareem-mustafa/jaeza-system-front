@@ -1,10 +1,10 @@
-<div class="admin-apps ds-ctx-admin" dir="rtl">
+﻿<div class="admin-apps ds-ctx-admin" dir="rtl">
   <!-- Header -->
   <header class="hero">
     <div class="header-info">
       <h1>
         <i class="fa-solid" [ngClass]="roleArea === 'judge' ? 'fa-gavel' : 'fa-file-shield'"></i>
-        <span>{{ roleArea === 'judge' ? 'الطلبات المسندة إليّ' : 'إدارة طلبات جائزة مساهمة تكليف النشر العلمى' }}</span>
+        <span>{{ roleArea === 'judge' ? 'الطلبات المسندة إليّ' : 'إدارة الطلبات' }}</span>
       </h1>
       <p class="subtitle">
         {{ roleArea === 'judge' ? 'الطلبات التي تم تعيينك كمحكّم عليها' : 'مراجعة وتتبع جميع الطلبات المقدمة من الباحثين' }}
@@ -18,8 +18,7 @@
       (click)="refresh()"
       [disabled]="loading"
       [title]="loading ? 'جارٍ تحديث الطلبات...' : 'تحديث قائمة الطلبات'"
-      aria-label="تحديث الطلبات"
-    >
+      aria-label="تحديث الطلبات" [appDisabledReason]="loading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
       <i class="fa-solid fa-rotate" [class.fa-spin]="loading"></i>
       <span>تحديث</span>
     </button>
@@ -149,123 +148,34 @@
   <div class="sup-grid card-grid" *ngIf="!loading && filteredApplications.length > 0">
    <div class="sup-role-wrap" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
 
-    <article
-      class="card card--entity sup-card is-clickable"
-      [class.role--judge]="roleArea === 'judge'"
-      [class.role--admin]="roleArea !== 'judge'"
-      (click)="viewDetails(app)"
-    >
-      <!-- الحالة + زر الملاحظة | المتقدم -->
-      <div class="sup-top">
-        <div class="sup-top__start">
-          <app-status-badge
-            [tone]="statusTone(getStatusColor(app.status))"
-            icon="circle"
-            [label]="getStatusLabel(app.status)"
-          ></app-status-badge>
-          <button
-            type="button"
-            class="sup-note-toggle"
-            *ngIf="hasCardNote(app)"
-            [attr.aria-expanded]="isNoteOpen(app)"
-            title="ملاحظة على هذا الطلب"
-            (click)="toggleNote(app, $event)"
-          >
-            <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
-            <span>يرجى فتح الملاحظة</span>
-          </button>
-        </div>
-        <div class="sup-owner-info">
-          <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
-          <span class="sup-owner-email" [title]="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
-        </div>
-      </div>
-
-      <!-- ملاحظة على الطلب — تفتح من زرار «يرجى فتح الملاحظة» زي التصميم -->
-      <div class="sup-note-pop" *ngIf="isNoteOpen(app)" (click)="$event.stopPropagation()">
-        <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
-        <div class="sup-note-pop__meta" *ngIf="getCardNoteAuthor(app) || getCardNote(app)?.createdAt">
-          <span *ngIf="getCardNoteAuthor(app)">{{ getCardNoteAuthor(app) }}</span>
-          <span *ngIf="getCardNote(app)?.createdAt as noteDate">— {{ formatDateTime(noteDate) }}</span>
-        </div>
-        <p class="sup-note-pop__text">{{ getCardNote(app)?.body || getLatestNote(app) }}</p>
-      </div>
-
-      <!-- الجائزة -->
-      <p class="sup-award">
-        <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-        <span>{{ getAwardTitle(app) }}</span>
-      </p>
-
-      <!-- البيانات — بنفس ترتيب شرايح التصميم -->
-      <div class="sup-meta">
-        <span class="sup-chip sup-ref">
-          رقم الطلب: <strong dir="ltr">{{ app.referenceCode || '—' }}</strong>
-        </span>
-        <span class="sup-chip sup-affil" *ngIf="getApplicantAffiliation(app)" [title]="getApplicantAffiliation(app)">
-          الكلية والدرجة العلمية: <strong>{{ getApplicantAffiliation(app) }}</strong>
-        </span>
-        <span class="sup-chip">
-          تاريخ التقديم: <strong>{{ formatDateTime(app.createdAt) }}</strong>
-        </span>
-        
-        
-        
-        <span class="sup-chip" *ngIf="app.updatedAt">
-          آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong>
-        </span>
-        
-      </div>
-
-      <!-- الأزرار -->
-      <div class="sup-actions" (click)="$event.stopPropagation()">
-        <ng-container *ngIf="roleArea === 'judge'; else managerActions">
-          <button
-            type="button"
-            class="btn btn--primary"
-            [disabled]="updatingStatusId === app._id"
-            (click)="judgeApplication(app)"
-            title="بدء التحكيم"
-            aria-label="بدء التحكيم"
-          >
-            <i
-              class="fa-solid"
-              [ngClass]="updatingStatusId === app._id ? 'fa-spinner fa-spin' : 'fa-gavel'"
-            ></i>
-            بدء التحكيم
-          </button>
-
-          <app-upload-signed-report
-            variant="button"
-            [applicationId]="app._id"
-          ></app-upload-signed-report>
-        </ng-container>
-
-        <ng-template #managerActions>
-          <button
-            type="button"
-            class="btn btn--primary"
-            (click)="openJudgeModal(app)"
-            title="تعيين محكّمين"
-            aria-label="تعيين محكّمين"
-          >
-            <i class="fa-solid fa-user-tie"></i>
-            تعيين محكّمين
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--view"
-            (click)="viewDetails(app)"
-            title="عرض التفاصيل"
-            aria-label="عرض التفاصيل"
-          >
-            <i class="fa-solid fa-eye"></i>
-            عرض التفاصيل
-          </button>
-        </ng-template>
-      </div>
-    </article>
+    <app-judge-assignment-card
+        [application]="app"
+        [roleClass]="roleArea === 'judge' ? 'role--judge' : 'role--admin'"
+        [clickable]="true"
+        [useStatusBadge]="true"
+        [badgeTone]="statusTone(getStatusColor(app.status))"
+        [statusLabel]="getStatusLabel(app.status)"
+        [applicantName]="getApplicantName(app)"
+        [applicantEmail]="getApplicantEmail(app)"
+        [awardTitle]="getAwardTitle(app)"
+        [applicantAffiliation]="getApplicantAffiliation(app)"
+        [createdAtLabel]="formatDateTime(app.createdAt)"
+        [updatedAtLabel]="app.updatedAt ? formatDateTime(app.updatedAt) : null"
+        [note]="hasCardNote(app) ? { author: getCardNoteAuthor(app), dateLabel: getCardNote(app)?.createdAt ? formatDateTime(getCardNote(app)?.createdAt || '') : null, body: getCardNote(app)?.body || getLatestNote(app) } : null"
+        [hasNote]="hasCardNote(app)"
+        [noteOpen]="isNoteOpen(app)"
+        [judgeRoleMode]="roleArea === 'judge'"
+        [updatingStatus]="updatingStatusId === app._id"
+        assignLabel="تعيين محكّمين"
+        viewLabel="عرض التفاصيل"
+        assignTitle="تعيين محكّمين"
+        viewTitle="عرض التفاصيل"
+        (assignJudges)="openJudgeModal(app)"
+        (startReview)="judgeApplication(app)"
+        (viewDetails)="viewDetails(app)"
+        (cardClicked)="viewDetails(app)"
+        (noteToggled)="toggleNote(app, $event)"
+      ></app-judge-assignment-card>
    </div>
   </div>
 
@@ -285,8 +195,7 @@
     [hideHeader]="true"
     size="md"
     cssClass="judge-modal"
-    (close)="closeJudgeModal()"
-  >
+    (close)="closeJudgeModal()" [busy]="savingJudges">
     <div class="modal-header">
       <div class="modal-icon">
         <i class="fa-solid fa-user-tie"></i>
@@ -298,7 +207,8 @@
     </div>
 
     <div class="modal-body" (click)="closeJudgeDropdown()">
-      <div class="modal-info" *ngIf="judgeModalApp">
+      <h4 class="pm-section-title"><i class="fa-solid fa-file-lines" aria-hidden="true"></i>بيانات الطلب</h4>
+        <div class="modal-info" *ngIf="judgeModalApp">
         <div class="modal-info-row">
           <span class="modal-info-label">الطلب:</span>
           <span class="modal-info-value">
@@ -346,6 +256,7 @@
 
         <p class="modal-hint">{{ judgeCountHint }}</p>
 
+        <h4 class="pm-section-title"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>اختيار المحكّمين</h4>
         <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
           <button
             type="button"
@@ -473,16 +384,14 @@
         type="button"
         class="btn btn--cancel"
         (click)="closeJudgeModal()"
-        [disabled]="savingJudges"
-      >
+        [disabled]="savingJudges" [appDisabledReason]="savingJudges ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         إلغاء
       </button>
       <button
         type="button"
         class="btn btn--primary"
         (click)="saveJudges()"
-        [disabled]="savingJudges || !isJudgeCountValid"
-      >
+        [disabled]="savingJudges || !isJudgeCountValid" [appDisabledReason]="savingJudges ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !isJudgeCountValid ? 'عدد المحكّمين المحدد غير مكتمل أو غير صحيح' : ''">
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
         <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
         <span>{{

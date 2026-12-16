@@ -135,7 +135,7 @@ export class ResearchEvaluationRowsComponent {
   @Input() evaluations: ResearchEvaluationRow[] = [];
   @Input() mode: ResearchEvaluationMode = 'international';
   /** 'science' = نموذج القطاع العلمي (Quartile فقط في درجة البحث، والدور منفصل). */
-  @Input() scoreModel: 'legacy' | 'science' = 'legacy';
+  @Input() scoreModel: 'standard' | 'science' = 'standard';
   @Input() showSpecialized = true;
   @Input() maxPerResearch = 7;
   @Input() scoreMax: number | null = null;

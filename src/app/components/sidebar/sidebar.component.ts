@@ -43,8 +43,8 @@ interface MenuItem {
   appreciationOnly?: boolean;
   /** ✅ متاح فقط عندما تكون الجائزة المختارة جائزة الجامعة التشجيعية */
   encouragingOnly?: boolean;
-  /** ✅ حصر العنصر بقطاع محدد (تطبيقي / إنساني) */
-  sectorOnly?: 'applied' | 'human';
+  /** ✅ حصر العنصر بقطاع محدد (علوم / إنساني) */
+  sectorOnly?: 'science' | 'human';
   /** ✅ إضافة اسم القطاع إلى عنوان العنصر */
   sectorLabel?: boolean;
 }
@@ -146,21 +146,21 @@ export class SidebarComponent implements OnInit, OnDestroy {
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
-          label: 'طلبات التفوق',
+          label: 'إدارة الطلبات',
           icon: 'fa-solid fa-crown',
           route: '/admin/superiority-applications',
           roles: ['admin'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
         {
-          label: 'طلبات التقديرية',
+          label: 'إدارة الطلبات',
           icon: 'fa-solid fa-trophy',
           route: '/admin/appreciation-applications',
           roles: ['admin'],
           appreciationOnly: true,
         },
         {
-          label: 'طلبات التشجيعية',
+          label: 'إدارة الطلبات',
           icon: 'fa-solid fa-medal',
           route: '/admin/encouraging-applications',
           roles: ['admin'],
@@ -184,21 +184,21 @@ export class SidebarComponent implements OnInit, OnDestroy {
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
-          label: 'طلبات التفوق',
+          label: 'إدارة الطلبات',
           icon: 'fa-solid fa-crown',
           route: '/supervisor/superiority-applications',
           roles: ['supervisor'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
         {
-          label: 'طلبات التقديرية',
+          label: 'إدارة الطلبات',
           icon: 'fa-solid fa-trophy',
           route: '/supervisor/appreciation-applications',
           roles: ['supervisor'],
           appreciationOnly: true,
         },
         {
-          label: 'طلبات التشجيعية',
+          label: 'إدارة الطلبات',
           icon: 'fa-solid fa-medal',
           route: '/supervisor/encouraging-applications',
           roles: ['supervisor'],
@@ -215,42 +215,42 @@ export class SidebarComponent implements OnInit, OnDestroy {
       icon: 'fa-solid fa-gavel',
       items: [
         {
-          label: 'الطلبات المسندة إليّ في النشر العلمي',
+          label: 'الطلبات المسندة إليّ',
           icon: 'fa-solid fa-list-check',
           route: '/judge/scientific-judge-applications',
           roles: ['judge'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
-          label: 'الطلبات المسندة إليّ في التفوق',
+          label: 'الطلبات المسندة إليّ',
           icon: 'fa-solid fa-crown',
           route: '/judge/superiority-judge-applications',
           roles: ['judge'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
         {
-          label: 'الطلبات المسندة إليّ في التقديرية',
+          label: 'الطلبات المسندة إليّ',
           icon: 'fa-solid fa-trophy',
           route: '/judge/appreciation-judge-applications',
           roles: ['judge'],
           appreciationOnly: true,
         },
         {
-          label: 'الطلبات المسندة إليّ في التشجيعية',
+          label: 'الطلبات المسندة إليّ',
           icon: 'fa-solid fa-medal',
           route: '/judge/encouraging-judge-applications',
           roles: ['judge'],
           encouragingOnly: true,
         },
         {
-          label: 'تظلمات مسندة إليّ',
+          label: 'التظلمات المسندة إليّ',
           icon: 'fa-solid fa-inbox',
           route: '/judge/grievances',
           roles: ['judge'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
-          label: 'تقارير المحكّم',
+          label: 'تقارير الطلبات المسندة إليّ',
           icon: 'fa-solid fa-clipboard-check',
           route: '/judge/reports',
           roles: ['judge'],
@@ -268,41 +268,41 @@ export class SidebarComponent implements OnInit, OnDestroy {
           action: () => this.goToSelectAwardForJudge(),
         },
         {
-          label: 'طلباتي في النشر العلمي',
+          label: 'طلباتي',
           icon: 'fa-solid fa-file-shield',
           route: '/judge/my-applications',
           roles: ['judge'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
-          label: 'طلباتي في التفوق',
+          label: 'طلباتي',
           icon: 'fa-solid fa-crown',
           route: '/judge/superiority-applications',
           roles: ['judge'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
         {
-          label: 'طلباتي في التقديرية',
+          label: 'طلباتي',
           icon: 'fa-solid fa-trophy',
           route: '/judge/appreciation-applications',
           roles: ['judge'],
           appreciationOnly: true,
         },
         {
-          label: 'طلباتي في التشجيعية',
+          label: 'طلباتي',
           icon: 'fa-solid fa-medal',
           route: '/judge/encouraging-applications',
           roles: ['judge'],
           encouragingOnly: true,
         },
         {
-          label: 'التقارير الخاصة بي',
+          label: 'تقاريري',
           icon: 'fa-solid fa-file-arrow-down',
           route: '/judge/my-reports',
           roles: ['judge'],
         },
         {
-          label: 'التظلمات الخاصة بي',
+          label: 'تظلماتي',
           icon: 'fa-solid fa-file-circle-exclamation',
           route: '/judge/my-grievances',
           roles: ['judge'],
@@ -325,14 +325,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
           action: () => this.goToSelectAward(),
         },
         {
-          label: 'طلباتي في النشر العلمي',
+          label: 'طلباتي',
           icon: 'fa-solid fa-file-shield',
           route: '/applicant/my-applications',
           roles: ['applicant'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
-          label: 'طلباتي في التفوق',
+          label: 'طلباتي',
           icon: 'fa-solid fa-crown',
           route: '/applicant/superiority-applications',
           roles: ['applicant'],
@@ -340,7 +340,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           sectorLabel: true,
         },
         {
-          label: 'طلباتي في التقديرية',
+          label: 'طلباتي',
           icon: 'fa-solid fa-trophy',
           route: '/applicant/appreciation-applications',
           roles: ['applicant'],
@@ -348,7 +348,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           sectorLabel: true,
         },
         {
-          label: 'طلباتي في التشجيعية',
+          label: 'طلباتي',
           icon: 'fa-solid fa-medal',
           route: '/applicant/encouraging-applications',
           roles: ['applicant'],
@@ -356,7 +356,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           sectorLabel: true,
         },
         {
-          label: 'التقارير الخاصة بي',
+          label: 'تقاريري',
           icon: 'fa-solid fa-file-arrow-down',
           route: '/applicant/reports',
           roles: ['applicant'],
@@ -467,7 +467,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (item.sectorOnly === 'human' && !this.isHumanitiesSectorSelected) {
       return false;
     }
-    if (item.sectorOnly === 'applied' && this.isHumanitiesSectorSelected) {
+    if (item.sectorOnly === 'science' && this.isHumanitiesSectorSelected) {
       return false;
     }
     return true;
@@ -567,7 +567,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   get selectedSectorName(): string {
     return this.isHumanitiesSectorSelected
       ? 'العلوم الإنسانية والتربوية والتجارية'
-      : 'العلوم التطبيقية';
+      : 'العلوم (علوم اساسية وهندسية - علوم زراعية وبيطرية - علوم طبية)';
   }
 
   /* =========================================================

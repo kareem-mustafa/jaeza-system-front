@@ -701,10 +701,11 @@
 /* ═══════════════════════ بطاقات المحكّمين ═══════════════════════ */
 
 .hd-judge-card {
-  border: 1px solid var(--dossier-line);
-  border-radius: 18px;
+  border: 1px solid var(--dossier-line, #e3e8f2);
+  border-block-start: 4px solid #13234a;
+  border-radius: 16px;
   background: #fff;
-  box-shadow: 0 16px 30px -28px rgba(15, 23, 42, 0.4);
+  box-shadow: 0 1px 2px rgba(19, 35, 74, 0.05), 0 8px 20px -12px rgba(19, 35, 74, 0.12);
   overflow: hidden;
 }
 

@@ -2,11 +2,6 @@
   display: block;
 }
 
-/* عرض أوسع قليلاً لأسطر الدرجات الطويلة */
-:host app-modal.exc-modal {
-  --app-modal-max-width: 560px;
-}
-
 .exc-finish-body {
   display: flex;
   flex-direction: column;

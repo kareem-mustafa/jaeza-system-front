@@ -1,0 +1,37 @@
+<!-- كارت معلومات المتقدم — نفس بنية hd-applicant الحالية -->
+<div class="hd-applicant">
+  <aside class="hd-applicant-identity">
+    <div class="hd-applicant-avatar">{{ initial }}</div>
+    <span class="hd-applicant-name">{{ name }}</span>
+    <span class="hd-badge hd-badge--gold" *ngIf="showDegree">
+      <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+      {{ degree }}
+    </span>
+  </aside>
+  <div class="hd-applicant-body">
+    <div>
+      <h3 class="hd-sub-head">
+        <i class="fa-solid fa-id-card" aria-hidden="true"></i>
+        البيانات الشخصية
+      </h3>
+      <div class="hd-kv-grid">
+        <div class="hd-kv" *ngFor="let field of visiblePersonalFields; trackBy: trackField">
+          <span class="hd-kv__label"><i [ngClass]="field.icon" aria-hidden="true"></i> {{ field.label }}</span>
+          <span class="hd-kv__value" [attr.dir]="field.dir || null">{{ field.value }}</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3 class="hd-sub-head">
+        <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+        البيانات الأكاديمية
+      </h3>
+      <div class="hd-kv-grid">
+        <div class="hd-kv" *ngFor="let field of visibleAcademicFields; trackBy: trackField">
+          <span class="hd-kv__label"><i [ngClass]="field.icon" aria-hidden="true"></i> {{ field.label }}</span>
+          <span class="hd-kv__value" [attr.dir]="field.dir || null">{{ field.value }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

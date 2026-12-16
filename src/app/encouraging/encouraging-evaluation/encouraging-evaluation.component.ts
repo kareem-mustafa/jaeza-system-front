@@ -137,8 +137,6 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
   notesForm!: FormGroup;
   /** درجات الأبحاث لكل بحث (القسم ب) — researchScore بسقف 5 + researcherRoleScore بسقف 2. */
   researchScoresForm: FormArray = this.fb.array([]);
-  /** تقييم محفوظ بالنموذج القديم بلا صفوف أبحاث ( quartileScore بسقف 30). */
-  isLegacyEvaluation = false;
 
   readonly researchScoreMax = 5;
   readonly researchRoleScoreMax = 2;
@@ -252,8 +250,6 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
   private defaultRoleScore(entry: any): number | null {
     const role = String(entry?.researcherRole || '');
     if (PAPER_ROLE_POINTS[role] !== undefined) return PAPER_ROLE_POINTS[role];
-    // أدوار النموذج القديم (first_author/other) تُعامل كمشارك 0.5 لحين المراجعة.
-    if (role === 'first_author' || role === 'other') return 0.5;
     return null;
   }
 
@@ -975,7 +971,6 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
       this.mySavedFinalScore = null;
-      this.isLegacyEvaluation = false;
       this.rebuildResearchScoresForm(null);
       this.form?.markAsPristine();
       this.researchScoresForm?.markAsPristine();
@@ -1000,7 +995,6 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
     // صفوف الأبحاث: المحفوظة إن وُجدت، وإلا تُشتق من أبحاث الطلب (تقييم قديم).
     const savedRows = (scores as any).researchScores ?? evaluation.researchScores ?? null;
-    this.isLegacyEvaluation = !Array.isArray(savedRows) || savedRows.length === 0;
     this.rebuildResearchScoresForm(savedRows);
     // عند وجود صفوف محفوظة نُبقي القيم المجمعة المحفوظة كما هي؛ وبدونها
     // تكون القيم مشتقة من الصفوف (syncResearchScores داخل rebuildResearchScoresForm).

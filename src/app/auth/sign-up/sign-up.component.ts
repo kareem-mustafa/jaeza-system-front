@@ -196,10 +196,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
   get college() { return this.personalForm.get('college'); }
   get department() { return this.personalForm.get('department'); }
 
-  /**
-   * كليات الجامعة المختارة (وتعيد كذلك الكليات القديمة التي لم تُربط
-   * بعد بـ`university` كي لا تُغلق القائمة قبل ترقية البيانات القديمة).
-   */
+  /** كليات الجامعة المختارة. */
   get availableColleges(): CollegeWithDepartments[] {
     const universityId = this.university?.value;
     if (!universityId) return [];

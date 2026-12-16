@@ -30,7 +30,6 @@ import {
   APPRECIATION_STATUS_LABELS,
   APPRECIATION_PUBLICATION_SCOPES,
   APPRECIATION_PUBLICATION_SCOPE_LABELS,
-  normalizeAppreciationCommunityTitle,
   MAX_APPRECIATION_PUBLISHED_WORKS,
   MAX_APPRECIATION_COMMUNITY_ACTIVITIES,
   MAX_APPRECIATION_ADMIN_POSITIONS,
@@ -374,7 +373,6 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     const parent = this.formRules.administrativePositionParent;
     const seen = new Set<string>();
     return this.formRules.communityActivityTitles
-      .map((title) => normalizeAppreciationCommunityTitle(title))
       .filter((title) => {
         if (!title || (parent && title === parent) || seen.has(title)) return false;
         seen.add(title);
@@ -405,6 +403,10 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
   constructor() {
     this.buildForm();
+    // أي تعديل على بيانات الطلب بعد تفعيل إقرار صفحة المراجعة يُبطل الإقرار، فيلزم إعادة التأكيد على البيانات المعدّلة.
+    this.form.valueChanges.subscribe(() => {
+      this.declarationAccepted = false;
+    });
   }
 
   ngOnInit(): void {
@@ -865,33 +867,15 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       );
     });
 
-    // (ج) عند الاستدعاء: نوحّد الأسماء القديمة ونرحّل أي صف قديم عنوانه «مناصب إدارية»
-    // داخل الأنشطة المجتمعية إلى المناصب الإدارية (المنصب الحقيقي في `administrativePosition`)
-    // — ثم نحصد الملفات من النسخة المرحّلة حتى يبقى كل ملف على صفه الصحيح بعد تغيّر الترقيم.
-    const positionParent = this.formRules.administrativePositionParent;
-    const realPositionTitle = (row: any): string => {
-      const title = normalizeAppreciationCommunityTitle(this.firstValue(row?.title));
-      if (title && title !== positionParent) return title;
-      return String(row?.administrativePosition || '').trim();
-    };
-
-    const migratedPositions: any[] = (
-      Array.isArray(sa.administrativePositions) ? sa.administrativePositions : []
-    ).map((row: any) => ({ ...row, title: [realPositionTitle(row)] }));
-
-    const migratedCommunity: any[] = [];
-    (Array.isArray(sa.communityActivities) ? sa.communityActivities : []).forEach((row: any) => {
-      const title = normalizeAppreciationCommunityTitle(this.firstValue(row?.title));
-      if (positionParent && title === positionParent) {
-        const realTitle = realPositionTitle(row);
-        if (realTitle) migratedPositions.push({ ...row, title: [realTitle] });
-        return;
-      }
-      migratedCommunity.push({ ...row, title: [title] });
-    });
+    const administrativePositions: any[] = Array.isArray(sa.administrativePositions)
+      ? sa.administrativePositions
+      : [];
+    const communityActivities: any[] = Array.isArray(sa.communityActivities)
+      ? sa.communityActivities
+      : [];
 
     this.administrativePositions.clear();
-    migratedPositions.forEach((row: any) => {
+    administrativePositions.forEach((row: any) => {
       this.administrativePositions.push(
         this.fb.group({
           _id: [row?._id || null],
@@ -901,7 +885,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     });
 
     this.communityActivities.clear();
-    migratedCommunity.forEach((row: any) => {
+    communityActivities.forEach((row: any) => {
       this.communityActivities.push(
         this.fb.group({
           _id: [row._id || null],
@@ -912,7 +896,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     });
 
     this.harvestSaFiles(
-      { ...sa, communityActivities: migratedCommunity, administrativePositions: migratedPositions },
+      { ...sa, communityActivities, administrativePositions },
       'scientificActivity',
     );
     // ملف محفوظ في نسخة واحدة (علوية أو academicActivities) يظهر في الواجهة
@@ -1909,7 +1893,17 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   /** زر «حفظ التعديلات»: يتفعّل فقط عندما يقبل مسار الحفظ نفس التحقق (+ الإقرار للمتقدم). */
   get canSaveEdit(): boolean {
     if (this.previewMode || this.saving) return false;
-    if (!this.isManagerEdit && !this.isJudgeExternalEdit && !this.declarationAccepted) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
+    return this.saveEditErrors().length === 0;
+  }
+
+  /**
+   * زر «حفظ المسودة/الحفظ»: لا يتفعّل إلا باستكمال جميع البيانات المطلوبة
+   * (نفس تحقق التقديم كاملاً) + تفعيل إقرار المتقدم بصحة البيانات.
+   */
+  get canSaveDraft(): boolean {
+    if (this.previewMode || this.saving || !this.hasAwardId) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
     return this.saveEditErrors().length === 0;
   }
 
@@ -2035,6 +2029,15 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (!this.canSaveDraft) {
+      this.notificationService.showError(
+        'أكمل جميع البيانات المطلوبة وفعّل إقرار صحة البيانات قبل الحفظ.',
+        'بيانات ناقصة',
+      );
+      this.cdr.markForCheck();
+      return;
+    }
+
     const confirmed = await this.confirmationService.confirmAction('saveDraft');
     if (!confirmed) return;
 
@@ -2088,7 +2091,7 @@ async submit(): Promise<void> {
 
     this.submitAttempted = true;
 
-    if (!this.declarationAccepted) {
+    if (!this.isManagerEdit && !this.declarationAccepted) {
       this.notificationService.showError(
         'يجب الإقرار بصحة البيانات قبل تقديم الطلب.',
         'الإقرار مطلوب',
@@ -2472,7 +2475,7 @@ async submit(): Promise<void> {
     const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
     community.forEach((row: any, idx: number) => {
       if (row._id) fd.append(`${base}[communityActivities][${idx}][_id]`, String(row._id));
-      const title = normalizeAppreciationCommunityTitle(this.firstValue(row.title));
+      const title = String(this.firstValue(row.title) ?? '').trim();
       if (title) fd.append(`${base}[communityActivities][${idx}][title][0]`, title);
       fd.append(`${base}[communityActivities][${idx}][count]`, String(Number(row.count) || 0));
     });

@@ -10,10 +10,12 @@
 import { DOCUMENT } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
+import { OverlayStackService } from '../../core/services/overlay-stack.service';
 import {
   AttachmentPreviewService,
   AttachmentPreviewState,
 } from '../../core/services/attachment-preview.service';
+import { fileIconForName } from '../../shared/ui/file-item/file-item.config';
 
 const EMPTY: AttachmentPreviewState = { url: null, name: null, mime: null, size: null };
 
@@ -36,12 +38,14 @@ export class AttachmentPreviewComponent implements OnInit, OnDestroy {
   frameSrc: SafeResourceUrl | null = null;
 
   private sub?: Subscription;
+  private unregisterEscape: (() => void) | null = null;
 
   constructor(
     private previewService: AttachmentPreviewService,
     private sanitizer: DomSanitizer,
     private cdr: ChangeDetectorRef,
-    @Inject(DOCUMENT) private document: Document
+    @Inject(DOCUMENT) private document: Document,
+    private stack: OverlayStackService
   ) {}
 
   ngOnInit(): void {
@@ -56,11 +60,17 @@ export class AttachmentPreviewComponent implements OnInit, OnDestroy {
         : null;
 
       this.document.body.style.overflow = url ? 'hidden' : '';
+      this.unregisterEscape?.();
+      this.unregisterEscape = null;
+      if (url) {
+        this.unregisterEscape = this.stack.register(() => this.close());
+      }
       this.cdr.markForCheck();
     });
   }
 
   ngOnDestroy(): void {
+    this.unregisterEscape?.();
     this.sub?.unsubscribe();
     this.document.body.style.overflow = '';
     this.previewService.close();
@@ -69,6 +79,10 @@ export class AttachmentPreviewComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   close(): void {
     if (this.state.url) this.previewService.close();
+  }
+
+  fileIcon(): string {
+    return fileIconForName(this.state.name);
   }
 
   isImage(): boolean {

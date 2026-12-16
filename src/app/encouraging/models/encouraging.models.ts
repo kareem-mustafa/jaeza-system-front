@@ -1,3 +1,4 @@
+import { awardItemMaxOf, awardSectionMaxOf, ENCOURAGING_SCIENCE_QUARTILE_POINTS, ENCOURAGING_SCIENCE_ROLE_POINTS } from '../../core/award-form/award-scoring.config';
 /* ============================================================
    Encouraging - Model (مطابق 100% لوثائق Apidog: encouraging/general-app)
    المسار الأساسي: /encouraging/general/applications
@@ -24,14 +25,11 @@ export type EncouragingResearchStatus = 'pending' | 'approved' | 'rejected';
 export type EncouragingJournalRole = 'باحث اول' | 'باحث مراسل' | 'غير ذلك';
 
 /** دور الباحث في استمارة التشجيعية في العلوم:
- *  القيم الجديدة sole_author / corresponding_author / co_author،
- *  وfirst_author / other قيم قديمة legacy للعرض فقط. */
+ *  القيم المعتمدة sole_author / corresponding_author / co_author. */
 export type EncouragingApplicantRole =
   | 'sole_author'
   | 'corresponding_author'
-  | 'co_author'
-  | 'first_author'
-  | 'other';
+  | 'co_author';
 
 /** تصنيف WOS/Scopus */
 export type EncouragingQuartile = 'q1' | 'q2' | 'q3' | 'q4';
@@ -434,59 +432,60 @@ export const ENCOURAGING_EVALUATION_GROUPS: readonly EncouragingEvaluationGroup[
   {
     key: 'scipScore',
     title: 'أ- النشر العلمي الدولي',
-    maxTotal: 35,
+    maxTotal: awardSectionMaxOf('encouraging', 'internationalPublication') ?? 35,
     criteria: [
-      { path: 'hindexScore', label: 'عدد H-index', max: 20, hint: 'بواقع درجة ونصف لكل H-index واحد، بحد أقصى 20 درجة' },
-      { path: 'citationsScore', label: 'مجمل عدد الاستشهادات Citations', max: 15, hint: 'بواقع درجة لكل 25 استشهاد، بحد أقصى 15 درجة' },
+      { path: 'hindexScore', label: 'عدد H-index', max: awardItemMaxOf('encouraging', 'hindexScore') ?? 20, hint: 'بواقع درجة ونصف لكل H-index واحد، بحد أقصى 20 درجة' },
+      { path: 'citationsScore', label: 'مجمل عدد الاستشهادات Citations', max: awardItemMaxOf('encouraging', 'citationsScore') ?? 15, hint: 'بواقع درجة لكل 25 استشهاد، بحد أقصى 15 درجة' },
     ],
   },
   {
     key: 'internationalResearchEvaluationScore',
     title: 'ب- التقييم العلمي للبحوث الدولية (آخر 5 سنوات)',
-    maxTotal: 35,
+    maxTotal: awardSectionMaxOf('encouraging', 'internationalResearchEvaluation') ?? 35,
     criteria: [
-      { path: 'quartileScore', label: 'تصنيف المجلة وفق الـQuartile في WOS', max: 25, hint: 'Q1=5، Q2=4، Q3=3، Q4=2، بحد أقصى 5 أبحاث وبحد أقصى 25 درجة' },
-      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 10, hint: 'باحث وحيد=2، باحث مراسل=1، باحث مشارك=0.5، بحد أقصى 5 أبحاث وبحد أقصى 10 درجات' },
+      { path: 'quartileScore', label: 'تصنيف المجلة وفق الـQuartile في WOS', max: awardItemMaxOf('encouraging', 'quartileScore') ?? 25, hint: 'Q1=5، Q2=4، Q3=3، Q4=2، بحد أقصى 5 أبحاث وبحد أقصى 25 درجة' },
+      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: awardItemMaxOf('encouraging', 'researchRoleScore') ?? 10, hint: 'باحث وحيد=2، باحث مراسل=1، باحث مشارك=0.5، بحد أقصى 5 أبحاث وبحد أقصى 10 درجات' },
     ],
   },
   {
     key: 'scientificActivity',
     title: 'ج- النشاط العلمي والمجتمعي',
-    maxTotal: 30,
+    maxTotal: awardSectionMaxOf('encouraging', 'scientificActivity') ?? 30,
     criteria: [
-      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 5, hint: 'عالمي=2، إقليمي=1، محلي=0.5' },
-      { path: 'scientificBodyMembership', label: 'العضوية في الهيئات العلمية', max: 5, hint: 'هيئة تحرير دولية=1، جمعية متخصصة=0.5، هيئة تحرير محلية=0.5' },
-      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات', max: 5, hint: 'مؤتمر دولي=1، محلي=0.5، تنظيم/رئاسة=0.5' },
-      { path: 'academicActivities', label: 'الأنشطة الأكاديمية', max: 5, hint: 'درجة لكل رسالتين + المؤلفات (دولي=2، محلي=1، فصل/مراجعة=0.5) + 0.5 لكل تحكيم مجلة دولية' },
-      { path: 'fundedResearch', label: 'الأبحاث الممولة', max: 5, hint: 'باحث رئيسي=1.5، مشارك=1، مركز/معمل=1' },
-      { path: 'communityActivities', label: 'الأنشطة المجتمعية', max: 5, hint: 'نقطة لكل نشاط مختلف' },
+      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: awardItemMaxOf('encouraging', 'awardsGrantsPatents') ?? 5, hint: 'عالمي=2، إقليمي=1، محلي=0.5' },
+      { path: 'scientificBodyMembership', label: 'العضوية في الهيئات العلمية', max: awardItemMaxOf('encouraging', 'scientificBodyMembership') ?? 5, hint: 'هيئة تحرير دولية=1، جمعية متخصصة=0.5، هيئة تحرير محلية=0.5' },
+      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات', max: awardItemMaxOf('encouraging', 'conferenceParticipation') ?? 5, hint: 'مؤتمر دولي=1، محلي=0.5، تنظيم/رئاسة=0.5' },
+      { path: 'academicActivities', label: 'الأنشطة الأكاديمية', max: awardItemMaxOf('encouraging', 'academicActivities') ?? 5, hint: 'درجة لكل رسالتين + المؤلفات (دولي=2، محلي=1، فصل/مراجعة=0.5) + 0.5 لكل تحكيم مجلة دولية' },
+      { path: 'fundedResearch', label: 'الأبحاث الممولة', max: awardItemMaxOf('encouraging', 'fundedResearch') ?? 5, hint: 'باحث رئيسي=1.5، مشارك=1، مركز/معمل=1' },
+      { path: 'communityActivities', label: 'الأنشطة المجتمعية', max: awardItemMaxOf('encouraging', 'communityActivities') ?? 5, hint: 'نقطة لكل نشاط مختلف' },
     ],
   },
 ];
 
 /** درجات الربع للبحث الواحد (الاستمارة الرسمية للتشجيعية في العلوم). */
 export const PAPER_QUARTILE_POINTS: Record<string, number> = {
-  q1: 5,
-  q2: 4,
-  q3: 3,
-  q4: 2,
+  ...ENCOURAGING_SCIENCE_QUARTILE_POINTS,
 };
 
 /** درجات دور الباحث للبحث الواحد. */
 export const PAPER_ROLE_POINTS: Record<string, number> = {
-  sole_author: 2,
-  corresponding_author: 1,
-  co_author: 0.5,
+  sole_author: ENCOURAGING_SCIENCE_ROLE_POINTS['first_author'],
+  corresponding_author: ENCOURAGING_SCIENCE_ROLE_POINTS['corresponding_author'],
+  co_author: ENCOURAGING_SCIENCE_ROLE_POINTS['other'],
 };
 
 /** جدول إجمالي درجة البحث الواحد (درجة الربع + درجة دور الباحث)
  *  بترتيب الأدوار [وحيد، مراسل، مشارك]. */
-export const COMBINED_PAPER_TABLE: Record<string, [number, number, number]> = {
-  q1: [7, 6, 5.5],
-  q2: [6, 5, 4.5],
-  q3: [5, 4, 3.5],
-  q4: [4, 3, 2.5],
-};
+export const COMBINED_PAPER_TABLE: Record<string, [number, number, number]> = Object.fromEntries(
+  Object.entries(PAPER_QUARTILE_POINTS).map(([quartile, points]) => [
+    quartile,
+    [
+      points + PAPER_ROLE_POINTS['sole_author'],
+      points + PAPER_ROLE_POINTS['corresponding_author'],
+      points + PAPER_ROLE_POINTS['co_author'],
+    ],
+  ]),
+) as Record<string, [number, number, number]>;
 
 /* ============================================================
    Scientific Activity — View Models
@@ -679,12 +678,6 @@ export const ENCOURAGING_APPLICANT_ROLES: Array<{
   { value: 'corresponding_author', label: 'باحث مراسل' },
   { value: 'co_author', label: 'باحث مشارك' },
 ];
-
-/** تسميات الأدوار القديمة legacy للعرض فقط (طلبات محفوظة بالنموذج القديم). */
-export const ENCOURAGING_LEGACY_APPLICANT_ROLE_LABELS: Record<string, string> = {
-  first_author: 'باحث أول (نموذج قديم)',
-  other: 'غير ذلك (نموذج قديم)',
-};
 
 export const MAX_ENCOURAGING_RESEARCH_ENTRIES = 5;
 

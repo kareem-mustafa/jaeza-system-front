@@ -1,3 +1,4 @@
+import { awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
 ﻿/* ============================================================
    Human Appreciation Award — Model (مطابق للباك: appreciation/human)
    المسار الأساسي: /appreciation/human/applications
@@ -41,9 +42,6 @@ export type HumanQuartile = 'q1' | 'q2' | 'q3' | 'q4';
 export const HUMAN_RESEARCHER_ROLES = ['وحيد', 'مراسل', 'مشارك'] as const;
 export type HumanResearcherRole = typeof HUMAN_RESEARCHER_ROLES[number];
 
-/** legacy journalRole — تقرأه الخلفية القديمة في حساب researchRoleScore */
-export const HUMAN_JOURNAL_ROLES = ['باحث اول', 'باحث مراسل', 'غير ذلك'] as const;
-export type HumanJournalRole = typeof HUMAN_JOURNAL_ROLES[number];
 
 /* ============================================================
    Shared refs
@@ -100,7 +98,6 @@ export interface HumanJournalEntry {
   DOIFactor?: string;
   impactFactor?: number | null;
   isSpecialized?: boolean;
-  journalRole?: HumanJournalRole | '' | null;
   quartile?: HumanQuartile;
   researcherRole?: HumanResearcherRole;
   councilRatingBand?: HumanCouncilRatingBand;
@@ -125,8 +122,6 @@ export interface HumanResearchEntryBase {
   isSpecialized: boolean;
   /** بحث مفهرس Scopus درجة واحدة (3 درجات عند الغياب). */
   isScopusIndexed?: boolean;
-  /** legacy — للتوافق فقط */
-  journalRole?: HumanJournalRole | '';
 }
 
 export interface HumanCouncilResearchEntry extends HumanResearchEntryBase {
@@ -136,10 +131,6 @@ export interface HumanCouncilResearchEntry extends HumanResearchEntryBase {
 export interface HumanInternationalResearchEntry extends HumanResearchEntryBase {
   quartile: HumanQuartile;
   researcherRole: HumanResearcherRole;
-  /** أدوار الباحث لقسم «دور الباحث» في التقييم العلمي (باحث اول / باحث مراسل / غير ذلك). */
-  researcherRoles?: HumanJournalRole[];
-  isFirstAuthor?: boolean;
-  isCorrespondingAuthor?: boolean;
 }
 
 /* ============================================================
@@ -380,12 +371,12 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
     key: 'councilApprovedResearchScore',
     title: EVALUATION_STEP_TITLES.research,
-    maxTotal: 35,
+    maxTotal: awardSectionMaxOf('appreciationHuman', 'scientificPublishing') ?? 35,
     criteria: [
       {
         path: 'councilApprovedResearchScore',
         label: 'النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
-        max: 35,
+        max: awardItemMaxOf('appreciationHuman', 'scientificPublishing') ?? 35,
         hint: 'أبحاث المجلس الأعلى (آخر 5 سنوات): تقدير 7 = 5 متخصصة/4 غير متخصصة، 5-6 = 4/3، 3-4 = 3/2، 1-2 = 2/1. الأبحاث الدولية (آخر 5 سنوات): جدول Q1-Q4 حسب التخصص والدور، وتُحتسب درجة البحث = درجة الجدول − درجة الدور (وحيد=2، مراسل=1، مشارك=0.5). بحد أقصى 7 أبحاث إجمالًا و35 درجة',
       },
     ],
@@ -393,16 +384,16 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
     key: 'scientificActivity',
     title: EVALUATION_STEP_TITLES.scientificActivity,
-    maxTotal: 40,
+    maxTotal: awardSectionMaxOf('appreciationHuman', 'scientificActivity') ?? 40,
     criteria: [
-      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 5, hint: 'جائزة/منحة عالمية أو براءة اختراع=2، إقليمية=1، محلية=0.5 (لا تُحتسب جوائز الجامعة للنشر العلمي) — بحد أقصى 5' },
-      { path: 'scientificBodyMembership', label: 'الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة', max: 5, hint: 'هيئة تحرير مجلة دولية مفهرسة Scopus/WOS=1، جمعية علمية متخصصة=0.5 — بحد أقصى 5' },
-      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات الدولية وورش العمل - المشاركة في المعارض الفنية', max: 5, hint: 'حضور مؤتمر دولي بإلقاء بحث=1، حضور مؤتمر محلي بإلقاء بحث=0.5، تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات=0.5، معرض فني=0.5 — بحد أقصى 5' },
-      { path: 'thesisSupervision', label: 'الإشراف على الرسائل العلمية', max: 15, hint: 'درجة واحدة لكل رسالة علمية (ماجستير أو دكتوراه) — بحد أقصى 15' },
+      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: awardItemMaxOf('appreciationHuman', 'awardsGrantsPatents') ?? 5, hint: 'جائزة/منحة عالمية أو براءة اختراع=2، إقليمية=1، محلية=0.5 (لا تُحتسب جوائز الجامعة للنشر العلمي) — بحد أقصى 5' },
+      { path: 'scientificBodyMembership', label: 'الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة', max: awardItemMaxOf('appreciationHuman', 'scientificBodyMembership') ?? 5, hint: 'هيئة تحرير مجلة دولية مفهرسة Scopus/WOS=1، جمعية علمية متخصصة=0.5 — بحد أقصى 5' },
+      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات الدولية وورش العمل - المشاركة في المعارض الفنية', max: awardItemMaxOf('appreciationHuman', 'conferenceParticipation') ?? 5, hint: 'حضور مؤتمر دولي بإلقاء بحث=1، حضور مؤتمر محلي بإلقاء بحث=0.5، تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات=0.5، معرض فني=0.5 — بحد أقصى 5' },
+      { path: 'thesisSupervision', label: 'الإشراف على الرسائل العلمية', max: awardItemMaxOf('appreciationHuman', 'thesisSupervision') ?? 15, hint: 'درجة واحدة لكل رسالة علمية (ماجستير أو دكتوراه) — بحد أقصى 15' },
       {
         path: 'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
         label: 'مؤلفات علمية تم نشرها في دور نشر - التحكيم للمجلات والتحكيم الخارجي للرسائل واللجان (الترقيات) وتحكيم الكتب المنشورة بدور نشر علمية - المشاركة في المشروعات البحثية الممولة - تحقيق وترجمة كتب',
-        max: 10,
+        max: awardItemMaxOf('appreciationHuman', 'combinedGroupScore') ?? 10,
         hint: 'كتاب دولي=2، محلي=1، فصل في كتاب=1، بحث Review=0.5؛ تحكيم مجلة دولية في Scopus/WOS=1، مجلة محلية متخصصة=0.5، رسالة علمية أو كتاب منشور=0.5، لجان ترقيات=1؛ تحقيق وترجمة كتب=3 للكتاب؛ باحث رئيسي ممول من الأكاديمية أو تمويل دولي=2، باحث مشارك ممول من الأكاديمية=1، مشارك في مشروع ممول من الجامعة=0.5 — بحد أقصى 10',
       },
     ],
@@ -410,10 +401,10 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
     key: 'communityActivities',
     title: 'ج) الأنشطة الإدارية والمجتمعية',
-    maxTotal: 25,
+    maxTotal: awardSectionMaxOf('appreciationHuman', 'communityActivity') ?? 25,
     criteria: [
-      { path: 'communityActivitiesSub', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاركة في المشاريع القومية - الاستشارات والخدمات المجتمعية والثقافية - برامج ذات مردود مجتمعي - الجمعيات الخيرية أو منظمات المجتمع المدني - المشاركة في الأعمال الإنشائية - مدير وحدة الجودة بالكلية - رئيس معيار - عضو بأحد المعايير - أنشطة طلابية ومجتمعية', max: 20, hint: 'إعداد وتنفيذ البرامج الدراسية=2، المشاريع القومية=3، استشارات وخدمات مجتمعية وثقافية=2، برامج ذات مردود مجتمعي=2، جمعيات خيرية ومنظمات المجتمع المدني=2، أعمال إنشائية=2، مدير وحدة الجودة بالكلية=3، رئيس معيار=2، عضو بأحد المعايير=1، أنشطة طلابية ومجتمعية=2 — بحد أقصى 20' },
-      { path: 'administrativePositions', label: 'مناصب إدارية', max: 5, hint: 'رئيس/نائب/مرموق=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3 — بحد أقصى 5' },
+      { path: 'communityActivitiesSub', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاركة في المشاريع القومية - الاستشارات والخدمات المجتمعية والثقافية - برامج ذات مردود مجتمعي - الجمعيات الخيرية أو منظمات المجتمع المدني - المشاركة في الأعمال الإنشائية - مدير وحدة الجودة بالكلية - رئيس معيار - عضو بأحد المعايير - أنشطة طلابية ومجتمعية', max: awardItemMaxOf('appreciationHuman', 'communityActivities') ?? 20, hint: 'إعداد وتنفيذ البرامج الدراسية=2، المشاريع القومية=3، استشارات وخدمات مجتمعية وثقافية=2، برامج ذات مردود مجتمعي=2، جمعيات خيرية ومنظمات المجتمع المدني=2، أعمال إنشائية=2، مدير وحدة الجودة بالكلية=3، رئيس معيار=2، عضو بأحد المعايير=1، أنشطة طلابية ومجتمعية=2 — بحد أقصى 20' },
+      { path: 'administrativePositions', label: 'مناصب إدارية', max: awardItemMaxOf('appreciationHuman', 'administrativePositions') ?? 5, hint: 'رئيس/نائب/مرموق=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3 — بحد أقصى 5' },
     ],
   },
 ];

@@ -356,18 +356,7 @@
   font-weight: 700;
 }
 
-/* المودالات */
-app-modal.elig-modal {
-  --app-modal-max-width: 660px;
-}
-
-app-modal.elig-modal--participations {
-  --app-modal-max-width: 760px;
-}
-
-app-modal.elig-modal--deactivate {
-  --app-modal-max-width: 620px;
-}
+/* المودالات — المقاسات الثلاثة المعتمدة في app-modal (md افتراضي، lg للمشاركات) */
 
 .eligibility-page .modal-body.exc-modal-body {
   padding: 18px 20px 4px;
@@ -661,10 +650,6 @@ app-modal.elig-modal--deactivate {
     margin-inline-start: 0;
   }
 
-  app-modal.elig-modal,
-  app-modal.elig-modal--deactivate {
-    --app-modal-max-width: 100%;
-  }
 
   /* الجدول يتحول لبطاقات على الموبايل — نفس نمط باقي صفحات الاستثناءات */
   .eligibility-page .exc-table-wrap {
@@ -731,7 +716,24 @@ app-modal.elig-modal--deactivate {
 
 /* البيانات الثابتة للمشاركة (متقدم/طلب/جائزة فرعية): عرض بس، من غير تعديل */
 .eligibility-page .part-identity-scope {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
   margin-block-end: 14px;
+}
+
+.eligibility-page .part-identity-scope .elig-static-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.eligibility-page .part-identity-scope .elig-static-row:first-child {
+  grid-column: 1 / -1;
+}
+
+.eligibility-page .part-identity-scope .elig-static-value {
+  text-align: start;
 }
 
 .eligibility-page .part-record-email {
@@ -808,17 +810,6 @@ app-modal.elig-modal--deactivate {
   font-variant-numeric: tabular-nums;
 }
 
-.eligibility-page .part-badge--status {
-  background: var(--blue-bg, #eef4fc);
-  border: 1px solid var(--blue-line, #cfe0f5);
-  color: var(--blue, #24548c);
-}
-
-.eligibility-page .part-badge--source {
-  background: #f4f7fc;
-  border: 1px solid #e1e8f2;
-  color: var(--ink-2, #5a6a85);
-}
 
 .eligibility-page .part-badge--edited {
   background: #fef3c7;
@@ -874,6 +865,10 @@ app-modal.elig-modal--deactivate {
 }
 
 @media (max-width: 640px) {
+  .eligibility-page .part-identity-scope {
+    grid-template-columns: 1fr;
+  }
+
   .eligibility-page .part-card {
     padding: 12px 12px 10px;
   }

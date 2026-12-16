@@ -5,6 +5,7 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  ElementRef,
 } from '@angular/core';
 import {
   FormBuilder,
@@ -55,6 +56,8 @@ import {
 import { toDateInputValue } from '../../core/utils/date-input';
 import { UserRole } from '../../core/models/auth';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { OverlayStackService } from '../../core/services/overlay-stack.service';
+import { DropdownPortal } from '../../core/utils/dropdown-portal';
 import { NotificationService } from '../../core/services/notification.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
@@ -475,6 +478,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     private previewService: AttachmentPreviewService,
     private selectedPrizeService: SelectedPrizeService,
     private formRules: FormRulesService,
+    private hostEl: ElementRef<HTMLElement>,
+    private overlayStack: OverlayStackService,
   ) {
     this.initEditForm();
     this.roleArea = this.resolveRoleArea();
@@ -591,6 +596,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unregisterJudgeEscape?.();
+    this._judgeMenuPortal?.destroy();
     this.clearEditAttachments();
     this.destroy$.next();
     this.destroy$.complete();
@@ -926,6 +933,9 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   closeJudgeModal(): void {
+    this.unregisterJudgeEscape?.();
+    this.unregisterJudgeEscape = null;
+    this._judgeMenuPortal?.detach();
     this.showJudgeModal = false;
     this.savingJudges = false;
     this.judgeAssignmentError = null;
@@ -933,13 +943,38 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     this.resetModeInUrl();
   }
 
+  /* قائمة المحكّمين تُنقل لـ<body> (portal) حتى لا تُقصّ بتمرير المودال،
+     وتُسجَّل في مكدّس الطبقات فيغلقها Escape وحدها قبل المودال أسفلها. */
+  private _judgeMenuPortal: DropdownPortal | null = null;
+  private unregisterJudgeEscape: (() => void) | null = null;
+
+  private get judgeMenuPortal(): DropdownPortal {
+    return (this._judgeMenuPortal ??= new DropdownPortal(
+      this.hostEl.nativeElement,
+      '.judge-dropdown-menu',
+      { ancestorClass: 'app-details', maxHeight: 360 },
+    ));
+  }
+
   toggleJudgeDropdown(event?: Event): void {
     if (event) event.stopPropagation();
     this.judgeDropdownOpen = !this.judgeDropdownOpen;
+    if (this.judgeDropdownOpen) {
+      this.judgeMenuPortal.schedule();
+      this.unregisterJudgeEscape?.();
+      this.unregisterJudgeEscape = this.overlayStack.register(() => this.closeJudgeDropdown());
+    } else {
+      this.unregisterJudgeEscape?.();
+      this.unregisterJudgeEscape = null;
+      this._judgeMenuPortal?.detach();
+    }
     this.cdr.markForCheck();
   }
 
   closeJudgeDropdown(): void {
+    this.unregisterJudgeEscape?.();
+    this.unregisterJudgeEscape = null;
+    this._judgeMenuPortal?.detach();
     if (this.judgeDropdownOpen) {
       this.judgeDropdownOpen = false;
       this.cdr.markForCheck();
@@ -1916,15 +1951,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
   asFormGroup(ctrl: any): FormGroup {
     return ctrl as FormGroup;
-  }
-
-  isLegacyOption(
-    group: AbstractControl,
-    controlName: string,
-    options: readonly string[],
-  ): boolean {
-    const value = group.get(controlName)?.value;
-    return !!value && !options.includes(value);
   }
 
   /* =========================================================

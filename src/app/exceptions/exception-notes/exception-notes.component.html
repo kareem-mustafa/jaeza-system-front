@@ -106,7 +106,7 @@
     (restoreRequested)="onRestoreRequested($event)"
   ></app-exc-history-modal>
 
-  <app-modal [visible]="showNoteModal" [hideHeader]="true" cssClass="exc-modal note-modal" (close)="closeNoteModal()">
+  <app-modal #noteModal [visible]="showNoteModal" [hideHeader]="true" cssClass="exc-modal note-modal" (close)="closeNoteModal()" [busy]="isSaving" [hasUnsavedChanges]="noteForm.dirty">
     <div class="note-modal-head">
       <div class="note-modal-head-main">
         <div class="note-modal-icon" aria-hidden="true">
@@ -123,7 +123,7 @@
           </span>
         </div>
       </div>
-      <button type="button" class="note-close-btn" (click)="closeNoteModal()" [disabled]="isSaving" title="إغلاق" aria-label="إغلاق">
+      <button type="button" class="note-close-btn" (click)="noteModal.requestClose()" [disabled]="isSaving" title="إغلاق" aria-label="إغلاق" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
@@ -335,11 +335,11 @@
           <span>{{ submitHint }}</span>
         </span>
         <div class="note-foot-actions">
-          <button type="button" class="btn btn--cancel" (click)="closeNoteModal()" [disabled]="isSaving">
+          <button type="button" class="btn btn--cancel" (click)="noteModal.requestClose()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             <span>إلغاء</span>
           </button>
-          <button type="submit" class="btn btn--save note-submit-btn" [disabled]="isSaving" [attr.aria-busy]="isSaving">
+          <button type="submit" class="btn btn--save note-submit-btn" [disabled]="isSaving" [attr.aria-busy]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : noteMode === 'edit' ? 'fa-floppy-disk' : 'fa-paper-plane'" aria-hidden="true"></i>
             <span *ngIf="!isSaving">{{ noteMode === 'edit' ? 'حفظ التعديل' : 'إرسال الملاحظة' }}</span>
             <span *ngIf="isSaving">{{ noteMode === 'edit' ? 'جارٍ الحفظ…' : 'جارٍ الإرسال…' }}</span>

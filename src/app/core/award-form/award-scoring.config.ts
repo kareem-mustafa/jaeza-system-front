@@ -5,10 +5,15 @@
  * كل جائزة مجموعها 100.
  */
 
+export interface ScoringRule { label: string; points: number }
+
 export interface AwardScoreItem {
   key: string;
   label: string;
   max: number;
+  /** أسطر الاستمارة الرسمية لهذا البند (من تعريف الدرجات المشترك) */
+  rules?: ReadonlyArray<ScoringRule>;
+  note?: string;
 }
 
 export interface AwardScoreSection {
@@ -44,7 +49,7 @@ export const INTERNATIONAL_SCORE_TABLE = {
 /**
  * جدول الأبحاث الدولية لاستمارة التفوق — القطاع الإنساني (النسخة الجديدة).
  * القيم هي مجموع درجة البحث + درجة دور الباحث، وتشمل كسور الاستمارة
- * (5.5 / 4.5 / 3.5 / 2.5 / 1.5). لا يُستخدم في تقييم القطاع التطبيقي.
+ * (5.5 / 4.5 / 3.5 / 2.5 / 1.5). لا يُستخدم في تقييم قطاع العلوم.
  */
 export const SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE = {
   q1: { 'وحيد': [7, 6], 'مراسل': [6, 5], 'مشارك': [5.5, 4.5] },
@@ -223,7 +228,198 @@ export const scienceFinalScore = (
   return Math.min(100, round2(Math.max(0, sum)));
 };
 
-const activity = (key: string, label: string, max: number): AwardScoreItem => ({ key, label, max });
+const activity = (
+  key: string,
+  label: string,
+  max: number,
+  rules?: ReadonlyArray<ScoringRule>,
+  note?: string,
+): AwardScoreItem => ({ key, label, max, rules, note });
+
+
+export interface ScoringItem {
+  key: string;
+  label: string;
+  max: number;
+  rules: ScoringRule[];
+  note?: string;
+}
+
+export interface ScoringSection { key: string; label: string; max: number; items: ScoringItem[] }
+
+export interface ScoringDefinition {
+  key: 'encouragingHuman';
+  title: string;
+  total: 100;
+  sections: ScoringSection[];
+  councilTable: { band: string; specialized: number; general: number }[];
+  internationalTable: { quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4'; role: 'single' | 'corresponding' | 'coauthor'; specialized: number; general: number }[];
+  rolePoints: { single: 2; corresponding: 1; coauthor: 0.5 };
+  researchCap: { council: 5; international: 5 };
+}
+
+/**
+ * التعريف الرسمي الكامل لدرجات جائزة الجامعة التشجيعية (القطاع الإنساني) —
+ * المصدر الوحيد للحقيقة: التسميات والحدود والأسطر والجداول.
+ * يُصدَّر أيضًا كملف JSON محمول بجوار هذا الملف ليقرأه الباك إند كما هو.
+ */
+export const ENCOURAGING_HUMAN_SCORING_DEFINITION: ScoringDefinition = {
+  key: 'encouragingHuman',
+  title: 'جائزة الجامعة التشجيعية في العلوم الإنسانية والتربوية والتجارية',
+  total: 100,
+  sections: [
+    {
+      key: 'scientificPublishing',
+      label: 'النشر العلمي',
+      max: 60,
+      items: [
+        {
+          key: 'councilApprovedResearch',
+          label: 'أبحاث المجلس الأعلى للجامعات',
+          max: 25,
+          note: 'بحد أقصى 5 أبحاث — آخر 5 سنوات. درجات المجلة حسب تقييم المجلس: مجلة متخصصة / مجلة غير متخصصة.',
+          rules: [
+            { label: 'تقييم المجلس 7 — مجلة متخصصة', points: 5 },
+            { label: 'تقييم المجلس 7 — مجلة غير متخصصة', points: 4 },
+            { label: 'تقييم المجلس 5–6 — مجلة متخصصة', points: 4 },
+            { label: 'تقييم المجلس 5–6 — مجلة غير متخصصة', points: 3 },
+            { label: 'تقييم المجلس 3–4 — مجلة متخصصة', points: 3 },
+            { label: 'تقييم المجلس 3–4 — مجلة غير متخصصة', points: 2 },
+            { label: 'تقييم المجلس 1–2 — مجلة متخصصة', points: 2 },
+            { label: 'تقييم المجلس 1–2 — مجلة غير متخصصة', points: 1 },
+          ],
+        },
+        {
+          key: 'internationalResearchEvaluation',
+          label: 'أبحاث المجلات الدولية',
+          max: 35,
+          note: 'بحد أقصى 5 أبحاث — تشمل مجلة إقليمية أو دولية متخصصة، ومجلة دولية مفهرسة Scopus، ومجلة دولية مفهرسة WOS. الدرجات = الربع × دور الباحث × تخصص المجلة.',
+          rules: [
+            { label: 'Q1 — باحث وحيد: متخصصة / غير متخصصة', points: 7 },
+            { label: 'Q1 — باحث مُراسل: متخصصة / غير متخصصة', points: 6 },
+            { label: 'Q1 — باحث مُشارك: متخصصة / غير متخصصة', points: 5 },
+            { label: 'Q2 — باحث وحيد: متخصصة / غير متخصصة', points: 6 },
+            { label: 'Q2 — باحث مُراسل: متخصصة / غير متخصصة', points: 5 },
+            { label: 'Q2 — باحث مُشارك: متخصصة / غير متخصصة', points: 4 },
+            { label: 'Q3 — باحث وحيد: متخصصة / غير متخصصة', points: 5 },
+            { label: 'Q3 — باحث مُراسل: متخصصة / غير متخصصة', points: 4 },
+            { label: 'Q3 — باحث مُشارك: متخصصة / غير متخصصة', points: 3 },
+            { label: 'Q4 — باحث وحيد: متخصصة / غير متخصصة', points: 4 },
+            { label: 'Q4 — باحث مُراسل: متخصصة / غير متخصصة', points: 3 },
+            { label: 'Q4 — باحث مُشارك: متخصصة / غير متخصصة', points: 2 },
+          ],
+        },
+      ],
+    },
+    {
+      key: 'scientificActivity',
+      label: 'النشاط العلمي والمجتمعي',
+      max: 40,
+      items: [
+        {
+          key: 'awardsGrantsPatents',
+          label: 'الجوائز والمنح وبراءات الاختراع',
+          max: 5,
+          note: 'جوائز الجامعة للنشر العلمي لا تحتسب.',
+          rules: [
+            { label: 'جوائز ومنح عالمية وبراءات اختراع', points: 2 },
+            { label: 'جوائز ومنح إقليمية', points: 1 },
+            { label: 'جوائز محلية', points: 0.5 },
+          ],
+        },
+        {
+          key: 'scientificBodyMembership',
+          label: 'الانضمام لهيئات النشر الدولية وعضوية الجمعيات العلمية الدولية المتخصصة',
+          max: 5,
+          rules: [
+            { label: 'هيئة تحرير مجلة دولية مدرجة في Scopus أو WOS', points: 1 },
+            { label: 'الانضمام إلى جمعية علمية متخصصة', points: 0.5 },
+          ],
+        },
+        {
+          key: 'conferenceParticipation',
+          label: 'المشاركة في المؤتمرات الدولية أو ورش العمل',
+          max: 10,
+          rules: [
+            { label: 'حضور مؤتمر دولي مع إلقاء بحث', points: 1 },
+            { label: 'حضور مؤتمر محلي مع إلقاء بحث', points: 0.5 },
+            { label: 'المشاركة في تنظيم مؤتمر أو ورشة أو رئاسة جلسات', points: 0.5 },
+            { label: 'المشاركة في المعارض الفنية', points: 0.5 },
+          ],
+        },
+        {
+          key: 'academicActivities',
+          label: 'الإشراف على الرسائل العلمية، والمؤلفات المنشورة في دور النشر، والتحكيم في المجلات',
+          max: 10,
+          rules: [
+            { label: 'الإشراف على رسالة ماجستير أو دكتوراه (لكل رسالة)', points: 1 },
+            { label: 'كتاب منشور في دار نشر دولية', points: 2 },
+            { label: 'كتاب محلي', points: 1 },
+            { label: 'فصل في كتاب', points: 1 },
+            { label: 'تحكيم مجلة دولية مفهرسة Scopus أو WOS', points: 1 },
+            { label: 'تحكيم مجلة محلية متخصصة', points: 0.5 },
+            { label: 'تحكيم رسالة أو كتاب', points: 0.5 },
+            { label: 'التحكيم في لجان الترقيات', points: 1 },
+            { label: 'تحقيق وترجمة الكتب', points: 3 },
+          ],
+        },
+        {
+          key: 'fundedResearch',
+          label: 'المشروعات البحثية الممولة وإنشاء المراكز والمعامل',
+          max: 5,
+          rules: [
+            { label: 'باحث رئيسي لمشروع ممول من الأكاديمية أو بتمويل دولي', points: 2 },
+            { label: 'باحث مشارك في مشروع ممول', points: 1 },
+            { label: 'المشاركة في مشاريع ممولة من الجامعة', points: 0.5 },
+            { label: 'إنشاء مركز أو معمل بحثي', points: 2 },
+          ],
+        },
+        {
+          key: 'communityActivities',
+          label: 'البرامج الدراسية والمشاريع القومية والبرامج المجتمعية والقوافل واللجان العلمية والاستشارات والجمعيات الخيرية والأعمال الإنشائية وأعمال الجودة والأنشطة الجامعية والمناصب',
+          max: 5,
+          rules: [
+            { label: 'إعداد وتنفيذ البرامج الدراسية', points: 2 },
+            { label: 'المشاركة في المشاريع القومية', points: 3 },
+            { label: 'الاستشارات والخدمات المجتمعية والثقافية', points: 2 },
+            { label: 'البرامج ذات المردود المجتمعي', points: 2 },
+            { label: 'الجمعيات الخيرية ومنظمات المجتمع المدني', points: 2 },
+            { label: 'الأعمال الإنشائية', points: 2 },
+            { label: 'مدير وحدة الجودة', points: 3 },
+            { label: 'رئيس معيار', points: 2 },
+            { label: 'عضو معيار', points: 1 },
+            { label: 'الأنشطة الطلابية والمجتمعية', points: 2 },
+            { label: 'رئيس جامعة أو نائب رئيس أو منصب مرموق', points: 5 },
+            { label: 'عميد أو وكيل كلية', points: 4 },
+            { label: 'رئيس قسم أو مدير برنامج أكاديمي', points: 3 },
+          ],
+        },
+      ],
+    },
+  ],
+  councilTable: [
+    { band: '7', specialized: 5, general: 4 },
+    { band: '5-6', specialized: 4, general: 3 },
+    { band: '3-4', specialized: 3, general: 2 },
+    { band: '1-2', specialized: 2, general: 1 },
+  ],
+  internationalTable: [
+    { quarter: 'Q1', role: 'single', specialized: 7, general: 6 },
+    { quarter: 'Q1', role: 'corresponding', specialized: 6, general: 5 },
+    { quarter: 'Q1', role: 'coauthor', specialized: 5, general: 4 },
+    { quarter: 'Q2', role: 'single', specialized: 6, general: 5 },
+    { quarter: 'Q2', role: 'corresponding', specialized: 5, general: 4 },
+    { quarter: 'Q2', role: 'coauthor', specialized: 4, general: 3 },
+    { quarter: 'Q3', role: 'single', specialized: 5, general: 4 },
+    { quarter: 'Q3', role: 'corresponding', specialized: 4, general: 3 },
+    { quarter: 'Q3', role: 'coauthor', specialized: 3, general: 2 },
+    { quarter: 'Q4', role: 'single', specialized: 4, general: 3 },
+    { quarter: 'Q4', role: 'corresponding', specialized: 3, general: 2 },
+    { quarter: 'Q4', role: 'coauthor', specialized: 2, general: 1 },
+  ],
+  rolePoints: { single: 2, corresponding: 1, coauthor: 0.5 },
+  researchCap: { council: 5, international: 5 },
+};
 
 export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
   superiority: {
@@ -236,8 +432,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'النشر العلمي الدولي',
         max: 35,
         items: [
-          activity('hindexScore', 'H-index (نقطة لكل H حتى 20)', 20),
-          activity('citationsScore', 'الاقتباسات (نقطة لكل 50 حتى 15)', 15),
+          activity('hindexScore', 'H-index (نقطة لكل H حتى 20)', 20, [{ label: "درجة لكل H-index واحد (من موقع Scopus)", points: 1 }], "بحد أقصى 20 درجة."),
+          activity('citationsScore', 'الاقتباسات (نقطة لكل 50 حتى 15)', 15, [{ label: "درجة لكل 50 استشهادًا كاملًا", points: 1 }], "بحد أقصى 15 درجة."),
         ],
       },
       {
@@ -245,8 +441,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'التقييم العلمي للبحوث الدولية (بحد أقصى 5 أبحاث)',
         max: 30,
         items: [
-          activity('quartileScore', 'درجة Quartile لكل بحث (Q1=4 … Q4=1) حتى 20', 20),
-          activity('researchRoleScore', 'دور الباحث: وحيد=2، مراسل=1، مشارك=0.5 حتى 10', 10),
+          activity('quartileScore', 'درجة Quartile لكل بحث (Q1=4 … Q4=1) حتى 20', 20, [{ label: "Q1 — تصنيف المجلة (Web of Science)", points: 4 }, { label: "Q2 — تصنيف المجلة", points: 3 }, { label: "Q3 — تصنيف المجلة", points: 2 }, { label: "Q4 — تصنيف المجلة", points: 1 }], "بحد أقصى 5 أبحاث."),
+          activity('researchRoleScore', 'دور الباحث: وحيد=2، مراسل=1، مشارك=0.5 حتى 10', 10, [{ label: "باحث وحيد (Single)", points: 2 }, { label: "باحث مُراسل", points: 1 }, { label: "باحث مُشارك", points: 0.5 }], "درجة البحث الواحد = درجة الربع + درجة دور الباحث."),
         ],
       },
       {
@@ -254,14 +450,14 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'النشاط العلمي',
         max: 35,
         items: [
-          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 6),
-          activity('scientificBodyMembership', 'الانضمام لهيئات النشر والجمعيات', 4),
-          activity('conferenceParticipation', 'المؤتمرات وورش العمل', 4),
-          activity('thesisSupervision', 'الإشراف على الرسائل', 4),
-          activity('publishedWorks', 'المؤلفات (ملف + رابط)', 3),
-          activity('reviewActivities', 'التحكيم', 3),
-          activity('fundedResearch', 'المشروعات البحثية الممولة', 6),
-          activity('communityActivities', 'المشاركة المجتمعية والإدارية', 5),
+          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 6, [{ label: "جوائز ومنح عالمية وبراءات اختراع", points: 2 }, { label: "جوائز ومنح إقليمية", points: 1 }, { label: "جوائز محلية (لا تحتسب جوائز الجامعة للنشر العلمي)", points: 0.5 }], "لا تحتسب جوائز الجامعة للنشر العلمي."),
+          activity('scientificBodyMembership', 'الانضمام لهيئات النشر والجمعيات', 4, [{ label: "هيئة تحرير مجلة دولية مدرجة في Scopus أو WOS", points: 1 }, { label: "عضوية جمعية علمية متخصصة", points: 1 }, { label: "هيئة تحرير مجلة محلية", points: 0.5 }]),
+          activity('conferenceParticipation', 'المؤتمرات وورش العمل', 4, [{ label: "حضور مؤتمر دولي مع إلقاء بحث", points: 1 }, { label: "حضور مؤتمر محلي مع إلقاء بحث", points: 0.5 }, { label: "تنظيم مؤتمر أو ورشة أو رئاسة جلسات", points: 0.5 }]),
+          activity('thesisSupervision', 'الإشراف على الرسائل', 4, [{ label: "درجة لكل 3 رسائل ماجستير أو دكتوراه", points: 1 }]),
+          activity('publishedWorks', 'المؤلفات (ملف + رابط)', 3, [{ label: "كتاب منشور دولي", points: 2 }, { label: "كتاب منشور محلي", points: 1 }, { label: "فصل في كتاب", points: 0.5 }, { label: "بحث مرجعي Review", points: 0.5 }]),
+          activity('reviewActivities', 'التحكيم', 3, [{ label: "تحكيم مجلة دولية مدرجة في Scopus أو WOS", points: 0.5 }, { label: "تحكيم رسالة علمية", points: 0.5 }, { label: "تحكيم كتاب منشور دوليًا", points: 0.5 }]),
+          activity('fundedResearch', 'المشروعات البحثية الممولة', 6, [{ label: "باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي", points: 1 }, { label: "باحث مشارك لمشروع ممول من الأكاديمية أو دولي", points: 0.5 }, { label: "إنشاء معمل أو مركز بحثي متخصص (لكل واحد)", points: 2 }]),
+          activity('communityActivities', 'المشاركة المجتمعية والإدارية', 5, [{ label: "درجة لكل نشاط مختلف (برامج دراسية، مشاريع قومية، قوافل، لجان، استشارات، جمعيات خيرية، أعمال إنشائية، جودة، أنشطة جامعية، مناصب)", points: 1 }]),
         ],
       },
     ],
@@ -276,8 +472,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'النشر العلمي الدولي',
         max: 35,
         items: [
-          activity('hindexScore', 'H-index (1.5 لكل H حتى 20)', 20),
-          activity('citationsScore', 'الاقتباسات (نقطة لكل 25 حتى 15)', 15),
+          activity('hindexScore', 'H-index (1.5 لكل H حتى 20)', 20, [{ label: "درجة ونصف لكل H-index واحد (من موقع Scopus)", points: 1.5 }], "بحد أقصى 20 درجة."),
+          activity('citationsScore', 'الاقتباسات (نقطة لكل 25 حتى 15)', 15, [{ label: "درجة لكل 25 استشهادًا كاملًا", points: 1 }], "بحد أقصى 15 درجة."),
         ],
       },
       {
@@ -285,8 +481,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'التقييم العلمي للبحوث الدولية (آخر 5 سنوات، بحد أقصى 5)',
         max: 35,
         items: [
-          activity('quartileScore', 'درجة Quartile لكل بحث (Q1=5 … Q4=2) حتى 25، بحد أقصى 5 أبحاث', 25),
-          activity('researchRoleScore', 'دور الباحث: وحيد=2، مراسل=1، مشارك=0.5 حتى 10', 10),
+          activity('quartileScore', 'درجة Quartile لكل بحث (Q1=5 … Q4=2) حتى 25، بحد أقصى 5 أبحاث', 25, [{ label: "Q1 — تصنيف المجلة (Web of Science)", points: 5 }, { label: "Q2 — تصنيف المجلة", points: 4 }, { label: "Q3 — تصنيف المجلة", points: 3 }, { label: "Q4 — تصنيف المجلة", points: 2 }], "بحد أقصى 5 أبحاث."),
+          activity('researchRoleScore', 'دور الباحث: وحيد=2، مراسل=1، مشارك=0.5 حتى 10', 10, [{ label: "باحث وحيد (Single)", points: 2 }, { label: "باحث مُراسل", points: 1 }, { label: "باحث مُشارك", points: 0.5 }], "إجمالي درجة البحث الواحد (الربع + الدور): Q1 وحيد 7 / مراسل 6 / مشارك 5.5 — Q2: 6 / 5 / 4.5 — Q3: 5 / 4 / 3.5 — Q4: 4 / 3 / 2.5."),
         ],
       },
       {
@@ -294,12 +490,12 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'النشاط العلمي والمجتمعي',
         max: 30,
         items: [
-          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 5),
-          activity('scientificBodyMembership', 'الانضمام لهيئات النشر والجمعيات', 5),
-          activity('conferenceParticipation', 'المؤتمرات (آخر 5 سنوات)', 5),
-          activity('academicActivities', 'الإشراف + المؤلفات + التحكيم', 5),
-          activity('fundedResearch', 'المشروعات الممولة + إنشاء المراكز والمعامل', 5),
-          activity('communityActivities', 'البرامج والقوافل واللجان والجودة والمناصب', 5),
+          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 5, [{ label: "جوائز ومنح عالمية وبراءات اختراع", points: 2 }, { label: "جوائز ومنح إقليمية", points: 1 }, { label: "جوائز محلية (لا تحتسب جوائز الجامعة للنشر العلمي)", points: 0.5 }], "لا تحتسب جوائز الجامعة للنشر العلمي."),
+          activity('scientificBodyMembership', 'الانضمام لهيئات النشر والجمعيات', 5, [{ label: "هيئة تحرير مجلة دولية مدرجة في Scopus أو WOS", points: 1 }, { label: "هيئة تحرير مجلة محلية", points: 0.5 }, { label: "عضوية جمعية علمية متخصصة", points: 0.5 }]),
+          activity('conferenceParticipation', 'المؤتمرات (آخر 5 سنوات)', 5, [{ label: "حضور مؤتمر دولي مع إلقاء بحث", points: 1 }, { label: "حضور مؤتمر محلي مع إلقاء بحث", points: 0.5 }, { label: "تنظيم مؤتمر أو ورشة أو رئاسة جلسات", points: 0.5 }], "آخر 5 سنوات."),
+          activity('academicActivities', 'الإشراف + المؤلفات + التحكيم', 5, [{ label: "درجة لكل رسالتين ماجستير أو دكتوراه (إشراف)", points: 1 }, { label: "كتاب منشور دولي", points: 2 }, { label: "كتاب منشور محلي", points: 1 }, { label: "فصل في كتاب", points: 0.5 }, { label: "بحث مرجعي Review", points: 0.5 }, { label: "تحكيم مجلة دولية مدرجة في Scopus أو WOS", points: 0.5 }], "بند مجمّع: إشراف + مؤلفات + تحكيم."),
+          activity('fundedResearch', 'المشروعات الممولة + إنشاء المراكز والمعامل', 5, [{ label: "باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي", points: 1.5 }, { label: "باحث مشارك لمشروع ممول من الأكاديمية أو دولي", points: 1 }, { label: "إنشاء معمل أو مركز بحثي متخصص (لكل واحد)", points: 1 }]),
+          activity('communityActivities', 'البرامج والقوافل واللجان والجودة والمناصب', 5, [{ label: "درجة لكل نشاط مختلف (برامج دراسية، مشاريع قومية، قوافل، لجان، استشارات، جمعيات خيرية، أعمال إنشائية، جودة، أنشطة جامعية، مناصب)", points: 1 }]),
         ],
       },
     ],
@@ -314,8 +510,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'النشر العلمي الدولي (لا يوجد تقييم أبحاث)',
         max: 40,
         items: [
-          activity('hindexScore', 'H-index (نقطة لكل H حتى 25)', 25),
-          activity('citationsScore', 'الاقتباسات (نقطة لكل 100 حتى 15)', 15),
+          activity('hindexScore', 'H-index (نقطة لكل H حتى 25)', 25, [{ label: "درجة لكل H-index واحد (من موقع Scopus)", points: 1 }], "بحد أقصى 25 درجة."),
+          activity('citationsScore', 'الاقتباسات (نقطة لكل 100 حتى 15)', 15, [{ label: "درجة لكل 100 استشهاد", points: 1 }], "بحد أقصى 15 درجة."),
         ],
       },
       {
@@ -323,13 +519,13 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'الأنشطة العلمية',
         max: 40,
         items: [
-          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 5),
-          activity('scientificBodyMembership', 'الانضمام لهيئات النشر والجمعيات', 5),
-          activity('conferenceParticipation', 'المؤتمرات وورش العمل', 5),
-          activity('thesisSupervision', 'الإشراف على الرسائل', 5),
-          activity('publishedWorks', 'المؤلفات', 5),
-          activity('reviewActivities', 'التحكيم', 5),
-          activity('fundedResearch', 'المشروعات البحثية الممولة', 10),
+          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 5, [{ label: "جوائز ومنح عالمية وبراءات اختراع", points: 2 }, { label: "جوائز ومنح إقليمية", points: 1 }, { label: "جوائز محلية (لا تحتسب جوائز الجامعة للنشر العلمي)", points: 0.5 }], "لا تحتسب جوائز الجامعة للنشر العلمي."),
+          activity('scientificBodyMembership', 'الانضمام لهيئات النشر والجمعيات', 5, [{ label: "هيئة تحرير مجلة دولية مدرجة في Scopus أو WOS", points: 1 }, { label: "عضوية جمعية علمية متخصصة", points: 1 }, { label: "هيئة تحرير مجلة محلية", points: 0.5 }]),
+          activity('conferenceParticipation', 'المؤتمرات وورش العمل', 5, [{ label: "حضور مؤتمر دولي", points: 1 }, { label: "حضور مؤتمر محلي", points: 0.5 }, { label: "تنظيم مؤتمر أو ورشة أو رئاسة جلسات", points: 0.5 }]),
+          activity('thesisSupervision', 'الإشراف على الرسائل', 5, [{ label: "درجة لكل 3 رسائل علمية ماجستير أو دكتوراه", points: 1 }]),
+          activity('publishedWorks', 'المؤلفات', 5, [{ label: "كتاب منشور دولي", points: 2 }, { label: "كتاب منشور محلي", points: 1 }, { label: "فصل في كتاب", points: 0.5 }, { label: "بحث مرجعي Review", points: 0.5 }]),
+          activity('reviewActivities', 'التحكيم', 5, [{ label: "تحكيم مجلة دولية مدرجة في Scopus أو WOS", points: 0.5 }, { label: "تحكيم رسالة علمية", points: 0.5 }, { label: "تحكيم كتاب منشور دوليًا", points: 0.5 }, { label: "التحكيم في لجان الترقيات", points: 0.5 }]),
+          activity('fundedResearch', 'المشروعات البحثية الممولة', 10, [{ label: "باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي", points: 1.5 }, { label: "باحث مشارك لمشروع ممول من الأكاديمية أو دولي", points: 1 }, { label: "المشاركة في مشاريع ممولة من الجامعة", points: 0.5 }, { label: "إنشاء معمل أو مركز بحثي متخصص (لكل واحد)", points: 2 }]),
         ],
       },
       {
@@ -337,8 +533,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'الأنشطة الإدارية والمجتمعية',
         max: 20,
         items: [
-          activity('communityActivitySub', 'المشاركة المجتمعية (نقطة لكل نشاط)', 15),
-          activity('administrativePositions', 'المناصب الإدارية', 5),
+          activity('communityActivitySub', 'المشاركة المجتمعية (نقطة لكل نشاط)', 15, [{ label: "درجة واحدة عن كل نشاط مختلف (برامج دراسية، مشاريع قومية، قوافل، استشارات، جمعيات خيرية، أعمال إنشائية، جودة، أنشطة جامعية)", points: 1 }]),
+          activity('administrativePositions', 'المناصب الإدارية', 5, [{ label: "رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة", points: 5 }, { label: "عميد كلية / وكيل كلية", points: 4 }, { label: "رئيس قسم / مدير برنامج أكاديمي", points: 3 }]),
         ],
       },
     ],
@@ -352,57 +548,45 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         key: 'councilApprovedResearch',
         title: 'أ-1 النشر العلمي: أبحاث المجلس الأعلى للجامعات (بحد أقصى 4 أبحاث)',
         max: 20,
-        items: [activity('councilApprovedResearch', 'أبحاث مجلات المجلس الأعلى (آخر 5 سنوات)', 20)],
+        items: [activity('councilApprovedResearch', 'أبحاث مجلات المجلس الأعلى (آخر 5 سنوات)', 20, [{ label: "تقييم المجلس 7 — مجلة متخصصة", points: 5 }, { label: "تقييم المجلس 7 — مجلة غير متخصصة", points: 4 }, { label: "تقييم المجلس 5–6 — مجلة متخصصة", points: 4 }, { label: "تقييم المجلس 5–6 — مجلة غير متخصصة", points: 3 }, { label: "تقييم المجلس 3–4 — مجلة متخصصة", points: 3 }, { label: "تقييم المجلس 3–4 — مجلة غير متخصصة", points: 2 }, { label: "تقييم المجلس 1–2 — مجلة متخصصة", points: 2 }, { label: "تقييم المجلس 1–2 — مجلة غير متخصصة", points: 1 }], "بحد أقصى 4 أبحاث — آخر 5 سنوات.")],
       },
       {
         key: 'internationalResearchEvaluation',
         title: 'أ-2 النشر العلمي: الأبحاث الدولية (بحد أقصى 5 أبحاث)',
         max: 35,
-        items: [activity('internationalResearchEvaluation', 'أبحاث المجلات الدولية (آخر 5 سنوات)', 35)],
+        items: [activity('internationalResearchEvaluation', 'أبحاث المجلات الدولية (آخر 5 سنوات)', 35, [{ label: "Q1 — باحث وحيد: متخصصة / غير متخصصة", points: 7 }, { label: "Q1 — باحث مُراسل: متخصصة / غير متخصصة", points: 6 }, { label: "Q1 — باحث مُشارك: متخصصة / غير متخصصة", points: 5.5 }, { label: "Q2 — باحث وحيد: متخصصة / غير متخصصة", points: 6 }, { label: "Q2 — باحث مُراسل: متخصصة / غير متخصصة", points: 5 }, { label: "Q2 — باحث مُشارك: متخصصة / غير متخصصة", points: 4.5 }, { label: "Q3 — باحث وحيد: متخصصة / غير متخصصة", points: 5 }, { label: "Q3 — باحث مُراسل: متخصصة / غير متخصصة", points: 4 }, { label: "Q3 — باحث مُشارك: متخصصة / غير متخصصة", points: 3.5 }, { label: "Q4 — باحث وحيد: متخصصة / غير متخصصة", points: 4 }, { label: "Q4 — باحث مُراسل: متخصصة / غير متخصصة", points: 3 }, { label: "Q4 — باحث مُشارك: متخصصة / غير متخصصة", points: 2.5 }], "بحد أقصى 5 أبحاث. الدرجات = الربع × دور الباحث × تخصص المجلة.")],
       },
       {
         key: 'scientificActivity',
         title: 'ب- الأنشطة العلمية والإدارية والمجتمعية',
         max: 45,
         items: [
-          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 7),
-          activity('scientificBodyMembership', 'الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية المتخصصة', 7),
-          activity('conferenceParticipation', 'المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية', 7),
-          activity('thesisSupervision', 'الإشراف على الرسائل العلمية', 7),
-          activity('combinedGroupScore', 'المؤلفات العلمية والتحكيم الخارجي والمشروعات البحثية الممولة وتحقيق وترجمة الكتب', 7),
-          activity('block6', 'الأنشطة المجتمعية والمناصب الإدارية', 10),
+          activity('awardsGrantsPatents', 'الجوائز والمنح وبراءات الاختراع', 7, [{ label: "جوائز ومنح عالمية وبراءات اختراع", points: 2 }, { label: "جوائز ومنح إقليمية", points: 1 }, { label: "جوائز محلية (لا تحتسب جوائز الجامعة للنشر العلمي)", points: 0.5 }]),
+          activity('scientificBodyMembership', 'الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية المتخصصة', 7, [{ label: "هيئة تحرير مجلة دولية مدرجة في Scopus أو WOS", points: 1 }, { label: "عضوية جمعية علمية متخصصة", points: 0.5 }]),
+          activity('conferenceParticipation', 'المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية', 7, [{ label: "حضور مؤتمر دولي مع إلقاء بحث", points: 1 }, { label: "حضور مؤتمر محلي مع إلقاء بحث", points: 0.5 }, { label: "تنظيم مؤتمر أو ورشة أو رئاسة جلسات", points: 0.5 }, { label: "المشاركة في المعارض الفنية", points: 0.5 }]),
+          activity('thesisSupervision', 'الإشراف على الرسائل العلمية', 7, [{ label: "رسالة ماجستير أو دكتوراه (لكل رسالة)", points: 1 }]),
+          activity('combinedGroupScore', 'المؤلفات العلمية والتحكيم الخارجي والمشروعات البحثية الممولة وتحقيق وترجمة الكتب', 7, [{ label: "كتاب منشور في دار نشر دولية", points: 2 }, { label: "كتاب منشور محلي", points: 1 }, { label: "فصل في كتاب", points: 1 }, { label: "تحكيم مجلة دولية مفهرسة Scopus أو WOS", points: 1 }, { label: "تحكيم مجلة محلية متخصصة", points: 0.5 }, { label: "تحكيم رسالة علمية أو كتاب منشور", points: 0.5 }, { label: "التحكيم في لجان الترقيات", points: 1 }, { label: "تحقيق وترجمة كتب", points: 3 }, { label: "باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي", points: 2 }, { label: "باحث مشارك لمشروع ممول من الأكاديمية أو تمويل دولي", points: 1 }, { label: "المشاركة في مشاريع ممولة من الجامعة", points: 0.5 }, { label: "إنشاء مركز أو معمل بحثي", points: 2 }], "بند مجمّع: مؤلفات + تحكيم + مشروعات ممولة + تحقيق وترجمة كتب."),
+          activity('block6', 'الأنشطة المجتمعية والمناصب الإدارية', 10, [{ label: "إعداد وتنفيذ البرامج الدراسية", points: 2 }, { label: "المشاركة في المشاريع القومية", points: 3 }, { label: "استشارات وخدمات مجتمعية وثقافية", points: 2 }, { label: "برامج ذات مردود مجتمعي", points: 2 }, { label: "الاشتراك في جمعيات خيرية أو منظمات المجتمع المدني", points: 2 }, { label: "المشاركة في الأعمال الإنشائية", points: 2 }, { label: "مدير وحدة الجودة بالكلية", points: 3 }, { label: "رئيس معيار", points: 2 }, { label: "عضو بأحد المعايير", points: 1 }, { label: "أنشطة طلابية ومجتمعية", points: 2 }, { label: "رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة", points: 5 }, { label: "عميد كلية / وكيل كلية", points: 4 }, { label: "رئيس قسم / مدير برنامج أكاديمي", points: 3 }]),
         ],
       },
     ],
   },
   encouragingHuman: {
     key: 'encouragingHuman',
-    title: 'جائزة الجامعة التشجيعية في العلوم الإنسانية والتربوية والتجارية',
-    total: 100,
-    sections: [
-      {
-        key: 'scientificPublishing',
-        title: 'النشر العلمي الدولي',
-        max: 60,
-        items: [
-          activity('councilApprovedResearch', 'أبحاث المجلس الأعلى — بحد أقصى 5 أبحاث', 25),
-          activity('internationalResearchEvaluation', 'الأبحاث الدولية — بحد أقصى 5 أبحاث', 35),
-        ],
-      },
-      {
-        key: 'scientificActivity',
-        title: 'النشاط العلمي والمجتمعي (آخر 5 سنوات)',
-        max: 40,
-        items: [
-          activity('awardsGrantsPatents', 'الجوائز', 5),
-          activity('scientificBodyMembership', 'الانضمام', 5),
-          activity('conferenceParticipation', 'المؤتمرات وورش العمل والمعارض', 10),
-          activity('academicActivities', 'الإشراف + المؤلفات + التحكيم', 10),
-          activity('fundedResearch', 'المشروعات الممولة + المراكز والمعامل', 5),
-          activity('communityActivities', 'البرامج والمشاريع والقوافل والجودة والمناصب', 5),
-        ],
-      },
-    ],
+    title: ENCOURAGING_HUMAN_SCORING_DEFINITION.title,
+    total: ENCOURAGING_HUMAN_SCORING_DEFINITION.total,
+    sections: ENCOURAGING_HUMAN_SCORING_DEFINITION.sections.map((section) => ({
+      key: section.key,
+      title: section.label,
+      max: section.max,
+      items: section.items.map((item) => ({
+        key: item.key,
+        label: item.label,
+        max: item.max,
+        rules: item.rules,
+        note: item.note,
+      })),
+    })),
   },
   appreciationHuman: {
     key: 'appreciationHuman',
@@ -414,7 +598,7 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'النشر العلمي (المجلس الأعلى + الدولي)',
         max: 35,
         items: [
-          activity('scientificPublishing', 'أبحاث المجلس الأعلى + الأبحاث الدولية (جدولا المجلس والدولي)', 35),
+          activity('scientificPublishing', 'أبحاث المجلس الأعلى + الأبحاث الدولية (جدولا المجلس والدولي)', 35, undefined, "أبحاث المجلس الأعلى + الأبحاث الدولية — بحد أقصى 7 أبحاث إجمالًا (35 درجة). تشمل: مجلات متخصصة مقيمة من المجلس الأعلى، ومجلة إقليمية أو دولية متخصصة، ومجلة دولية مفهرسة Scopus، ومجلة دولية مفهرسة WOS."),
         ],
       },
       {
@@ -422,11 +606,11 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'الأنشطة العلمية والمجتمعية',
         max: 40,
         items: [
-          activity('awardsGrantsPatents', 'الجوائز', 5),
-          activity('scientificBodyMembership', 'الانضمام', 5),
-          activity('conferenceParticipation', 'المؤتمرات وورش العمل والمعارض', 5),
-          activity('thesisSupervision', 'الإشراف', 15),
-          activity('combinedGroupScore', 'المؤلفات + التحكيم + المشروعات + تحقيق وترجمة', 10),
+          activity('awardsGrantsPatents', 'الجوائز', 5, [{ label: "جوائز ومنح عالمية وبراءات اختراع", points: 2 }, { label: "جوائز ومنح إقليمية", points: 1 }, { label: "جوائز محلية (لا تحتسب جوائز الجامعة للنشر العلمي)", points: 0.5 }]),
+          activity('scientificBodyMembership', 'الانضمام', 5, [{ label: "هيئة تحرير مجلة دولية مدرجة في Scopus أو WOS", points: 1 }, { label: "عضوية جمعية علمية متخصصة", points: 0.5 }]),
+          activity('conferenceParticipation', 'المؤتمرات وورش العمل والمعارض', 5, [{ label: "حضور مؤتمر دولي مع إلقاء بحث", points: 1 }, { label: "حضور مؤتمر محلي مع إلقاء بحث", points: 0.5 }, { label: "تنظيم مؤتمر أو ورشة أو رئاسة جلسات", points: 0.5 }, { label: "المشاركة في المعارض الفنية", points: 0.5 }]),
+          activity('thesisSupervision', 'الإشراف', 15, [{ label: "رسالة علمية (ماجستير أو دكتوراه) — لكل رسالة", points: 1 }]),
+          activity('combinedGroupScore', 'المؤلفات + التحكيم + المشروعات + تحقيق وترجمة', 10, [{ label: "كتاب منشور في دار نشر دولية", points: 2 }, { label: "كتاب منشور محلي", points: 1 }, { label: "فصل في كتاب", points: 1 }, { label: "تحكيم مجلة دولية مفهرسة Scopus أو WOS", points: 1 }, { label: "تحكيم مجلة محلية متخصصة", points: 0.5 }, { label: "تحكيم رسالة علمية أو كتاب منشور", points: 0.5 }, { label: "التحكيم في لجان الترقيات", points: 1 }, { label: "تحقيق وترجمة كتب", points: 3 }, { label: "باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي", points: 2 }, { label: "باحث مشارك لمشروع ممول من الأكاديمية أو تمويل دولي", points: 1 }, { label: "المشاركة في مشاريع ممولة من الجامعة", points: 0.5 }, { label: "إنشاء مركز أو معمل بحثي", points: 2 }], "بند مجمّع: مؤلفات + تحكيم + مشروعات ممولة + تحقيق وترجمة كتب."),
         ],
       },
       {
@@ -434,8 +618,8 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
         title: 'الأنشطة الإدارية والمجتمعية',
         max: 25,
         items: [
-          activity('communityActivities', 'المشاركة المجتمعية', 20),
-          activity('administrativePositions', 'المناصب الإدارية', 5),
+          activity('communityActivities', 'المشاركة المجتمعية', 20, [{ label: "إعداد وتنفيذ البرامج الدراسية", points: 2 }, { label: "المشاركة في المشاريع القومية", points: 3 }, { label: "استشارات وخدمات مجتمعية وثقافية", points: 2 }, { label: "برامج ذات مردود مجتمعي", points: 2 }, { label: "الاشتراك في جمعيات خيرية أو منظمات المجتمع المدني", points: 2 }, { label: "المشاركة في الأعمال الإنشائية", points: 2 }, { label: "مدير وحدة الجودة بالكلية", points: 3 }, { label: "رئيس معيار", points: 2 }, { label: "عضو بأحد المعايير", points: 1 }, { label: "أنشطة طلابية ومجتمعية", points: 2 }]),
+          activity('administrativePositions', 'المناصب الإدارية', 5, [{ label: "رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة", points: 5 }, { label: "عميد كلية / وكيل كلية", points: 4 }, { label: "رئيس قسم / مدير برنامج أكاديمي", points: 3 }]),
         ],
       },
     ],
@@ -449,6 +633,17 @@ export const AWARD_SCORING: Readonly<Record<string, AwardScoreConfig>> = {
 };
 
 export const awardScoring = (key: string): AwardScoreConfig | undefined => AWARD_SCORING[key];
+
+/**
+ * المصدر الوحيد لحدود الدرجات في الواجهة: كل صفحة (فورم، تقييم، تفاصيل،
+ * هنتس، دليل درجات) تشتق أرقامها من هنا — لا أرقام مكررة يدوياً في أي مكان.
+ * القيم مطابقة لملفات سكورنج الباك في `utils/<prize>/<sector>/scoring.js`.
+ */
+export const awardItemMaxOf = (kind: string, itemKey: string): number | undefined =>
+  AWARD_SCORING[kind]?.sections.flatMap((s) => s.items).find((i) => i.key === itemKey)?.max;
+
+export const awardSectionMaxOf = (kind: string, sectionKey: string): number | undefined =>
+  AWARD_SCORING[kind]?.sections.find((s) => s.key === sectionKey)?.max;
 
 /** يتحقق أن مجموع الأقسام = 100 لكل جائزة (ما عدا النشر العلمي). */
 export const assertAwardTotals = (): void => {

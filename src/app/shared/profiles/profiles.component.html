@@ -299,12 +299,12 @@
 
           <!-- Actions -->
           <div class="form-actions" *ngIf="isEditing">
-            <button type="button" class="btn btn--lg btn--cancel" (click)="cancelEdit()" [disabled]="isSaving">
+            <button type="button" class="btn btn--lg btn--cancel" (click)="cancelEdit()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
               <i class="fa-solid fa-xmark"></i>
               إلغاء
             </button>
 
-            <button type="submit" class="btn btn--lg btn--primary save-btn" [disabled]="isSaving || profileForm.invalid">
+            <button type="submit" class="btn btn--lg btn--primary save-btn" [disabled]="isSaving || profileForm.invalid" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : profileForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
               <ng-container *ngIf="!isSaving">
                 <i class="fa-solid fa-floppy-disk"></i>
                 حفظ التعديلات

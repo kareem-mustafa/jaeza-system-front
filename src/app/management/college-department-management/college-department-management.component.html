@@ -276,7 +276,7 @@
 
   <!-- ================= Add/Edit Modal ================= -->
   <app-modal [visible]="showModal" [title]="modalTitle" [icon]="modalIcon" [editIcon]="modalMode === 'edit'"
-    (close)="closeModal()">
+    (close)="closeModal()" [busy]="isSaving" [hasUnsavedChanges]="activeForm.dirty">
     <form [formGroup]="activeForm" (ngSubmit)="save()">
       <app-error-summary [errors]="summaryErrors" [visible]="summaryErrors.length > 0"
         (focusField)="focusField($event)"></app-error-summary>
@@ -385,11 +385,11 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn--view" (click)="closeModal()" [disabled]="isSaving">
+        <button type="button" class="btn btn--view" (click)="closeModal()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-xmark"></i>
           <span>إلغاء</span>
         </button>
-        <button type="submit" class="btn btn--primary" [disabled]="isSaving || activeForm.invalid">
+        <button type="submit" class="btn btn--primary" [disabled]="isSaving || activeForm.invalid" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : activeForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
           <span *ngIf="!isSaving">
             {{ modalMode === "add" ? "إضافة" : "حفظ التعديلات" }}

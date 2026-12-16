@@ -109,7 +109,7 @@
             </button>
             <button class="btn btn--approve exc-act-primary" type="button" (click)="askStart(item)"
               *ngIf="item.judgingStatus === 'not_started'"
-              [disabled]="startBusyId === item.evaluationId" title="بدء التحكيم">
+              [disabled]="startBusyId === item.evaluationId" title="بدء التحكيم" [appDisabledReason]="startBusyId === item.evaluationId ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
               <i class="fa-solid" [ngClass]="startBusyId === item.evaluationId ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
               <span>{{ startBusyId === item.evaluationId ? 'جارٍ البدء…' : 'بدء التحكيم' }}</span>
             </button>

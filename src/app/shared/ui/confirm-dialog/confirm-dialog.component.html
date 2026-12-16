@@ -4,6 +4,7 @@
   icon="fa-triangle-exclamation"
   size="sm"
   [danger]="!reversible"
+  [busy]="busy"
   (close)="cancel.emit()"
 >
   <div class="modal-body">
@@ -41,9 +42,9 @@
     <button
       type="button"
       class="btn btn--view"
+      [attr.autofocus]="!reversible ? '' : null"
       (click)="cancel.emit()"
-      [disabled]="busy"
-    >
+      [disabled]="busy" [appDisabledReason]="busy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
       <i class="fa-solid fa-ban"></i>
       <span>{{ cancelText }}</span>
     </button>
@@ -53,8 +54,7 @@
       [class.btn-danger]="!reversible"
       [class.btn-primary]="reversible"
       (click)="confirm.emit()"
-      [disabled]="busy"
-    >
+      [disabled]="busy" [appDisabledReason]="busy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
       <i class="fa-solid" [ngClass]="busy ? 'fa-spinner fa-spin' : 'fa-check'"></i>
       <span>{{ busy ? busyText : confirmText }}</span>
     </button>

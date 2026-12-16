@@ -190,8 +190,7 @@
     [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"
     [editIcon]="modalMode === 'edit'"
     cssClass="elig-modal exc-modal"
-    (close)="closeModal()"
-  >
+    (close)="closeModal()" [busy]="isSaving" [hasUnsavedChanges]="eligibilityForm.dirty">
     <form [formGroup]="eligibilityForm" (ngSubmit)="saveRecord()">
       <div class="modal-body exc-modal-body">
         <p class="elig-modal-sub" *ngIf="modalMode === 'add'">التقييد بيتحدد بالجائزة والقطاع — وبيمنع التقديم لحد سنة الإفراج.</p>
@@ -199,6 +198,7 @@
           {{ editingRecord?.prizeId?.title }} · {{ editingRecord?.sectorId?.title }}
         </p>
 
+        <h4 class="pm-section-title"><i class="fa-solid fa-bullseye" aria-hidden="true"></i>نطاق التقييد</h4>
         <div class="exc-form-group" *ngIf="modalMode === 'add'">
           <app-searchable-select [closeOnSelect]="true"
             label="المتقدم *"
@@ -248,6 +248,7 @@
           </div>
         </div>
 
+        <h4 class="pm-section-title"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>السنوات والسبب</h4>
         <div class="exc-form-row-2">
           <div class="exc-form-group">
             <label for="elig-last-year">سنة آخر مشاركة</label>
@@ -311,10 +312,10 @@
       </div>
 
       <div class="exc-modal-foot">
-        <button type="button" class="btn btn--cancel" (click)="closeModal()" [disabled]="isSaving">
+        <button type="button" class="btn btn--cancel" (click)="closeModal()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <span>إلغاء</span>
         </button>
-        <button type="submit" class="btn btn--save" [disabled]="isSaving || eligibilityForm.invalid">
+        <button type="submit" class="btn btn--save" [disabled]="isSaving || eligibilityForm.invalid" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : eligibilityForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
           <span *ngIf="!isSaving">{{ modalMode === 'add' ? 'حفظ التقييد' : 'حفظ التعديلات' }}</span>
           <span *ngIf="isSaving">جارٍ الحفظ...</span>
@@ -329,8 +330,7 @@
     title="رفع التقييد؟"
     icon="fa-lock-open"
     cssClass="elig-modal elig-modal--deactivate exc-modal"
-    (close)="closeModal()"
-  >
+    (close)="closeModal()" [busy]="isSaving">
     <div class="modal-body exc-modal-body">
       <p class="elig-modal-sub" *ngIf="editingRecord">
         {{ editingRecord.userId?.fullName }} — {{ editingRecord.prizeId?.title }} · {{ editingRecord.sectorId?.title }}
@@ -354,10 +354,10 @@
     </div>
 
     <div class="exc-modal-foot">
-      <button type="button" class="btn btn--cancel" (click)="closeModal()" [disabled]="isSaving">
+      <button type="button" class="btn btn--cancel" (click)="closeModal()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <span>رجوع</span>
       </button>
-      <button type="button" class="btn elig-btn-gold-outline" (click)="confirmDeactivate()" [disabled]="isSaving">
+      <button type="button" class="btn elig-btn-gold-outline" (click)="confirmDeactivate()" [disabled]="isSaving" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-lock-open'" aria-hidden="true"></i>
         <span *ngIf="!isSaving">رفع التقييد</span>
         <span *ngIf="isSaving">جارٍ الإلغاء...</span>
@@ -382,12 +382,14 @@
   <!-- نافذة مشاركات سجل الأهلية: كل حقول المشاركة قابلة للتعديل، معروضة بالاسم المُجمّع -->
   <app-modal
     [visible]="participationsVisible"
+    size="lg"
     [title]="'مشاركات السجل — ' + (participationsRecord?.userId?.fullName || '')"
     icon="fa-list-check"
     cssClass="elig-modal elig-modal--participations exc-modal"
     (close)="closeParticipations()"
   >
     <div class="modal-body exc-modal-body" *ngIf="participationsRecord as record">
+      <h4 class="pm-section-title"><i class="fa-solid fa-file-lines" aria-hidden="true"></i>بيانات السجل</h4>
       <div class="elig-static-scope part-record-scope">
         <div class="elig-static-row">
           <span class="elig-static-label">المتقدم</span>
@@ -411,7 +413,7 @@
       </div>
 
       <p class="elig-modal-sub part-intro">
-        المتقدم والطلب المرتبط والجائزة الفرعية بيانات ثابتة للمشاركة لا تتغير، وباقي البيانات قابلة للتعديل هنا والحفظ بيغطي المشاركة دي بس وبيتسجّل في سجل الحركات.
+        المتقدم والطلب المرتبط والجائزة والقطاع والجائزة الفرعية بيانات ثابتة لا تتغير، والحالة والسنة والتاريخ والملاحظة قابلة للتعديل هنا — والحفظ يغطي هذه المشاركة فقط ويُسجَّل في سجل الحركات.
       </p>
 
       <div *ngIf="!(record.participations?.length)" class="exc-empty-cell part-empty">
@@ -426,8 +428,6 @@
           <strong class="part-card-title">مشاركة #{{ i + 1 }}</strong>
           <span class="part-badges">
             <span class="part-badge part-badge--year ltr-num" *ngIf="p.submissionYear != null">{{ p.submissionYear }}</span>
-            <span class="part-badge part-badge--status" *ngIf="p.applicationStatus">{{ participationStatusLabel(p.applicationStatus) }}</span>
-            <span class="part-badge part-badge--source">{{ participationSourceLabel(p.source) }}</span>
             <span class="part-badge part-badge--edited" *ngIf="p.manuallyEditedAt">
               <i class="fa-solid fa-pen" aria-hidden="true"></i>
               معدّلة يدويًا {{ formatDate(p.manuallyEditedAt) }}
@@ -436,6 +436,7 @@
           </span>
         </div>
 
+        <h4 class="pm-section-title"><i class="fa-solid fa-lock" aria-hidden="true"></i>بيانات ثابتة</h4>
         <div class="elig-static-scope part-identity-scope">
           <div class="elig-static-row">
             <span class="elig-static-label">المتقدم</span>
@@ -449,62 +450,33 @@
             <span class="elig-static-value">{{ p.application?.referenceCode || '—' }}</span>
           </div>
           <div class="elig-static-row">
+            <span class="elig-static-label">الجائزة</span>
+            <span class="elig-static-value">{{ p.prize?.title || participationPrizeTitle(pePrizeId(p)) }}</span>
+          </div>
+          <div class="elig-static-row">
+            <span class="elig-static-label">القطاع</span>
+            <span class="elig-static-value">{{ p.sector?.title || '—' }}</span>
+          </div>
+          <div class="elig-static-row">
             <span class="elig-static-label">الجائزة الفرعية</span>
             <span class="elig-static-value">{{ participationAwardLabel(p) }}</span>
           </div>
         </div>
 
+        <h4 class="pm-section-title"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>بيانات قابلة للتعديل</h4>
+
         <ng-container *ngIf="participationEdit(p._id) as pe">
           <div class="exc-form-row-2">
             <div class="exc-form-group">
               <app-searchable-select [closeOnSelect]="true"
-                label="الجائزة"
-                allLabel="— بدون جائزة —"
-                [options]="participationPrizeOptions(p, pe)"
-                [selected]="participationSelected(pe, 'prizeId')"
-                (selectedChange)="onParticipationPrizeChange(pe, $event)"
+                label="حالة الطلب *"
+                allLabel="— اختر الحالة —"
+                [options]="participationStatusOptions(pe)"
+                [selected]="participationSelected(pe, 'applicationStatus')"
+                (selectedChange)="onParticipationChange(pe, 'applicationStatus', $event)"
               ></app-searchable-select>
             </div>
 
-            <div class="exc-form-group">
-              <app-searchable-select [closeOnSelect]="true"
-                label="القطاع"
-                allLabel="— بدون قطاع —"
-                [options]="participationSectorOptions(p, pe)"
-                [selected]="participationSelected(pe, 'sectorId')"
-                (selectedChange)="onParticipationChange(pe, 'sectorId', $event)"
-              ></app-searchable-select>
-            </div>
-          </div>
-
-          <div class="exc-form-row-2">
-            <div class="exc-form-group">
-              <label [attr.for]="'part-' + p._id + '-status'">حالة الطلب *</label>
-              <input
-                [id]="'part-' + p._id + '-status'"
-                type="text"
-                class="field exc-form-control"
-                placeholder="اكتب الحالة أو اختر من الاقتراحات…"
-                [attr.list]="'part-status-list-' + p._id"
-                [(ngModel)]="pe.applicationStatus" [ngModelOptions]="{standalone: true}"
-              />
-              <datalist [id]="'part-status-list-' + p._id">
-                <option *ngFor="let s of participationStatusSuggestions" [value]="s.value" [label]="s.label"></option>
-              </datalist>
-            </div>
-
-            <div class="exc-form-group">
-              <app-searchable-select [closeOnSelect]="true"
-                label="مصدر المشاركة *"
-                allLabel="— اختر المصدر —"
-                [options]="participationSourceOptions"
-                [selected]="participationSelected(pe, 'source')"
-                (selectedChange)="onParticipationChange(pe, 'source', $event)"
-              ></app-searchable-select>
-            </div>
-          </div>
-
-          <div class="exc-form-row-2">
             <div class="exc-form-group">
               <label [attr.for]="'part-' + p._id + '-year'">سنة التقديم *</label>
               <input
@@ -515,7 +487,9 @@
                 [(ngModel)]="pe.submissionYear" [ngModelOptions]="{standalone: true}"
               />
             </div>
+          </div>
 
+          <div class="exc-form-row-2">
             <div class="exc-form-group">
               <label [attr.for]="'part-' + p._id + '-date'">تاريخ التقديم *</label>
               <input
@@ -523,6 +497,17 @@
                 type="datetime-local"
                 class="field exc-form-control ltr-num"
                 [(ngModel)]="pe.submittedAt" [ngModelOptions]="{standalone: true}"
+              />
+            </div>
+
+            <div class="exc-form-group part-reason-group">
+              <label [attr.for]="'part-' + p._id + '-reason'">سبب التعديل (يُسجَّل في السجل)</label>
+              <input
+                [id]="'part-' + p._id + '-reason'"
+                type="text" maxlength="500"
+                class="field exc-form-control"
+                placeholder="اختياري — مثال: تصحيح سنة تقديم"
+                [(ngModel)]="pe.reason" [ngModelOptions]="{standalone: true}"
               />
             </div>
           </div>
@@ -537,16 +522,6 @@
             ></textarea>
           </div>
 
-          <div class="exc-form-group part-reason-group">
-            <label [attr.for]="'part-' + p._id + '-reason'">سبب التعديل (يُسجَّل في السجل)</label>
-            <input
-              [id]="'part-' + p._id + '-reason'"
-              type="text" maxlength="500"
-              class="field exc-form-control"
-              placeholder="اختياري — مثال: تصحيح سنة تقديم"
-              [(ngModel)]="pe.reason" [ngModelOptions]="{standalone: true}"
-            />
-          </div>
 
           <p class="exc-field-error part-error" *ngIf="participationDirty(p._id) && participationError(pe)" role="alert">
             {{ participationError(pe) }}
@@ -560,8 +535,7 @@
             <button
               type="button" class="btn btn--save part-save-btn"
               (click)="saveParticipation(p)"
-              [disabled]="savingParticipationId === p._id || !participationDirty(p._id) || !!participationError(pe)"
-            >
+              [disabled]="savingParticipationId === p._id || !participationDirty(p._id) || !!participationError(pe)" [appDisabledReason]="savingParticipationId === p._id ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : !participationDirty(p._id) ? 'لا توجد تعديلات لحفظها' : !!participationError(pe) ? 'يوجد خطأ في بيانات المشاركة' : ''">
               <i class="fa-solid" [ngClass]="savingParticipationId === p._id ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
               <span>{{ savingParticipationId === p._id ? 'جارٍ الحفظ...' : 'حفظ تعديل المشاركة' }}</span>
             </button>

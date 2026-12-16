@@ -213,7 +213,7 @@
     (pageChange)="goToPage($event)"></app-pagination>
 
   <!-- ════════════════ Modal ════════════════ -->
-  <app-modal [visible]="!!modalMode" [title]="modalTitle" [icon]="modalIcon" (close)="closeModal()">
+  <app-modal [visible]="!!modalMode" [title]="modalTitle" [icon]="modalIcon" (close)="closeModal()" [busy]="isSaving" [hasUnsavedChanges]="modalMode !== 'view' && userForm.dirty">
 
     <div class="modal-body">
 
@@ -584,7 +584,7 @@
         </button>
 
         <button *ngIf="modalMode !== 'view' && roleSelected" class="btn btn--primary"
-          [disabled]="isSaving || userForm.invalid" (click)="saveUser()">
+          [disabled]="isSaving || userForm.invalid" (click)="saveUser()" [appDisabledReason]="isSaving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : userForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : ''">
           <i class="fas" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-save'"></i>
           <span>{{ isSaving ? 'جارٍ الحفظ...' : (modalMode === 'create' ? 'إضافة المستخدم' : 'حفظ التعديلات') }}</span>
         </button>
@@ -594,7 +594,7 @@
 
   <!-- ════════════════ Confirm Modal ════════════════ -->
   <app-modal [visible]="confirmState.visible" [title]="confirmState.title" icon="fa-question-circle"
-    cssClass="confirm-modal" (close)="cancelConfirm()">
+    cssClass="confirm-modal" (close)="cancelConfirm()" [busy]="confirmState.loading">
 
     <div class="modal-body">
       <div class="confirm-content">
@@ -620,12 +620,12 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn--view" (click)="cancelConfirm()" [disabled]="confirmState.loading">
+      <button class="btn btn--view" [attr.autofocus]="confirmState.type === 'danger' ? '' : null" (click)="cancelConfirm()" [disabled]="confirmState.loading" [appDisabledReason]="confirmState.loading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fas fa-times"></i>
         <span>إلغاء</span>
       </button>
       <button class="btn btn--view" [ngClass]="confirmState.type === 'danger' ? 'btn-danger' : 'btn-success'"
-        (click)="confirmState.onConfirm && confirmState.onConfirm()" [disabled]="confirmState.loading">
+        (click)="confirmState.onConfirm && confirmState.onConfirm()" [disabled]="confirmState.loading" [appDisabledReason]="confirmState.loading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fas" [ngClass]="confirmState.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
         <span>{{ confirmState.loading ? 'جارٍ التنفيذ...' : confirmState.confirmText }}</span>
       </button>

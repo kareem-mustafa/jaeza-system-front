@@ -10,11 +10,37 @@
 
 .app-content {
   width: 100%;
+  /* فوتر لازق في آخر الصفحة: العمود بيملى ارتفاع الشاشة، والمحتوى بيتمدد
+     والفوتر بييجي بعده على طول — فبيظهر بعد ما الصفحة تحمل ومحتواها يخلص،
+     حتى لو المحتوى قصير (مفيش فراغ فاضي تحت الفوتر). */
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 
   overflow-x: hidden;
   overflow-x: clip;
 
   transition: width 0.3s ease, margin-right 0.3s ease;
+}
+
+.app-content .page-container {
+  flex: 1 0 auto;
+}
+
+.app-content app-public-footer {
+  flex: 0 0 auto;
+  margin-top: auto;
+  /* ظهور متأخر وهادي بعد تحميل المحتوى */
+  animation: footerIn 0.45s ease both;
+}
+
+@keyframes footerIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-content app-public-footer { animation: none; }
 }
 
 /* Sidebar visible: the content takes the remaining width and is

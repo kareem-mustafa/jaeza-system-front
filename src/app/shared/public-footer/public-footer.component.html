@@ -1,0 +1,34 @@
+<footer class="lp-footer">
+  <!-- فريق العمل موجود فعليًا في الفوتر بالصور، مش لينك لصفحة تانية -->
+  <app-team-section [dark]="true"></app-team-section>
+
+  <div class="lp-container lp-footer__inner">
+    <div class="lp-footer__brand">
+      <span class="lp-footer__logo">
+        <img src="assets/icons/icon-96x96.png" alt="" width="40" height="40" loading="lazy" />
+      </span>
+      <div>
+        <p class="lp-footer__title">نظام تميز</p>
+        <p class="lp-footer__sub">جامعة قنا</p>
+      </div>
+    </div>
+
+    <p class="lp-footer__blurb">
+      منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة.
+    </p>
+
+    <nav class="lp-footer__nav" aria-label="روابط التذييل">
+      <a routerLink="/">الرئيسية</a>
+      <a routerLink="/help">المساعدة</a>
+      <a [routerLink]="portalCta.link">{{ portalCta.label }}</a>
+    </nav>
+  </div>
+
+  <div class="lp-container lp-footer__bottom">
+    <p>© {{ currentYear }} جامعة قنا — جميع الحقوق محفوظة</p>
+    <p class="lp-footer__security">
+      <i class="fa-solid fa-lock" aria-hidden="true"></i>
+      <span>بوابة موحّدة وآمنة</span>
+    </p>
+  </div>
+</footer>

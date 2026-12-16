@@ -110,10 +110,6 @@ export class EligibilityComponent implements OnInit, OnDestroy {
   participationOriginals: Record<string, ParticipationEdit> = {};
   savingParticipationId: string | null = null;
 
-  readonly participationSourceOptions: SearchableSelectOption[] = [
-    { value: 'submission', label: 'تقديم مباشر' },
-    { value: 'backfill', label: 'ترحيل بيانات قديمة' },
-  ];
 
 
   private readonly notificationService = inject(NotificationService);
@@ -519,7 +515,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
       submissionYear: p.submissionYear != null ? String(p.submissionYear) : '',
       submittedAt: this.toDateTimeLocal(p.submittedAt),
       applicationStatus: p.applicationStatus || '',
-      source: p.source || 'submission',
+      source: 'submission',
       note: p.note || '',
       reason,
     };
@@ -594,9 +590,6 @@ export class EligibilityComponent implements OnInit, OnDestroy {
     return APPLICATION_STATUS_LABELS[status as ApplicationStatus] || status;
   }
 
-  participationSourceLabel(source: string | null | undefined): string {
-    return this.participationSourceOptions.find((o) => o.value === source)?.label || source || '—';
-  }
 
   /* -------- خيارات الدروب داون الموحّدة للمشاركات (بالاسم المُجمّع بدل الـ id) -------- */
 
@@ -617,17 +610,18 @@ export class EligibilityComponent implements OnInit, OnDestroy {
     return label || '—';
   }
 
-  participationPrizeOptions(p: ParticipationRecord, pe: ParticipationEdit): SearchableSelectOption[] {
-    const options = this.prizes.map((prize) => ({ value: prize._id, label: prize.title }));
-    return this.ensureOption(options, pe.prizeId, p.prize?.title || '');
+  /** معرّف الجائزة الثابتة للعرض من نسخة المشاركة المجمّعة */
+  pePrizeId(p: ParticipationRecord): string {
+    return p.prizeId ? String(p.prizeId) : '';
   }
 
-  participationSectorOptions(p: ParticipationRecord, pe: ParticipationEdit): SearchableSelectOption[] {
-    const filtered = pe.prizeId
-      ? this.categories.filter((c) => this.typeIdOf(c) === pe.prizeId)
-      : this.categories;
-    const options = filtered.map((sector) => ({ value: sector._id, label: sector.title }));
-    return this.ensureOption(options, pe.sectorId, p.sector?.title || '');
+  /** خيارات حالة الطلب بالعربي مع إبقاء أي قيمة حالية غير معروضة في القائمة */
+  participationStatusOptions(pe: ParticipationEdit): SearchableSelectOption[] {
+    return this.ensureOption(
+      this.participationStatusSuggestions,
+      pe.applicationStatus,
+      this.participationStatusLabel(pe.applicationStatus),
+    );
   }
 
   /** اقتراحات حالة الطلب: القيم المعتمدة معروضة بالعربي، والكتابة الحرة مفتوحة لأي قيمة تانية. */
@@ -650,21 +644,6 @@ export class EligibilityComponent implements OnInit, OnDestroy {
     pe[key] = values[values.length - 1] || '';
   }
 
-  onParticipationPrizeChange(pe: ParticipationEdit, values: string[]): void {
-    pe.prizeId = values[values.length - 1] || '';
-    if (
-      pe.sectorId &&
-      pe.prizeId &&
-      this.typeIdOfSector(pe.sectorId) !== pe.prizeId
-    ) {
-      pe.sectorId = '';
-    }
-  }
-
-  private typeIdOfSector(sectorId: string): string {
-    const sector = this.categories.find((c) => c._id === sectorId);
-    return sector ? this.typeIdOf(sector) : '';
-  }
 
   private toDateTimeLocal(value: string | null | undefined): string {
     if (!value) return '';

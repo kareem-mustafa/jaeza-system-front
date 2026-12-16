@@ -1,3 +1,4 @@
+import { awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
 /* ============================================================
    Superiority - Model (مطابق 100% لوثائق Apidog: superiority/general-app)
    المسار الأساسي: /superiority/general/applications
@@ -234,36 +235,17 @@ export interface SuperiorityCommunityActivity {
   _id?: string;
   title?: string[];
   count?: number;
-  /** صف قديم: المنصب الحقيقي لنشاط «مناصب إدارية» — يُرحَّل لقسم المناصب عند التحميل. */
-  administrativePosition?: string;
   file?: string | null;
 }
 
 export interface SuperiorityAdministrativePosition {
   _id?: string;
   title?: string[];
-  /** صف قديم: المنصب الحقيقي عندما يكون العنوان هو النشاط الأب «مناصب إدارية». */
-  administrativePosition?: string;
   file?: string | null;
 }
 
-/** النشاط الأب القديم للمناصب الإدارية — لا يظهر في قائمة الأنشطة، والمناصب قسم مستقل. */
+/** عنوان «مناصب إدارية» الأب — لا يظهر في قائمة الأنشطة، والمناصب قسم مستقل. */
 export const SUPERIORITY_ADMINISTRATIVE_POSITION_PARENT = 'مناصب إدارية';
-
-/** أسماء أنشطة مجتمعية قديمة مخزّنة في مسودات سابقة ← الاسم المعياري الحالي (باك التفوق-عام). */
-export const SUPERIORITY_COMMUNITY_TITLE_ALIASES: Record<string, string> = {
-  'المشروعات القومية': 'المشاريع القومية',
-  'مشاركة في أعمال إنشائية': 'المشاركة في الأعمال الإنشائية',
-  'أعمال إنسانية': 'المشاركة في الأعمال الإنشائية',
-  'مشاركة في أعمال إنسانية': 'المشاركة في الأعمال الإنشائية',
-  'استشارات وخدمات مجتمعية': 'استشارات وخدمات مجتمعية وثقافية',
-};
-
-/** تحويل أي اسم نشاط قديم لصيغته المعيارية (مطابق لباك التفوق-عام). */
-export function normalizeSuperiorityCommunityTitle(title: unknown): string {
-  const text = String(title ?? '').trim();
-  return SUPERIORITY_COMMUNITY_TITLE_ALIASES[text] || text;
-}
 
 export interface SuperiorityScientificActivity {
   awardsGrantsPatents?: SuperiorityAwardsGrantsPatents;
@@ -417,34 +399,34 @@ export const SUPERIORITY_EVALUATION_GROUPS: readonly SuperiorityEvaluationGroup[
   {
     key: 'scipScore',
     title: 'النشر العلمي',
-    maxTotal: 35,
+    maxTotal: awardSectionMaxOf('superiority', 'internationalPublication') ?? 35,
     criteria: [
-      { path: 'hindexScore', label: 'درجة مؤشر هيرش (H-index)', max: 20, hint: 'نقطة لكل درجة h-index (بحد أقصى 20)' },
-      { path: 'citationsScore', label: 'درجة الاقتباسات', max: 15, hint: 'نقطة لكل 50 اقتباس كامل (بحد أقصى 15)' },
+      { path: 'hindexScore', label: 'درجة مؤشر هيرش (H-index)', max: awardItemMaxOf('superiority', 'hindexScore') ?? 20, hint: 'نقطة لكل درجة h-index (بحد أقصى 20)' },
+      { path: 'citationsScore', label: 'درجة الاقتباسات', max: awardItemMaxOf('superiority', 'citationsScore') ?? 15, hint: 'نقطة لكل 50 اقتباس كامل (بحد أقصى 15)' },
     ],
   },
   {
     key: 'internationalResearchEvaluationScore',
     title: 'الأبحاث الدولية',
-    maxTotal: 30,
+    maxTotal: awardSectionMaxOf('superiority', 'internationalResearchEvaluation') ?? 30,
     criteria: [
-      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 10, hint: 'الباحث الوحيد=2، الباحث المراسل=1، الباحث المشارك=0.5 — بحد أقصى 10 درجات ولأول 5 أبحاث' },
-      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 20, hint: 'WOS فقط: Q1=4، Q2=3، Q3=2، Q4=1 — بحد أقصى 5 أبحاث و20 درجة' },
+      { path: 'researchRoleScore', label: 'درجة دور الباحث', max: awardItemMaxOf('superiority', 'researchRoleScore') ?? 10, hint: 'الباحث الوحيد=2، الباحث المراسل=1، الباحث المشارك=0.5 — بحد أقصى 10 درجات ولأول 5 أبحاث' },
+      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: awardItemMaxOf('superiority', 'quartileScore') ?? 20, hint: 'WOS فقط: Q1=4، Q2=3، Q3=2، Q4=1 — بحد أقصى 5 أبحاث و20 درجة' },
     ],
   },
   {
     key: 'scientificActivity',
     title: 'النشاط العلمي',
-    maxTotal: 35,
+    maxTotal: awardSectionMaxOf('superiority', 'scientificActivity') ?? 35,
     criteria: [
-      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 6, hint: 'عالمي=2، إقليمي=1، محلي=0.5' },
-      { path: 'scientificBodyMembership', label: 'العضوية في الهيئات العلمية', max: 4, hint: 'مجلس تحرير دولي=1، جمعية متخصصة=1، مجلس تحرير محلي=0.5' },
-      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات', max: 4, hint: 'مؤتمر دولي=1، محلي=0.5، تنظيم/رئيس=0.5' },
-      { path: 'thesisSupervision', label: 'الإشراف على الرسائل', max: 4, hint: 'نقطة لكل 3 رسائل (نقاط كاملة فقط)' },
-      { path: 'publishedWorks', label: 'مؤلفات علمية تم نشرها في دور نشر دولية', max: 3, hint: 'دولي=2، محلي=1، فصل كتاب=0.5، مراجعة=0.5' },
-      { path: 'reviewActivities', label: 'أنشطة التحكيم والمراجعة', max: 3, hint: '0.5 لكل مراجعة (دورية/رسالة/كتاب)' },
-      { path: 'fundedResearch', label: 'الأبحاث الممولة', max: 6, hint: 'باحث رئيسي=1، مشارك=0.5، مركز/معمل=2' },
-      { path: 'communityActivities', label: 'الأنشطة المجتمعية', max: 5, hint: 'نقطة لكل نشاط' },
+      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: awardItemMaxOf('superiority', 'awardsGrantsPatents') ?? 6, hint: 'عالمي=2، إقليمي=1، محلي=0.5' },
+      { path: 'scientificBodyMembership', label: 'العضوية في الهيئات العلمية', max: awardItemMaxOf('superiority', 'scientificBodyMembership') ?? 4, hint: 'مجلس تحرير دولي=1، جمعية متخصصة=1، مجلس تحرير محلي=0.5' },
+      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات', max: awardItemMaxOf('superiority', 'conferenceParticipation') ?? 4, hint: 'مؤتمر دولي=1، محلي=0.5، تنظيم/رئيس=0.5' },
+      { path: 'thesisSupervision', label: 'الإشراف على الرسائل', max: awardItemMaxOf('superiority', 'thesisSupervision') ?? 4, hint: 'نقطة لكل 3 رسائل (نقاط كاملة فقط)' },
+      { path: 'publishedWorks', label: 'مؤلفات علمية تم نشرها في دور نشر دولية', max: awardItemMaxOf('superiority', 'publishedWorks') ?? 3, hint: 'دولي=2، محلي=1، فصل كتاب=0.5، مراجعة=0.5' },
+      { path: 'reviewActivities', label: 'أنشطة التحكيم والمراجعة', max: awardItemMaxOf('superiority', 'reviewActivities') ?? 3, hint: '0.5 لكل مراجعة (دورية/رسالة/كتاب)' },
+      { path: 'fundedResearch', label: 'الأبحاث الممولة', max: awardItemMaxOf('superiority', 'fundedResearch') ?? 6, hint: 'باحث رئيسي=1، مشارك=0.5، مركز/معمل=2' },
+      { path: 'communityActivities', label: 'الأنشطة المجتمعية', max: awardItemMaxOf('superiority', 'communityActivities') ?? 5, hint: 'نقطة لكل نشاط' },
     ],
   },
 ];

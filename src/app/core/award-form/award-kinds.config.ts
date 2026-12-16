@@ -14,7 +14,7 @@ export type AwardKindKey =
   | 'appreciation'
   | 'scientificPublishing';
 
-export type AwardSector = 'human' | 'applied';
+export type AwardSector = 'human' | 'science';
 
 export interface AwardStep {
   key: string;
@@ -180,7 +180,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
   superiority: {
     key: 'superiority',
     label: 'جائزة الجامعة للتفوق',
-    sector: 'applied',
+    sector: 'science',
     routeBase: '/applicant/superiority/general/applications',
     api: {
       create: `${API}/superiority/general/applications`,
@@ -205,7 +205,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
   encouraging: {
     key: 'encouraging',
     label: 'الجائزة التشجيعية',
-    sector: 'applied',
+    sector: 'science',
     routeBase: '/applicant/encouraging/general/applications',
     api: {
       create: `${API}/encouraging/general/applications`,
@@ -230,7 +230,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
   appreciation: {
     key: 'appreciation',
     label: 'الجائزة التقديرية',
-    sector: 'applied',
+    sector: 'science',
     routeBase: '/applicant/appreciation/general/applications',
     api: {
       create: `${API}/appreciation/general/applications`,
@@ -248,7 +248,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
   scientificPublishing: {
     key: 'scientificPublishing',
     label: 'النشر العلمي',
-    sector: 'applied',
+    sector: 'science',
     routeBase: '/applicant/scientific-publishing/applications',
     api: {
       create: `${API}/scientific-publishing/applications`,

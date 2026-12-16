@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
+import { Router, NavigationEnd, NavigationStart } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from './core/services/auth.service';
 // import { FirebaseMessagingService } from './core/services/firebase-messaging.service'; // Firebase مُعطّل
@@ -13,14 +13,21 @@ export class AppComponent implements OnInit, OnDestroy {
 
   showSidebar = false;
   showNavBar  = false;
+  /** الفوتر العام (وفيه قسم فريق العمل) — يظهر في أغلب الصفحات ويختفي من صفحات معيّنة */
+  showFooter  = true;
+  /** الفوتر بيظهر آخر حاجة بعد ما محتوى الصفحة يحمّل (NavigationEnd + إطارين رسم) */
+  footerReady = false;
+  private footerReadyTimer: ReturnType<typeof setTimeout> | null = null;
   isSidebarCollapsed = localStorage.getItem('sidebar_collapsed') === '1';
 
   /** 🚫 الصفحات التي لا نريدها بشريط جانبي أو شريط معلومات */
   private readonly blankRoutes = [
     // الصفحة التعريفية العامة (تُطابق بمسارها الكامل '/' فقط — انظر updateLayout)
     '/',
-    // مركز المساعدة: صفحة عامة بهيدر/فوتر خاصة بها — بلا شريط جانبي أو شريط معلومات
+    // مركز المساعدة: صفحة عامة بهيدر خاص بها — بلا شريط جانبي أو شريط معلومات
     '/help',
+    // فريق العمل: صفحة عامة بهيدر خاص بها — بلا شريط جانبي أو شريط معلومات
+    '/team',
     // Auth
     '/sign-in',
     '/sign-up',
@@ -28,6 +35,20 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // '/applicant/select-sector',
     // '/applicant/select-award',
+  ];
+
+  /**
+   * 🚫 صفحات لا يظهر فيها الفوتر العام:
+   *  - صفحات الدخول وإنشاء الحساب واستعادة كلمة المرور (صفحة مركّزة على إجراء واحد).
+   *  - صفحة فريق العمل (/team) لأن قسم الفريق نفسه هو محتواها الرئيسي،
+   *    فظهوره مرة تانية في الفوتر تكرار.
+   * في باقي الصفحات (الرئيسية، المساعدة، وكل صفحات التطبيق) الفوتر يظهر عادي.
+   */
+  private readonly noFooterRoutes = [
+    '/sign-in',
+    '/sign-up',
+    '/forgot-password',
+    '/team',
   ];
 
   /** 🚫 الصفحات التي لا نريدها بشريط جانبي فقط (مع إبقاء شريط المعلومات) */
@@ -52,10 +73,22 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // تحديث الـ Layout مع كل تنقّل
     this.router.events
+      .pipe(filter((e) => e instanceof NavigationStart))
+      .subscribe(() => {
+        // أثناء تحميل الصفحة الجديدة الفوتر مخفي، ويرجع يظهر بعد ما تحمل
+        this.footerReady = false;
+        this.clearFooterReadyTimer();
+      });
+
+    this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe((event: any) => {
         this.updateLayout(event.urlAfterRedirects || event.url);
+        this.scheduleFooterReady();
       });
+
+    // أول تحميل: الفوتر يظهر بعد ما أول صفحة تترسم
+    this.scheduleFooterReady();
 
     // ✅ إعادة حساب الـ Layout لما حالة الدخول تتغير (login/logout)
     this.authService.isAuthenticated$
@@ -68,7 +101,29 @@ export class AppComponent implements OnInit, OnDestroy {
     // this.firebaseMessagingService.requestPermission(); // Firebase مُعطّل
   }
 
-  ngOnDestroy(): void {}
+  ngOnDestroy(): void {
+    this.clearFooterReadyTimer();
+  }
+
+  /** إظهار الفوتر بعد ما محتوى الصفحة يترسم فعلًا (إطارا رسم + مهلة قصيرة) */
+  private scheduleFooterReady(): void {
+    this.clearFooterReadyTimer();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        this.footerReadyTimer = setTimeout(() => {
+          this.footerReady = true;
+          this.footerReadyTimer = null;
+        }, 250);
+      });
+    });
+  }
+
+  private clearFooterReadyTimer(): void {
+    if (this.footerReadyTimer !== null) {
+      clearTimeout(this.footerReadyTimer);
+      this.footerReadyTimer = null;
+    }
+  }
 
   onSidebarCollapsedChange(collapsed: boolean): void {
     this.isSidebarCollapsed = collapsed;
@@ -99,6 +154,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
     this.showSidebar = !hideSidebar && authed;
     this.showNavBar  = !isBlank && authed;
+    this.showFooter  = !this.noFooterRoutes.some((r) => cleanUrl.startsWith(r));
 
     if (hideSidebar) {
       this.isSidebarCollapsed = false;

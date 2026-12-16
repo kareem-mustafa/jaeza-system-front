@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  font-family: var(--font-family, 'Cairo', 'IBM Plex Sans Arabic', 'Tahoma', 'Arial', sans-serif);
+}
+
+.tm-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f7fb;
+  color: #0f172a;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tm-main {
+  flex: 1 0 auto;
+  display: block;
+}

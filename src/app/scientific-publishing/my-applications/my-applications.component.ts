@@ -995,6 +995,15 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     return this.applicantNotesStore.notesFor(app?._id);
   }
 
+    /** ملاحظات الكارت الموحّد: نصوص جاهزة العرض بصيغة تواريخ هذا الأب كما هي. */
+  getCardNotesForCard(app: any): { author: string; dateLabel: string | null; body: string }[] {
+    return this.getCardNotes(app).map((note: any) => ({
+      author: this.getCardNoteAuthor(note),
+      dateLabel: note?.createdAt ? this.formatDate(note.createdAt) : null,
+      body: note?.body ?? '',
+    }));
+  }
+
   getCardNoteAuthor(note: any): string {
     return note?.createdBy?.fullName || note?.createdBy?.email || '';
   }

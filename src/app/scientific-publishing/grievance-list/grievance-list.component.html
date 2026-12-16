@@ -212,8 +212,7 @@
                 [disabled]="isAllowEditingBusy(app)"
                 (click)="allowEditing(app)"
                 aria-label="السماح بالتعديل بعد التظلم"
-                title="فتح الطلب للمتقدم للتعديل بعد التظلم"
-              >
+                title="فتح الطلب للمتقدم للتعديل بعد التظلم" [appDisabledReason]="isAllowEditingBusy(app) ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                 <i
                   class="fa-solid"
                   [ngClass]="

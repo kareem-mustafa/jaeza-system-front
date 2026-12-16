@@ -36,7 +36,8 @@
   gap: 10px;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 8px 14px 8px 8px;
+  min-height: 52px;
+  padding: 8px 14px 8px 12px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
@@ -134,15 +135,17 @@
 
 .app-stepper__text {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
 .app-stepper__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* العناوين طويلة (مثل «الأنشطة العلمية والإدارية والمجتمعية») فتلتف على سطرين بدل أن تُقصّ */
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .app-stepper__connector {
@@ -176,5 +179,10 @@
 
   .app-stepper__step {
     width: 100%;
+    min-height: 48px;
+  }
+
+  .app-stepper__label {
+    font-size: 12.5px;
   }
 }

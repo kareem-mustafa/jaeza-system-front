@@ -56,7 +56,7 @@ const ROUTES: Record<
   AwardKind,
   Record<'judge' | 'admin' | 'supervisor' | 'applicant', { list: string; detail: string }>
 > = {
-  'superiority-applied': {
+  'superiority-science': {
     judge: {
       list: '/judge/superiority-applications',
       detail: '/judge/superiority-applications/:id',
@@ -114,8 +114,8 @@ const ROUTES: Record<
     },
   },
 
-  // ✅ جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمى التطبيقى
-  'appreciation-applied': {
+  // ✅ جائزة الجامعة التقديرية — قطاع العلوم
+  'appreciation-science': {
     judge: {
       list: '/judge/appreciation-applications',
       detail: '/judge/appreciation-applications/:id',
@@ -153,8 +153,8 @@ const ROUTES: Record<
     },
   },
 
-  // ✅ جائزة الجامعة التشجيعية — قطاع العلوم والبحث العلمى التطبيقى
-  'encouraging-applied': {
+  // ✅ جائزة الجامعة التشجيعية — قطاع العلوم
+  'encouraging-science': {
     judge: {
       list: '/judge/encouraging-applications',
       detail: '/judge/encouraging-applications/:id',

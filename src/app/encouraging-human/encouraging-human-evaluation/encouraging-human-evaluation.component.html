@@ -20,12 +20,12 @@
         <span>رجوع إلى الطلب</span>
       </button>
       <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'not_started'"
-        (click)="startJudging()" [disabled]="judgingBusy" title="بدء التحكيم على هذا الطلب">
+        (click)="startJudging()" [disabled]="judgingBusy" title="بدء التحكيم على هذا الطلب" [appDisabledReason]="judgingBusy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
         <span>{{ judgingBusy ? 'جارٍ البدء…' : 'بدء التحكيم' }}</span>
       </button>
       <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'started'"
-        (click)="finishJudging()" [disabled]="judgingBusy || saving" title="إنهاء التحكيم وقفل التقييم">
+        (click)="finishJudging()" [disabled]="judgingBusy || saving" title="إنهاء التحكيم وقفل التقييم" [appDisabledReason]="judgingBusy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
         <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
         <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>
       </button>
@@ -71,12 +71,7 @@
       <span>{{ lockedMessage }}</span>
     </div>
 
-    <div class="he-notice he-notice--action" *ngIf="legacyEvaluation" role="status">
-      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-      <span>هذا التقييم محفوظ بالنموذج القديم — راجع الدرجات قبل الاعتماد.</span>
-    </div>
-
-    <div class="he-notice he-notice--action" *ngIf="excessPapersWarning" role="status">
+    <div class="he-notice he-notice--warning" *ngIf="excessPapersWarning" role="status">
       <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
       <span>عدد الأبحاث في أحد الجدولين أكثر من 5 — تُعرض أول 5 أبحاث فقط في كل جدول.</span>
     </div>
@@ -105,7 +100,7 @@
                 }}
               </span>
               <h3 class="he-criterion-title">{{ row.entry.researchTitle || row.entry.journalTitle || '—' }}</h3>
-              <p class="he-criterion-hint">
+              <p class="he-criterion-hint he-hint--meta">
                 {{ row.entry.journalTitle || '—' }}
                 <span *ngIf="!isCouncil"> · {{ quartileBadge(row.entry.quartile) || '—' }}</span>
                 <span *ngIf="isCouncil"> · {{ councilBandLabel(row.entry.councilRatingBand) }}</span>
@@ -119,7 +114,7 @@
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', -0.5)">
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', -0.5)" [appDisabledReason]="!canEdit ? 'التقييم مقفول حاليًا ولا يمكن تعديله' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                       <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
                     <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
@@ -131,7 +126,7 @@
                       (blur)="onResearchBlur(row.formIndex, 'researchScore', $event)"
                       (keydown.enter)="onResearchBlur(row.formIndex, 'researchScore', $event)" />
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', 0.5)">
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', 0.5)" [appDisabledReason]="!canEdit ? 'التقييم مقفول حاليًا ولا يمكن تعديله' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                       <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -150,7 +145,7 @@
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', -0.5)">
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', -0.5)" [appDisabledReason]="!canEdit ? 'التقييم مقفول حاليًا ولا يمكن تعديله' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                       <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
                     <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
@@ -162,7 +157,7 @@
                       (blur)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)"
                       (keydown.enter)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)" />
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', 0.5)">
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', 0.5)" [appDisabledReason]="!canEdit ? 'التقييم مقفول حاليًا ولا يمكن تعديله' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                       <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -188,6 +183,7 @@
                 <div class="he-facts__head">
                   <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
                   <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                  <span class="he-facts__hint">بيانات مرجعية من الطلب — تُستخدم لتقدير الدرجة</span>
                   <span class="he-facts__count">{{ facts.length }}</span>
                 </div>
                 <div class="he-facts__list" role="list">
@@ -227,13 +223,13 @@
           </div>
 
           <p class="he-criterion-hint" *ngIf="councilResearchRows.length">
-            أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (25) — تقييم المجلس × نوع المجلة، بلا درجة دور باحث.
+            أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (25) — تقييم المجلس × نوع المجلة (7←5/4، 5-6←4/3، 3-4←3/2، 1-2←2/1)، بحد أقصى 5 أبحاث، بلا درجة دور باحث.
           </p>
           <ng-container *ngFor="let row of councilResearchRows; trackBy: trackByResearchRow">
             <ng-container *ngTemplateOutlet="researchRowTpl; context: { $implicit: row, isCouncil: true, prefix: 'council' }"></ng-container>
           </ng-container>
           <p class="he-criterion-hint" *ngIf="internationalResearchRows.length">
-            أبحاث منشورة في مجلات دولية (35) — الربع × نوع المجلة × دور الباحث.
+            أبحاث منشورة في مجلات دولية (35) — الربع × نوع المجلة × دور الباحث (وحيد=2، مراسل=1، مشارك=0.5)، بحد أقصى 5 أبحاث.
           </p>
           <ng-container *ngFor="let row of internationalResearchRows; trackBy: trackByResearchRow">
             <ng-container *ngTemplateOutlet="researchRowTpl; context: { $implicit: row, isCouncil: false, prefix: 'intl' }"></ng-container>
@@ -285,7 +281,7 @@
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(bGroup.key, criterion.path, -0.5)">
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(bGroup.key, criterion.path, -0.5)" [appDisabledReason]="!canEdit ? 'التقييم مقفول حاليًا ولا يمكن تعديله' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                       <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
                     <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
@@ -297,7 +293,7 @@
                       (blur)="onScoreBlur(bGroup.key, criterion.path, $event)"
                       (keydown.enter)="onScoreBlur(bGroup.key, criterion.path, $event)" />
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(bGroup.key, criterion.path, 0.5)">
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(bGroup.key, criterion.path, 0.5)" [appDisabledReason]="!canEdit ? 'التقييم مقفول حاليًا ولا يمكن تعديله' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                       <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -321,6 +317,7 @@
                   <div class="he-facts__head">
                     <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
                     <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                  <span class="he-facts__hint">بيانات مرجعية من الطلب — تُستخدم لتقدير الدرجة</span>
                     <span class="he-facts__count">{{ facts.length }}</span>
                   </div>
                   <div class="he-facts__list" role="list">
@@ -405,7 +402,7 @@
                 <small>{{ f.type }}</small>
               </div>
               <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="viewFile(f.url, f.name)"
-                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + f.name">
+                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + f.name" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
                 <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
                   aria-hidden="true"></i>
               </button>
@@ -425,16 +422,16 @@
         <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num">{{ draftTotal }} / 100</strong></div>
       </div>
       <div class="he-bottom-actions" *ngIf="canEdit">
-        <button type="button" class="he-btn he-btn--outline" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة">
+        <button type="button" class="he-btn he-btn--outline" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة" [appDisabledReason]="saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : confirmingSubmit ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-regular fa-floppy-disk" aria-hidden="true"></i>
           <span>حفظ المسودة</span>
         </button>
-        <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="submit()" [disabled]="saving || confirmingSubmit" title="تقديم التحكيم">
+        <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="submit()" [disabled]="saving || confirmingSubmit" title="تقديم التحكيم" [appDisabledReason]="saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : confirmingSubmit ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
           <span>{{ saving || confirmingSubmit ? 'جارٍ الحفظ…' : 'تقديم التحكيم' }}</span>
         </button>
         <button type="button" class="he-btn he-btn--outline" (click)="finishJudging()" [disabled]="judgingBusy || saving"
-          title="إنهاء التحكيم وقفل التقييم نهائيًا">
+          title="إنهاء التحكيم وقفل التقييم نهائيًا" [appDisabledReason]="judgingBusy ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : saving ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
           <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
           <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>
         </button>

@@ -9,7 +9,7 @@
       <div class="hero-text">
         <h1 class="hero-title">الجوائز الجامعية</h1>
         <span class="hairline" aria-hidden="true"></span>
-        <p class="hero-sub">نظام إدارة الجوائز الجامعية</p>
+        <p class="hero-sub">نظام تميز لإدارة الجوائز الجامعية</p>
       </div>
 
       <div class="hero-act hero-act--pill" *ngIf="!loading && prizes.length">
@@ -66,8 +66,7 @@
             class="btn btn--view enter-btn"
             [disabled]="isChecking(prize)"
             [attr.aria-label]="'الدخول إلى نظام ' + prize.title"
-            (click)="onSelectPrize(prize)"
-          >
+            (click)="onSelectPrize(prize)" [appDisabledReason]="isChecking(prize) ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <ng-container *ngIf="!isChecking(prize); else checking">
               <span>الدخول للنظام</span>
               <span class="btn-arrow" aria-hidden="true">
@@ -109,7 +108,7 @@
     <div class="footer-line" aria-hidden="true"></div>
     <div class="footer-content">
       <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
-      <span>نظام إدارة الجوائز الجامعية — جامعة قنا</span>
+      <span>نظام تميز لإدارة الجوائز الجامعية — جامعة قنا</span>
       <span class="footer-dot" aria-hidden="true">•</span>
       <span>جميع الحقوق محفوظة &copy; {{ currentYear }}</span>
     </div>

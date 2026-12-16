@@ -7,7 +7,7 @@
     <div class="hero-row">
       <div class="medal"><i class="fa-solid fa-gavel"></i></div>
       <div class="hero-text">
-        <h1 class="hero-title">طلبات التشجيعية المسندة إليّ</h1>
+        <h1 class="hero-title">الطلبات المسندة إليّ</h1>
         <span class="hairline"></span>
         <p class="hero-sub">الطلبات المسندة إليك كمحكّم لمتابعتها وتقييمها</p>
       </div>
@@ -103,111 +103,27 @@
   <div class="sup-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
    <div class="sup-role-wrap" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
 
-    <article class="card card--entity sup-card role--head">
-
-      <!-- الحالة | المتقدم -->
-      <div class="sup-top">
-        <div class="sup-top__start">
-          <span class="sup-status sup-status--{{ app.status }}">
-          <span class="sup-status__dot" aria-hidden="true"></span>
-          {{ getStatusLabel(app.status) }}
-        </span>
-          <button
-            type="button"
-            class="sup-note-toggle"
-            *ngIf="hasCardNote(app)"
-            [attr.aria-expanded]="isNoteOpen(app)"
-            title="ملاحظة على هذا الطلب"
-            (click)="toggleNote(app, $event)"
-          >
-            <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
-            <span>يرجى فتح الملاحظة</span>
-          </button>
-        </div>
-        <span class="sup-owner-text">
-          <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
-          <span class="sup-owner-email" dir="ltr" *ngIf="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
-        </span>
-      </div>
-
-      <!-- بوب-أب ملاحظة الإدارة — نفس كارت المشرف -->
-      <div class="sup-note-pop" *ngIf="isNoteOpen(app)" (click)="$event.stopPropagation()">
-        <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
-        <ng-container *ngFor="let note of getCardNotes(app)">
-          <div class="sup-note-pop__meta" *ngIf="getCardNoteAuthor(note) || note.createdAt">
-            <span *ngIf="getCardNoteAuthor(note)">{{ getCardNoteAuthor(note) }}</span>
-            <span *ngIf="note.createdAt as noteDate">— {{ formatDate(noteDate) }}</span>
-          </div>
-          <p class="sup-note-pop__text">{{ note.body }}</p>
-        </ng-container>
-      </div>
-
-      <!-- الجائزة -->
-      <div class="sup-award-strip">
-        <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-        <span class="sup-award-text">
-          <span class="sup-award-main">{{ getAwardTitle(app) }}</span>
-        </span>
-      </div>
-
-      <!-- الكود + التاريخ + الأبحاث -->
-      <div class="sup-meta">
-        <span class="sup-chip sup-ref">
-          رقم الطلب: <strong dir="ltr">{{ app.referenceCode || '—' }}</strong>
-        </span>
-        <span class="sup-chip sup-affil" *ngIf="getApplicantAffiliation(app)" [attr.title]="getApplicantAffiliation(app)">
-          الكلية والدرجة العلمية: <strong>{{ getApplicantAffiliation(app) }}</strong>
-        </span>
-        <span class="sup-chip">
-          تاريخ التقديم: <strong>{{ formatDate(app.createdAt) }}</strong>
-        </span>
-        
-        
-        
-        <span class="sup-chip" *ngIf="app.updatedAt">
-          آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong>
-        </span>
-        
-      </div>
-
-      <!-- الأزرار -->
-      <div class="sup-actions">
-        <button
-          type="button"
-          class="btn btn--primary sup-actions__main"
-          [disabled]="updatingStatusId === app._id || !canStartJudging(app)"
-          (click)="judgeApplication(app)"
-          [title]="
-            updatingStatusId === app._id
-              ? 'جارٍ بدء التحكيم...'
-              : judgeActionTooltip(app)
-          "
-          [attr.aria-label]="judgeActionLabel(app)"
-        >
-          <i class="fa-solid" [ngClass]="updatingStatusId === app._id ? 'fa-spinner fa-spin' : 'fa-gavel'" aria-hidden="true"></i>
-          {{ updatingStatusId === app._id ? 'جارٍ البدء…' : judgeActionLabel(app) }}
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--view sup-actions__side"
-          (click)="viewDetails(app)"
-          title="عرض تفاصيل الطلب كاملة"
-          aria-label="عرض التفاصيل"
-        >
-          <i class="fa-solid fa-eye" aria-hidden="true"></i>
-          عرض التفاصيل
-        </button>
-
-        <div class="sup-actions__upload">
-          <app-upload-signed-report
-            variant="button"
-            label="رفع التقرير الموقّع"
-            [applicationId]="app._id"
-          ></app-upload-signed-report>
-        </div>
-      </div>
-    </article>
+    <app-judge-application-card
+        [application]="app"
+        [statusLabel]="getStatusLabel(app.status)"
+        [applicantName]="getApplicantName(app)"
+        [applicantEmail]="getApplicantEmail(app)"
+        [awardTitle]="getAwardTitle(app)"
+        [applicantAffiliation]="getApplicantAffiliation(app)"
+        [createdAtLabel]="formatDate(app.createdAt)"
+        [updatedAtLabel]="app.updatedAt ? formatDate(app.updatedAt) : null"
+        [notes]="getCardNotesForCard(app)"
+        [hasNote]="hasCardNote(app)"
+        [noteOpen]="isNoteOpen(app)"
+        [updating]="updatingStatusId === app._id"
+        [primaryDisabled]="updatingStatusId === app._id || !canStartJudging(app)"
+        [primaryTitle]="updatingStatusId === app._id ? 'جارٍ بدء التحكيم...' : judgeActionTooltip(app)"
+        [primaryAriaLabel]="judgeActionLabel(app)"
+        [primaryLabel]="judgeActionLabel(app)"
+        (judgeApplication)="judgeApplication(app)"
+        (viewDetails)="viewDetails(app)"
+        (noteToggled)="toggleNote(app, $event)"
+      ></app-judge-application-card>
    </div>
   </div>
 

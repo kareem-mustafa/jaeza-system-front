@@ -16,7 +16,7 @@
           />
         </div>
         <div class="university-title">
-          <h1>نظام الجوائز</h1>
+          <h1>نظام تميز</h1>
           <p>جامعة قنا</p>
         </div>
       </div>
@@ -152,7 +152,7 @@
           </div>
           <h2>إنشاء حساب جديد</h2>
           <p>
-            أدخل بريدك الإلكتروني الجامعي لبدء التسجيل في نظام الجوائز الجامعية
+            أدخل بريدك الإلكتروني الجامعي لبدء التسجيل في نظام تميز للجوائز الجامعية
           </p>
         </div>
 
@@ -205,8 +205,7 @@
           <button
             type="submit"
             class="submit-button btn btn--save"
-            [disabled]="!email || isLoading"
-          >
+            [disabled]="!email || isLoading" [appDisabledReason]="!email ? 'أدخل البريد الإلكتروني أولًا' : isLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <span *ngIf="!isLoading">إرسال رمز التحقق</span>
             <span *ngIf="isLoading" class="loading-spinner"></span>
           </button>
@@ -264,8 +263,7 @@
                 type="button"
                 class="resend-btn"
                 (click)="resendOTP()"
-                [disabled]="timer > 0 || isLoading"
-              >
+                [disabled]="timer > 0 || isLoading" [appDisabledReason]="timer > 0 ? 'انتظر انتهاء العدّ التنازلي قبل إعادة الإرسال' : isLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
                 إعادة إرسال
               </button>
               <span class="otp-timer-inline" *ngIf="timer > 0">
@@ -278,8 +276,7 @@
           <button
             type="submit"
             class="submit-button btn btn--save"
-            [disabled]="!otp || isLoading"
-          >
+            [disabled]="!otp || isLoading" [appDisabledReason]="!otp ? 'أدخل رمز التحقق أولًا' : isLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <span *ngIf="!isLoading">تحقق</span>
             <span *ngIf="isLoading" class="loading-spinner"></span>
           </button>
@@ -300,7 +297,7 @@
             <i class="fa-solid fa-id-card"></i>
           </div>
           <h2>البيانات الشخصية</h2>
-          <p>أكمل بياناتك لإنشاء حسابك في نظام الجوائز الجامعية</p>
+          <p>أكمل بياناتك لإنشاء حسابك في نظام تميز للجوائز الجامعية</p>
         </div>
 
         <form [formGroup]="personalForm" (ngSubmit)="onSubmitPersonalData()">
@@ -673,8 +670,7 @@
           <button
             type="submit"
             class="submit-button btn btn--save"
-            [disabled]="personalForm.invalid || isLoading"
-          >
+            [disabled]="personalForm.invalid || isLoading" [appDisabledReason]="personalForm.invalid ? 'أكمل الحقول المطلوبة في النموذج بشكل صحيح' : isLoading ? 'جارٍ تنفيذ العملية الحالية، انتظر اكتمالها' : ''">
             <span *ngIf="!isLoading">إنشاء الحساب</span>
             <span *ngIf="isLoading" class="loading-spinner"></span>
           </button>
@@ -696,7 +692,7 @@
         <div class="form-header">
           <h2>تم التسجيل بنجاح</h2>
           <p>
-            تم إنشاء حسابك بنجاح في نظام الجوائز الجامعية. يمكنك الآن تسجيل
+            تم إنشاء حسابك بنجاح في نظام تميز للجوائز الجامعية. يمكنك الآن تسجيل
             الدخول باستخدام بريدك الإلكتروني وكلمة المرور.
           </p>
         </div>

@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { FILE_STATUS_CONFIG, fileIconForName } from './file-item.config';
 
 export type FileItemStatus = 'ready' | 'uploading' | 'success' | 'error';
 
@@ -18,25 +19,15 @@ export class FileItemComponent {
   @Output() remove = new EventEmitter<void>();
 
   get icon(): string {
-    const name = this.name.toLowerCase();
-    if (name.endsWith('.pdf')) return 'fa-file-pdf';
-    if (/\.(doc|docx)$/.test(name)) return 'fa-file-word';
-    if (/\.(xls|xlsx|csv)$/.test(name)) return 'fa-file-excel';
-    if (/\.(png|jpe?g|gif|webp|svg)$/.test(name)) return 'fa-file-image';
-    return 'fa-file-lines';
+    return fileIconForName(this.name);
   }
 
   get statusIcon(): string {
-    switch (this.status) {
-      case 'uploading':
-        return 'fa-spinner fa-spin';
-      case 'success':
-        return 'fa-circle-check';
-      case 'error':
-        return 'fa-circle-exclamation';
-      default:
-        return '';
-    }
+    return FILE_STATUS_CONFIG[this.status]?.icon ?? '';
+  }
+
+  get statusLabel(): string {
+    return FILE_STATUS_CONFIG[this.status]?.label ?? '';
   }
 
   get formattedSize(): string {

@@ -1,0 +1,1293 @@
+/* ════════════════════════════════════════════════════════════════════
+   platform-cards.css — عائلة كروت المنصة الموحّدة (ملف واحد لكل الكروت)
+   كحلي #13234a · ذهبي #e3b34a · حواف 16px · إطار #e3e8f2 · شريط علوي 4px
+   (كحلي للطلبات والتحكيم، ذهبي للجوائز) · أزرار 44px · RTL ومتجاوب 360px
+   يُستورد من كل مكوّن كارت بدل نسخ CSS القديمة في كل مكوّن.
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+  --pc-navy: #13234a;
+  --pc-navy-2: #1f3460;
+  --pc-gold: #e3b34a;
+  --pc-line: #e3e8f2;
+  --pc-radius: 16px;
+  --pc-shadow: 0 1px 2px rgba(19, 35, 74, 0.05), 0 8px 20px -12px rgba(19, 35, 74, 0.12);
+  --pc-shadow-hover: 0 10px 24px rgba(19, 35, 74, 0.10);
+  --pc-danger-bg: #fef2f2;
+  --pc-danger-text: #b91c1c;
+}
+
+/* ستايل كارت «طلباتي» الموحّد — منسوخ من قواعد الكارت الحالية في
+   admin-applications-list.css (لم يُعدَّل ذلك الملف) ليستقل المكوّن الجديد بستايله.
+   الشريط العلوي والشبكة والغلاف تبقى من ستايل الصفحات الأب كما هي. */
+app-my-application-card,
+app-judge-assignment-card,
+app-judge-application-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 100%;
+}
+
+body .sup-card.sup-card {
+  --role-color: #13234a;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 22px 18px 16px;
+  background: #fff;
+  border: 1px solid #e3e8f2;
+  border-block-start: 4px solid var(--pc-navy);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.sup-card.role--head,
+.sup-card.role--judge {
+  --role-color: #13234a;
+}
+
+.sup-card.role--applicant {
+  --role-color: #13234a;
+}
+
+.sup-card.role--admin {
+  --role-color: #13234a;
+}
+
+body .sup-card.sup-card:hover {
+  transform: none;
+  border-color: #d3ddf2;
+  box-shadow: 0 10px 24px rgba(19, 35, 74, 0.10);
+}
+
+.sup-card.is-clickable {
+  cursor: pointer;
+}
+
+/* الصف العلوي: الحالة + الملاحظة | المتقدّم */
+.sup-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.sup-owner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.sup-avatar {
+  flex: 0 0 auto;
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #1b2f5c, #0f1e3d);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sup-owner-text,
+.sup-owner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 170px;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.sup-owner-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0f1d3d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sup-owner-email,
+.sup-owner-sub {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #55607a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* الإيميل LTR داخل عربية: end = الطرف المقابل لبداية الاسم فيتوافق تحته */
+.sup-owner-email[dir="ltr"] {
+  text-align: end;
+}
+
+
+/* مجموعة بداية الصف العلوي: شارة الحالة + زرار الملاحظة */
+.sup-top__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+/* زرار «يرجى فتح الملاحظة» — هادئ بحجم الشارة، مش زر أساسي منافس */
+.sup-note-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  block-size: 40px;
+  padding-inline: 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fff;
+  background: #13234a;
+  border: 0;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: filter 180ms ease;
+}
+
+.sup-note-toggle:hover {
+  filter: brightness(1.12);
+}
+
+.sup-note-toggle i {
+  color: #f0c45a;
+  font-size: 14px;
+}
+
+/* بوب-أب الملاحظة */
+.sup-note-pop {
+  position: absolute;
+  inset-block-start: 78px;
+  inset-inline-start: 18px;
+  z-index: 5;
+  inline-size: min(340px, calc(100% - 36px));
+  box-sizing: border-box;
+  padding: 14px 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #47536b;
+  background: #fefbea;
+  border: 1px solid #ecd58a;
+  border-radius: 14px;
+  box-shadow: 0 14px 30px rgba(15, 29, 61, 0.18);
+}
+
+.sup-note-pop__title {
+  color: #7a5300;
+}
+
+.sup-note-pop__meta {
+  font-size: 12px;
+  color: #8a97ac;
+}
+
+.sup-note-pop__text {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* شارة الحالة */
+.sup-status {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.sup-status__dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.sup-status--draft        { background: #f1f5f9; color: #475569; }
+.sup-status--pending      { background: #e3b34a; color: #13234a; }
+.sup-status--under_review { background: #e0f2fe; color: #0369a1; }
+.sup-status--evaluated    { background: #dcfce7; color: #166534; }
+.sup-status--accepted,
+.sup-status--approved     { background: #e9f6ee; color: #2f6b45; }
+.sup-status--rejected     { background: #fdf2f2; color: #9b1c13; }
+.sup-status--finished     { background: #dcfce7; color: #14532d; }
+.sup-status--grievance,
+.sup-status--grievance_editing { background: #fdf3e7; color: #9a5b13; }
+
+/* شريط الجائزة الفرعية (+ بديل .sup-award المستخدم في النشر العلمي) */
+.sup-award-strip,
+.sup-award {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 52px;
+  margin: 0;
+  padding: 10px 13px;
+  background: #f8f9fc;
+  border: 1px solid #e9edf5;
+  border-radius: 13px;
+}
+
+.sup-award-strip > i,
+.sup-award > i {
+  flex: 0 0 auto;
+  color: #b98a1e;
+  font-size: 15px;
+}
+
+.sup-award-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.sup-award-main,
+.sup-award span {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: #0f1d3d;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sup-award-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink-3, #8a97ac);
+}
+
+/* البيانات الوصفية — شبكة خليتين مضغوطة: العنوان والقيمة في سطر واحد،
+   والقيمة الطويلة (كلية/قسم/درجة، تواريخ) تلف لسطر ثانٍ بدون فراغات */
+.sup-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+
+.sup-ref,
+.sup-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-inline-size: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f3f5fa;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #6b7686;
+}
+
+.sup-chip i {
+  display: none;
+}
+
+.sup-chip strong,
+.sup-ref strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.55;
+  color: #0f1d3d;
+  overflow-wrap: anywhere;
+}
+
+.sup-ref strong {
+  font-family: ui-monospace, 'Courier New', monospace;
+  letter-spacing: 0.02em;
+}
+
+/* تنبيه: لا محكّمون بعد / أهلية ممنوعة */
+.sup-chip--warn {
+  background: #fdf3da;
+  color: #7a5300;
+}
+
+.sup-chip--warn strong {
+  color: #7a5300;
+}
+
+/* الكلية والقسم والدرجة العلمية: سطر واحد كامل العرض دائمًا مهما طال النص،
+   وأول صف في الشبكة (النص الكامل في title عند عدم اتساع السطر) */
+.sup-affil {
+  grid-column: 1 / -1;
+  flex-wrap: nowrap;
+  order: -1;
+}
+
+.sup-affil strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+
+.sup-meta__end {
+  margin-inline-start: 0;
+}
+
+/* لافتة حالة/ملاحظة داخل الكارت */
+.sup-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 11px;
+  background: #fffbeb;
+  border: 1px solid #f2e6c8;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #5a6779;
+}
+
+.sup-note i {
+  flex: 0 0 auto;
+  margin-block-start: 3px;
+  color: #b98a1e;
+  font-size: 12px;
+}
+
+.sup-note span {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sup-note--amber,
+.sup-note--warning {
+  background: #fefcf6;
+  border-color: #f2e6c8;
+  color: #7a5a12;
+}
+
+.sup-note--amber-soft {
+  background: #fdf9ec;
+  border-color: #f5ecc8;
+  color: #8a6d2f;
+}
+
+.sup-note--neutral {
+  background: #f3f5f9;
+  border-color: #e5e7eb;
+  color: #46536b;
+}
+
+.sup-note--neutral i {
+  color: #8a97ac;
+}
+
+.sup-note--danger {
+  background: #fdf2f2;
+  border-color: #f0c9c4;
+  color: #9b1c13;
+}
+
+.sup-note--danger i {
+  color: #b42318;
+}
+
+/* صندوق التظلم داخل الكارت (النشر العلمي — المتقدّم) */
+.sup-grievance {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #fdf6ec;
+  border: 1px dashed #ecd3ac;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.sup-grievance__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sup-grievance__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #9a5b13;
+}
+
+.sup-grievance__reason {
+  margin: 0;
+  color: #46536b;
+  font-size: 12.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.sup-grievance__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8a97ac;
+  font-size: 11.5px;
+}
+
+/* أزرار الكارت — ارتفاع موحّد 44px، والأساسي ممتد، والباقي تلقائي */
+.sup-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-block-start: auto;
+  padding-block-start: 12px;
+  border-block-start: 1px solid #edf0f7;
+}
+
+.sup-actions .btn {
+  block-size: 44px;
+  height: 44px;
+  min-block-size: 44px;
+  border-radius: 13px;
+}
+
+.sup-actions__main {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.sup-actions__side {
+  flex: 0 0 auto;
+  min-inline-size: 104px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sup-actions .btn--icon {
+  flex: 0 0 auto;
+  inline-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+}
+
+/* غلاف الزر — عشان التولتيب يظهر على الزر المعطّل */
+.sup-actions__wrap {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.sup-actions__wrap .btn {
+  flex: 1 1 auto;
+}
+
+.sup-actions__wrap--icon {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 560px) {
+  .sup-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sup-owner-text,
+  .sup-owner-info {
+    flex-basis: 100%;
+  }
+}
+/* موبايل فقط (نقطة 3): لفّ صف الأزرار بدل عصرها — الشاشات الكبيرة بلا تغيير */
+@media (max-width: 560px) {
+  .sup-actions {
+    flex-wrap: wrap;
+  }
+
+  .sup-actions__side {
+    flex: 1 1 auto;
+  }
+}
+
+.sup-actions__upload {
+  flex: 0 0 auto;
+  display: flex;
+}
+
+.sup-actions__upload ::ng-deep app-upload-signed-report {
+  display: flex;
+}
+
+.sup-actions__upload ::ng-deep .upload-report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  block-size: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #dde5f0;
+  border-radius: 13px;
+  background: #fff;
+  color: #46536b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms, border-color 160ms, color 160ms;
+}
+
+.sup-actions__upload ::ng-deep .upload-report-btn:hover:not(:disabled) {
+  background: #f4f7fc;
+}
+
+.sup-actions__upload ::ng-deep .upload-report-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* أزرار الكروت الموحّدة: أساسي كحلي، ثانوي شفاف، حذف أحمر فاتح */
+.sup-actions .btn--primary,
+.award-card .enter-btn,
+.prize-card .enter-btn,
+.cards-grid .btn-select {
+  background: var(--pc-navy);
+  border-color: var(--pc-navy);
+  color: #fff;
+}
+
+.sup-actions .btn--view {
+  background: transparent;
+  border: 1px solid #dbe2ef;
+  color: var(--pc-navy);
+}
+
+.sup-actions .btn--delete {
+  background: var(--pc-danger-bg);
+  border: 1px solid #fecaca;
+  color: var(--pc-danger-text);
+}
+
+.sup-actions .btn--primary:hover:not(:disabled) {
+  background: var(--pc-navy-2);
+  border-color: var(--pc-navy-2);
+}
+
+/* ═══════ كروت الجوائز ═══════ */
+/* ستايل كارت الجائزة الفرعية — منسوخ من قواعد الكارت الحالية في
+   select-award.component.css (لم يُعدَّل) ليستقل المكوّن الجديد بستايله. */
+app-award-card {
+  display: block;
+  min-inline-size: 0;
+}
+
+.award-card {
+  border-block-start: 4px solid var(--pc-gold, #e3b34a);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-block-size: 240px;
+  padding: 18px;
+  border: 1px solid #e6ecf4;
+  border-block-start: 4px solid #e3b44b;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  animation: cardEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition:
+    transform 160ms,
+    box-shadow 160ms,
+    border-color 160ms;
+}
+
+.award-card:hover {
+  transform: translateY(-1px);
+  border-color: #cfdaf0;
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.08);
+}
+
+.award-card.is-closed {
+  opacity: 0.82;
+}
+
+/* =========================================================
+   شريط الحالة + نوع الجائزة
+   ========================================================= */
+.award-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-ribbon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ribbon-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-open {
+  background: #e9f6ee;
+  color: #2f6b45;
+}
+
+.status-progress,
+.status-grievance {
+  background: #e8effa;
+  color: #2a4a7d;
+}
+
+.status-closed {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.status-finished {
+  background: #e6ebf5;
+  color: #16294d;
+}
+
+.status-draft {
+  background: #eef1f6;
+  color: #52617a;
+}
+
+.award-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 45%;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.award-type i {
+  flex: 0 0 auto;
+  font-size: 10px;
+}
+
+/* =========================================================
+   شريط عنوان الجائزة — نفس .sup-award-strip في كروت «طلباتي»
+   ========================================================= */
+.card-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 52px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #e6ecf5;
+  border-radius: 12px;
+  background: #f7f9fd;
+}
+
+.card-strip > i {
+  flex: 0 0 auto;
+  color: #b98a1e;
+  font-size: 15px;
+}
+
+.card-strip-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.card-title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #1f2e4a;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+  word-break: break-word;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.card-sector {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: #8a97ac;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   الوصف
+   ========================================================= */
+.card-description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--gray-500);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.7;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+/* =========================================================
+   العدّاد
+   ========================================================= */
+.countdown {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid var(--success-border, #bbf7d0);
+  border-radius: var(--radius-sm);
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.countdown.warning {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.countdown.danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  animation: shakeSoft 2.4s ease-in-out infinite;
+}
+
+.countdown i {
+  font-size: 10px;
+}
+
+/* =========================================================
+   التواريخ
+   ========================================================= */
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: #f3f5f9;
+  color: #5a6a85;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.meta-chip i {
+  flex: 0 0 auto;
+  color: #8a97ac;
+  font-size: 11.5px;
+}
+
+.meta-chip strong {
+  color: #1f2e4a;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   سبب عدم الأهلية
+   ========================================================= */
+.eligibility-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.eligibility-reason i {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.eligibility-reason__message {
+  margin: 0;
+  font-weight: 700;
+}
+
+.eligibility-reason__hint {
+  margin: 2px 0 0;
+  color: var(--danger-dark, #b91c1c);
+}
+
+/* =========================================================
+   زر الدخول
+   ========================================================= */
+.card-action {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #edf1f8;
+}
+
+/* ‏.award-card قبلها عشان تكسب قواعد .btn العامة في _ui.css */
+.award-card .enter-btn {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+@media (max-width: 700px) {
+  .award-card {
+    padding: 18px 16px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .award-card .enter-btn {
+    height: 40px;
+    min-height: 40px;
+    font-size: 12.5px;
+  }
+
+  .meta-chip {
+    padding: 4px 9px;
+    font-size: 10.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .award-card {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shakeSoft {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1.5px); }
+  75% { transform: translateX(1.5px); }
+}
+
+/* ═══════ معلومات المتقدم والمرفقات في التفاصيل ═══════ */
+/* ستايل كارت معلومات المتقدم — منسوخ من قواعد hd الحالية في صفحات التفاصيل
+   (لم تُعدَّل ملفاتها) مع نفس متغيرات الألوان ليعمل مستقلًا داخل أي صفحة دوسيه. */
+app-applicant-info-card {
+  display: block;
+  /* ── الألوان ── */
+  --c-primary: #1f4168;
+  --c-primary-strong: #163350;
+  --c-primary-light: #2a527f;
+  --c-primary-dark: #163350;
+  --c-primary-soft: rgba(31, 65, 104, 0.08);
+  --c-primary-tint: #e8eef7;
+  --c-on-primary: #ffffff;
+  --c-gold: #b98a1e;
+  --c-gold-bright: #e0b64a;
+  --c-gold-soft: #fdf6e3;
+  --c-gold-line: #ecd9a0;
+  --c-gold-text: #8a5a00;
+  --c-surface: #ffffff;
+  --c-canvas: #f3f5f9;
+  --c-sunken: #f6f8fb;
+  --c-border: #d7dee8;
+  --c-border-soft: #e7ecf3;
+  --c-ink: #111827;
+  --c-ink-2: #374151;
+  --c-muted: #6b7280;
+  --c-muted-2: #9aa3af;
+  --c-success-soft: #f0fdf4;
+  --c-success-line: #86efac;
+  --c-success-text: #166534;
+  --c-warning-soft: #fffbeb;
+  --c-warning-line: #fde68a;
+  --c-warning-text: #92400e;
+  --c-danger-soft: #fef2f2;
+  --c-danger-line: #fecaca;
+  --c-danger-text: #b91c1c;
+  --c-info-soft: #eff6ff;
+  --c-info-line: #bfdbfe;
+  --c-info-text: #1e40af;
+
+  /* ── Spacing ── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+
+  /* ── Radius: مستويان فقط ── */
+  --radius-sm: 10px; /* chips, badges, inputs, صفوف */
+  --radius-lg: 16px; /* cards, panels, hero */
+
+  /* ── Shadow: مستويان فقط ── */
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 24px -18px rgba(15, 23, 42, 0.22);
+  --shadow-2: 0 4px 14px rgba(15, 23, 42, 0.08), 0 22px 44px -24px rgba(15, 23, 42, 0.28);
+
+  /* ── Typography scale ── */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14.5px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+
+  /* ── التنقل الجانبي ── */
+  --nav-w: 240px;
+  --nav-top: 88px; /* ارتفاع الـ nav-bar العام + هامش */
+  --control-h: 44px;
+
+  /* ── أسماء متغيرات البانر المرجعي (encouraging-human) ── */
+  --primary: #1f4168;
+  --primary-strong: #163350;
+  --primary-light: #2a527f;
+  --primary-soft: rgba(31, 65, 104, 0.08);
+  --gold: #b98a1e;
+  --gold-bright: #e0b64a;
+  --surface: #ffffff;
+  --muted: #6b7280;
+  --border-light: #e5e7eb;
+  --warning-line: #fde68a;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --danger-text: #b91c1c;
+  --shadow-float: 0 14px 34px -14px rgba(15, 23, 42, 0.3);}
+
+.hd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.hd-badge i {
+  font-size: var(--fs-xs);
+}
+
+.hd-badge--gold {
+  background: var(--c-gold-soft);
+  color: var(--c-gold-text);
+  border-color: var(--c-gold-line);
+}
+
+.hd-sub-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--c-primary);
+}
+.hd-sub-head i {
+  color: var(--c-gold);
+  font-size: var(--fs-base);
+}
+
+
+.hd-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--sp-3);
+}
+
+.hd-kv {
+  background: var(--c-sunken);
+  border: 1px solid var(--c-border-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hd-kv__label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hd-kv__label i {
+  color: var(--c-gold);
+}
+
+.hd-kv__value {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--c-ink);
+  word-break: break-word;
+}
+
+.hd-applicant {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+
+.hd-applicant-identity {
+  background: var(--c-sunken);
+  border: 1px solid var(--c-border-soft);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+
+.hd-applicant-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  background: var(--c-primary);
+  color: var(--c-gold-bright);
+}
+
+.hd-applicant-name {
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+
+.hd-applicant-body {
+  display: grid;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+@media (max-width: 1024px) {
+  .hd-applicant {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ستايل كارت المرفق — منسوخ من قواعد hd-file-card الحالية في الدوسيه
+   المشترك وتفاصيل التفوق (لم يُعدَّل أيٌّ منهما). */
+app-attachment-card {
+  display: block;
+  min-width: 0;
+}
+
+.hd-file-card {
+  border: 1px solid var(--dossier-line);
+  border-radius: 14px;
+}
+
+.hd-file-card__label {
+  color: var(--dossier-gold-text);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.hd-file-card__name {
+  color: var(--dossier-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hd-file-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--dossier-muted);
+  font-size: 10px;
+}
+
+.hd-file-card {
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.hd-file-card__name {
+  font-size: 12.5px;
+}
+
+.hd-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.hd-action-btn:hover:not(:disabled) {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+}
+.hd-action-delete:hover:not(:disabled) {
+  border-color: var(--c-danger-text);
+  color: var(--c-danger-text);
+  background: var(--c-danger-soft);
+}
+.hd-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ═══════ كروت اختيار القطاع والجائزة والإدارة والملف الشخصي ═══════ */
+.cards-grid .card,
+.prize-card,
+.form-card,
+.personal-card,
+.summary-card {
+  border: 1px solid var(--pc-line, #e3e8f2);
+  border-block-start: 4px solid var(--pc-navy, #13234a);
+  border-radius: var(--pc-radius, 16px);
+  box-shadow: var(--pc-shadow, 0 1px 2px rgba(19, 35, 74, 0.05));
+  background: #fff;
+}
+
+/* كروت إحصاء إدارة المستخدمين: حواف وإطار وظل موحّدة فقط —
+   شريطها العلوي الملوّن لكل دور يبقى من ستايل الصفحة كما هو */
+.users-page .card.card--stat {
+  border: 1px solid var(--pc-line, #e3e8f2);
+  border-radius: var(--pc-radius, 16px);
+  box-shadow: var(--pc-shadow, 0 1px 2px rgba(19, 35, 74, 0.05));
+}
+
+/* كروت الكليات وأقسامها في إدارة الكلية/القسم — محددة بجذر صفحة الإدارة فقط */
+.cdm-page .colleges-grid .card.card--entity {
+  border: 1px solid var(--pc-line, #e3e8f2);
+  border-block-start: 4px solid var(--pc-navy, #13234a);
+  border-radius: var(--pc-radius, 16px);
+  box-shadow: var(--pc-shadow, 0 1px 2px rgba(19, 35, 74, 0.05));
+  background: #fff;
+}
+
+.prize-card {
+  border-block-start-color: var(--pc-gold, #e3b34a);
+}
+
+.app-file-item {
+  border: 1px solid var(--pc-line, #e3e8f2);
+  border-radius: var(--pc-radius, 16px);
+  box-shadow: var(--pc-shadow, 0 1px 2px rgba(19, 35, 74, 0.05));
+}
+
+.cards-grid .card:hover,
+.prize-card:hover {
+  box-shadow: var(--pc-shadow-hover, 0 10px 24px rgba(19, 35, 74, 0.10));
+}
+
+.cards-grid .btn-select,
+.prize-card .enter-btn {
+  block-size: 44px;
+  height: 44px;
+  min-block-size: 44px;
+  border-radius: 12px;
+}
+
+@media (max-width: 560px) {
+  .cards-grid,
+  .prizes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

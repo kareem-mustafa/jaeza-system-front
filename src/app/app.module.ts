@@ -17,6 +17,10 @@ import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 import { LandingComponent } from './landing/landing.component';
 import { HelpComponent } from './help/help.component';
+import { TeamComponent } from './team/team.component';
+import { PublicHeaderComponent } from './shared/public-header/public-header.component';
+import { PublicFooterComponent } from './shared/public-footer/public-footer.component';
+import { TeamSectionComponent } from './shared/team-section/team-section.component';
 
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { GlobalErrorInterceptor } from './core/interceptors/global-error.interceptor';
@@ -57,7 +61,6 @@ import { ApplicationListComponent } from './scientific-publishing/application-li
 import { ToastrModule } from 'ngx-toastr';
 import { environment } from './environments/environment';
 import { ReportsComponent } from './shared/reports/reports.component';
-import { JudgeReportsComponent } from './judge/judge-reports/judge-reports.component';
 import { NotFoundComponent } from './shared/not-found/not-found.component';
 import { ForbiddenComponent } from './shared/forbidden/forbidden.component';
 import { PageSpinnerComponent } from './shared/ui/page-spinner/page-spinner.component';
@@ -74,6 +77,13 @@ import { GrievanceSubmitComponent } from './scientific-publishing/grievance-subm
 import { UploadSignedReportComponent } from './shared/ui/upload-signed-report/upload-signed-report.component';
 import { StepperComponent } from './shared/ui/stepper/stepper.component';
 import { FileItemComponent } from './shared/ui/file-item/file-item.component';
+import { MyApplicationCardComponent } from './shared/ui/my-application-card/my-application-card.component';
+import { JudgeAssignmentCardComponent } from './shared/ui/judge-assignment-card/judge-assignment-card.component';
+import { AwardCardComponent } from './shared/ui/award-card/award-card.component';
+import { ApplicantInfoCardComponent } from './shared/ui/applicant-info-card/applicant-info-card.component';
+import { JudgeApplicationCardComponent } from './shared/ui/judge-application-card/judge-application-card.component';
+import { AttachmentCardComponent } from './shared/ui/attachment-card/attachment-card.component';
+import { ReferenceCodeComponent } from './shared/ui/reference-code/reference-code.component';
 import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-header.component';
 import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
 import { FieldScoreHintComponent } from './shared/ui/award-form/field-score-hint.component';
@@ -85,6 +95,9 @@ import { ExcStatCardsComponent } from './exceptions/shared/exc-stat-cards.compon
 import { ExcSearchComponent } from './exceptions/shared/exc-search.component';
 import { ExcHistoryModalComponent } from './exceptions/shared/exc-history-modal.component';
 import { ExcFinishModalComponent } from './exceptions/shared/exc-finish-modal.component';
+import { ClickOutsideDirective } from './shared/ui/directives/click-outside.directive';
+import { DisabledReasonDirective } from './shared/ui/directives/disabled-reason.directive';
+import { ModalOverlayDirective } from './shared/ui/directives/modal-overlay.directive';
 
 // Superiority feature (isolated)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
@@ -155,6 +168,10 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     ForgotPasswordComponent,
     LandingComponent,
     HelpComponent,
+    TeamComponent,
+    PublicHeaderComponent,
+    PublicFooterComponent,
+    TeamSectionComponent,
     SelectAwardComponent,
     SelectSectorComponent,
     SelectPrizeComponent,
@@ -181,7 +198,6 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     PrizeScientificPublishingComponent,
     ScientificJudgeApplicationsComponent,
     ReportsComponent,
-    JudgeReportsComponent,
     NotificationsComponent,
     NotFoundComponent,
     ForbiddenComponent,
@@ -199,6 +215,13 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     UploadSignedReportComponent,
     StepperComponent,
     FileItemComponent,
+    MyApplicationCardComponent,
+    JudgeAssignmentCardComponent,
+    AwardCardComponent,
+    ApplicantInfoCardComponent,
+    JudgeApplicationCardComponent,
+    AttachmentCardComponent,
+    ReferenceCodeComponent,
     AwardFormHeaderComponent,
     AwardFormSectionComponent,
     FieldScoreHintComponent,
@@ -268,6 +291,11 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     ExcSearchComponent,
     ExcHistoryModalComponent,
     ExcFinishModalComponent,
+
+    // حلول موحّدة: إغلاق خارجي/Escape، سبب تعطيل الزر، حماية النوافذ اليدوية
+    ClickOutsideDirective,
+    DisabledReasonDirective,
+    ModalOverlayDirective,
   ],
   imports: [
     BrowserModule,
