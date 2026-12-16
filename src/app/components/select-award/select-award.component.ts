@@ -120,7 +120,10 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   }
 
   private get basePath(): string {
-    return this.router.url.startsWith('/judge') ? '/judge' : '/applicant';
+    // بادئة دور الصفحة الحالية (applicant/judge/admin/supervisor) —
+    // وإلا كان الإدارة تُحوَّل لمسارات المتقدم وتصطدم بـRoleGuard.
+    const segment = this.router.url.split('?')[0].split('/').filter(Boolean)[0];
+    return segment && segment !== 'applicant' ? `/${segment}` : '/applicant';
   }
 
   /* ============================================================
@@ -339,12 +342,12 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   /** نص زر الدخول — يفرّق بين المغلقة زمنيًا والممنوعة بسبب الأهلية. */
   enterAwardLabel(award: Award): string {
     if (this.isEligibilityBlocked(award)) return 'غير مؤهل للتقديم';
-    return this.canEnterAward(award) ? 'الدخول إلى الجائزة' : 'التقديم مغلق';
+    return this.canEnterAward(award) ? 'عرض التفاصيل' : 'التقديم مغلق';
   }
 
   enterAwardIcon(award: Award): string {
     return this.canEnterAward(award) && !this.isEligibilityBlocked(award)
-      ? 'fa-arrow-left'
+      ? 'fa-eye'
       : 'fa-lock';
   }
 

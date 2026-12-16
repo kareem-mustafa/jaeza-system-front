@@ -109,22 +109,8 @@
             </div>
 
             <div class="he-score-cell">
-              <!-- الصفوف التي تكتمل بيانات تصنيفها تُحتسب درجتها تلقائياً من الجدول. -->
-              <div class="he-score-field" *ngIf="isAutoResearch(row.formIndex); else manualResearchScore">
-                <label>الدرجة المحتسبة تلقائياً</label>
-                <p class="he-criterion-hint he-hint--derived" *ngIf="researchAutoHint(row.formIndex)">{{ researchAutoHint(row.formIndex) }}</p>
-                <div class="he-auto-score">
-                  <span>درجة البحث: <strong class="he-num">{{ researchRowResult(row.formIndex).researchScore }}</strong></span>
-                  <span *ngIf="!isCouncil">درجة الدور: <strong class="he-num">{{ researchRowResult(row.formIndex).roleScore }}</strong></span>
-                  <span class="he-auto-score__total">الإجمالي: <strong class="he-num">{{ researchRowResult(row.formIndex).total }}</strong></span>
-                </div>
-              </div>
-
-              <ng-template #manualResearchScore>
                 <div class="he-score-field">
                   <label [for]="prefix + '-research-' + row.formIndex">درجة البحث</label>
-                  <p class="he-criterion-hint" *ngIf="!isCouncil">تُحتسب تلقائياً عند اكتمال (الربع + الدور + التخصص)، أو تُدخل يدوياً عند نقص البيانات.</p>
-                  <p class="he-criterion-hint" *ngIf="isCouncil">تُحتسب تلقائياً عند اكتمال (تقييم المجلس + التخصص)، أو تُدخل يدوياً عند نقص البيانات.</p>
                   <div class="he-stepper-line">
                     <div class="he-stepper">
                       <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
@@ -183,7 +169,6 @@
                     {{ researchScoreError(row.formIndex, 'researcherRoleScore') }}
                   </span>
                 </div>
-              </ng-template>
             </div>
 
             <div class="he-notes-cell">

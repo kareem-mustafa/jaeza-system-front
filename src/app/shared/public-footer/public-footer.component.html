@@ -1,7 +1,5 @@
 <footer class="lp-footer">
-  <!-- فريق العمل موجود فعليًا في الفوتر بالصور، مش لينك لصفحة تانية -->
-  <app-team-section [dark]="true"></app-team-section>
-
+  <!-- صور فريق العمل ليست في الفوتر؛ القسم يظهر في الرئيسية ومركز المساعدة وصفحة /team -->
   <div class="lp-container lp-footer__inner">
     <div class="lp-footer__brand">
       <span class="lp-footer__logo">
@@ -19,6 +17,7 @@
 
     <nav class="lp-footer__nav" aria-label="روابط التذييل">
       <a routerLink="/">الرئيسية</a>
+      <a routerLink="/team">فريق العمل</a>
       <a routerLink="/help">المساعدة</a>
       <a [routerLink]="portalCta.link">{{ portalCta.label }}</a>
     </nav>

@@ -33,8 +33,6 @@ import {
   EncouragingResearchEntry,
   COMBINED_PAPER_TABLE,
   ENCOURAGING_EVALUATION_GROUPS,
-  PAPER_QUARTILE_POINTS,
-  PAPER_ROLE_POINTS,
 } from '../models/encouraging.models';
 import { encouragingEvaluationRoute } from '../utils/encouraging-routes';
 
@@ -242,17 +240,6 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
     });
   }
 
-  private defaultQuartileScore(entry: any): number | null {
-    const q = String(entry?.quartile || '').toLowerCase();
-    return PAPER_QUARTILE_POINTS[q] ?? null;
-  }
-
-  private defaultRoleScore(entry: any): number | null {
-    const role = String(entry?.researcherRole || '');
-    if (PAPER_ROLE_POINTS[role] !== undefined) return PAPER_ROLE_POINTS[role];
-    return null;
-  }
-
   private researchRowValidator(kind: 'quartile' | 'role') {
     return (control: { value: unknown }): Record<string, string> | null => {
       const raw = control.value;
@@ -299,9 +286,8 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       this.researchScoresForm.push(
         this.newResearchScoreGroup({
           researchId: entry?._id || prev?.researchId || null,
-          researchScore: prev?.researchScore ?? this.defaultQuartileScore(entry),
-          researcherRoleScore:
-            prev?.researcherRoleScore ?? this.defaultRoleScore(entry),
+          researchScore: prev?.researchScore ?? null,
+          researcherRoleScore: prev?.researcherRoleScore ?? null,
           note: prev?.note || '',
         }),
         { emitEvent: false },

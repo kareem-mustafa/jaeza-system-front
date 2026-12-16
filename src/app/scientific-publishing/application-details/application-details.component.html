@@ -110,6 +110,17 @@
 
         <button
           class="btn btn-primary"
+          *ngIf="applicantEditVisible"
+          (click)="editApplicationAsApplicant()"
+          [disabled]="applicantEditDisabled" [appDisabledReason]="applicantEditReason"
+          [title]="applicantEditDisabled ? applicantEditReason : applicantEditLabel"
+        >
+          <i class="fa-solid" [ngClass]="applicantEditIcon" aria-hidden="true"></i>
+          <span>{{ applicantEditLabel }}</span>
+        </button>
+
+        <button
+          class="btn btn-primary"
           *ngIf="canEditApplication"
           (click)="editApplication()"
           [title]="isReviewerMode ? 'تعديل بيانات الأبحاث والمجلات' : 'تعديل الطلب والأبحاث'"

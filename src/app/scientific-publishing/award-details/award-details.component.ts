@@ -1,4 +1,4 @@
-// prize-award-details.component.ts — مشترك بين Applicant و Judge
+// prize-award-details.component.ts — مشترك بين Applicant و Judge و Admin و Supervisor (قراءة فقط للإدارة)
 import {
   Component,
   OnInit,
@@ -15,7 +15,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { settled } from '../../core/utils/load-all-users';
 
 import { AwardService } from '../../core/services/award.service';
-import { Award } from '../../core/models/award';
+import { Award, AWARD_STATUS_LABELS } from '../../core/models/award';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
@@ -50,7 +50,7 @@ import {
   getStatusColor,
 } from '../../core/models/scientificPublishingFiles';
 
-type RoleArea = 'applicant' | 'judge';
+type RoleArea = 'applicant' | 'judge' | 'admin' | 'supervisor';
 
 export type AwardAvailability =
   | 'open'
@@ -69,6 +69,9 @@ interface AwardItem {
   hasApplied: boolean;
   hasDraft: boolean;
   applicationStatus?: string;
+  startDate?: string;
+  endDate?: string;
+  year?: string;
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -164,6 +167,9 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   /* -------------------- Awards List -------------------- */
   awards: AwardItem[] = [];
   showAllAwards = false;
+  /** بحث/فلترة قائمة الجوائز الفرعية في نفس النطاق. */
+  awardsSearch = '';
+  showOpenOnly = false;
 
   /* -------------------- وصف الجائزة -------------------- */
   @ViewChild('descEl') descEl?: ElementRef<HTMLElement>;
@@ -205,10 +211,18 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   ============================================================ */
   private resolveRoleArea(): RoleArea {
     const area = this.route.snapshot.data['roleArea'];
-    if (area === 'applicant' || area === 'judge') return area;
+    if (
+      area === 'applicant' ||
+      area === 'judge' ||
+      area === 'admin' ||
+      area === 'supervisor'
+    ) {
+      return area;
+    }
 
     const role = this.authService.getCurrentUser()?.role;
-    return role === 'judge' ? 'judge' : 'applicant';
+    if (role === 'judge' || role === 'admin' || role === 'supervisor') return role;
+    return 'applicant';
   }
 
   /* ============================================================
@@ -306,6 +320,189 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   /** ممنوع من بدء طلب جديد (تكرار الجائزة الفرعية أو قيد الخمس سنوات). */
   get isEligibilityBlocked(): boolean {
     return !!this.eligibility && !this.eligibility.canApply;
+  }
+
+  /** الإدارة (admin/supervisor) تشاهد الصفحة للاطلاع فقط — بلا أزرار تقديم. */
+  get isManagerArea(): boolean {
+    return this.roleArea === 'admin' || this.roleArea === 'supervisor';
+  }
+
+  /** عنوان الهيرو: عنوان الجائزة الفرعية، وإلا نوعها، وإلا عنوان عام. */
+  get heroTitle(): string {
+    return this.award?.title || this.prizeTypeTitle || 'تفاصيل الجائزة';
+  }
+
+  /** عنوان نوع الجائزة (Prize) المعبّأ في الجائزة إن وُجد. */
+  get prizeTypeTitle(): string {
+    const t: any = this.award?.type as any;
+    return t && typeof t === 'object' ? String(t.title || '') : '';
+  }
+
+  /** اسم القطاع المعروض: من الكاتيجوري المعبّأ أو المحمّل. */
+  get sectorDisplayName(): string {
+    if (this.currentSectorName) return this.currentSectorName;
+    const c: any = this.award?.category as any;
+    return c && typeof c === 'object' ? String(c.title || '') : '';
+  }
+
+  /** سنة الجائزة إن كانت مضبوطة في الباك. */
+  get awardYear(): string {
+    const y = (this.award as any)?.year;
+    return y === undefined || y === null || y === '' ? '' : String(y);
+  }
+
+  /** الأيام المتبقية على انتهاء التقديم (null عند غياب تاريخ النهاية). */
+  get daysRemaining(): number | null {
+    if (!this.award?.endDate) return null;
+    const end = new Date(this.award.endDate);
+    if (isNaN(end.getTime())) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
+    return Math.round((end.getTime() - today.getTime()) / 86400000);
+  }
+
+  /** شارة العدّ التنازلي المعروضة في الهيرو عند فتح الجائزة. */
+  get deadlineChipLabel(): string {
+    if (!this.isAwardOpen || !this.award?.endDate) return '';
+    const d = this.daysRemaining;
+    if (d === null) return '';
+    if (d <= 0) return 'آخر يوم للتقديم';
+    if (d === 1) return 'متبقٍ يوم واحد على انتهاء التقديم';
+    if (d === 2) return 'متبقٍ يومان على انتهاء التقديم';
+    return `متبقٍ ${d} يومًا على انتهاء التقديم`;
+  }
+
+  /** عدد الجوائز المفتوحة في النطاق الحالي. */
+  get openAwardsCount(): number {
+    return this.awards.filter((a) => a.availability === 'open').length;
+  }
+
+  /** قائمة الجوائز الفرعية بعد البحث وفلتر «المفتوحة فقط». */
+  get filteredAwards(): AwardItem[] {
+    const q = this.awardsSearch.trim();
+    return this.awards.filter((a) => {
+      if (this.showOpenOnly && a.availability !== 'open') return false;
+      if (!q) return true;
+      return `${a.title} ${a.description}`.includes(q);
+    });
+  }
+
+  /** هل هذا الصف هو الجائزة الحالية المعروضة؟ */
+  isCurrentAward(item: AwardItem): boolean {
+    return !!item?._id && item._id === this.awardId;
+  }
+
+  clearAwardsFilters(): void {
+    this.awardsSearch = '';
+    this.showOpenOnly = false;
+  }
+
+  /** مسار إدارة جوائز نفس القسم — لزر «إدارة الجائزة» عند الإدارة. */
+  get managementRoute(): string {
+    const section =
+      this.currentPrizeKind === 'appreciation'
+        ? 'appreciation'
+        : this.currentPrizeKind === 'encouraging'
+          ? 'encouraging'
+          : this.currentPrizeKind === 'superiority' ||
+              this.currentPrizeKind === 'superiority-human'
+            ? 'superiority'
+            : 'scientific-publishing';
+    return `/${this.roleArea}/awards/${section}`;
+  }
+
+  goToManagement(): void {
+    this.router.navigate([this.managementRoute]);
+  }
+
+  /* -------- بيانات إضافية للصفحة: الحالة المخزنة + سجلها + فترة التقديم -------- */
+
+  /** الحالة المخزّنة في الباك (قد تختلف عن الفعلية بعد انتهاء التواريخ). */
+  get storedStatusLabel(): string {
+    const s = this.award?.status;
+    return s ? AWARD_STATUS_LABELS[s] || s : '';
+  }
+
+  /** سجل تغيّر حالة الجائزة مرتبًا من الأحدث للأقدم للعرض كخط زمني. */
+  get statusTimeline(): Array<{ fromLabel: string; toLabel: string; changedAt?: string }> {
+    const history = this.award?.statusHistory;
+    if (!Array.isArray(history) || history.length === 0) return [];
+    return [...history].reverse().map((h: any) => ({
+      fromLabel: AWARD_STATUS_LABELS[h.from as keyof typeof AWARD_STATUS_LABELS] || h.from || '—',
+      toLabel: AWARD_STATUS_LABELS[h.to as keyof typeof AWARD_STATUS_LABELS] || h.to || '—',
+      changedAt: h.changedAt,
+    }));
+  }
+
+  /** نسبة انقضاء فترة التقديم بين تاريخي البداية والنهاية (0..100) أو null. */
+  get periodProgressPercent(): number | null {
+    if (!this.award?.startDate || !this.award?.endDate) return null;
+    const start = new Date(this.award.startDate).getTime();
+    const end = new Date(this.award.endDate).getTime();
+    if (isNaN(start) || isNaN(end) || end <= start) return null;
+    const now = Date.now();
+    if (now <= start) return 0;
+    if (now >= end) return 100;
+    return Math.round(((now - start) / (end - start)) * 100);
+  }
+
+  /** كم يومًا على البداية (قبل أن تبدأ) — null عند غياب التاريخ أو بعد البدء. */
+  get daysUntilStart(): number | null {
+    if (!this.award?.startDate) return null;
+    const start = new Date(this.award.startDate);
+    if (isNaN(start.getTime())) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    start.setHours(0, 0, 0, 0);
+    const diff = Math.round((start.getTime() - today.getTime()) / 86400000);
+    return diff > 0 ? diff : null;
+  }
+
+  /** نص نسبي لتاريخ البدء: «يبدأ بعد X يوم» قبل البدء. */
+  get startRelativeLabel(): string {
+    const d = this.daysUntilStart;
+    if (d === null) return '';
+    if (d === 1) return 'يبدأ غدًا';
+    if (d === 2) return 'يبدأ بعد يومين';
+    return `يبدأ بعد ${d} يومًا`;
+  }
+
+  /* -------- الأهلية بتفاصيلها -------- */
+
+  get hasEligibilityInfo(): boolean {
+    return !!this.eligibility && !this.isManagerArea;
+  }
+
+  get eligibilityNextYearLabel(): string {
+    const y = this.eligibility?.nextEligibleYear;
+    return y && !this.eligibility?.canApply ? `يمكنك التقديم اعتبارًا من سنة ${y}` : '';
+  }
+
+  /* -------- نسخ رابط الجائزة -------- */
+
+  async copyAwardLink(): Promise<void> {
+    if (!this.awardId) return;
+    const url = `${window.location.origin}/${this.roleArea}/award-details?awardId=${this.awardId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.notificationService.showSuccess('تم نسخ رابط الجائزة بنجاح', 'تم النسخ');
+    } catch {
+      // سياق غير آمن/بدون صلاحية Clipboard API: نسخ احتياطي عبر عنصر مؤقت
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        this.notificationService.showSuccess('تم نسخ رابط الجائزة بنجاح', 'تم النسخ');
+      } catch {
+        this.notificationService.showWarning(url, 'رابط الجائزة');
+      }
+    }
   }
 
   /**
@@ -423,8 +620,9 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
     return !!this.humanAwardBase;
   }
 
-  /** ✅ رابط "طلباتي" المناسب لنوع الجائزة. */
+  /** ✅ رابط "طلباتي" المناسب لنوع الجائزة (للإدارة: لوحة التحكم). */
   get myApplicationsRoute(): string {
+    if (this.isManagerArea) return `/${this.roleArea}/dashboard`;
     if (this.isHumanAward) {
       return `/${this.roleArea}/${this.humanAwardBase}-applications`;
     }
@@ -588,6 +786,9 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
    * وإلا انتظار أول انبعاث من currentUser$.
    */
   private fetchUserApplications(): Observable<Application[]> {
+    // الإدارة تشاهد للاطلاع فقط — لا طلبات شخصية لهذه الصفحة.
+    if (this.isManagerArea) return of([] as Application[]);
+
     const applyUser = (user: any): string => {
       this.currentUserId = String(user?.id || user?._id || '');
       this.fullName = user?.fullName || 'مرحباً بك';
@@ -673,7 +874,11 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
           return this.sectorNameFromAward(this.award).pipe(
             switchMap((sectorName) => {
               this.currentSectorName = sectorName;
-              return this.fetchEligibilityFor(this.award!, sectorName || null).pipe(
+              // الإدارة للاطلاع فقط — فحص الأهلية خاص بالمتقدم/المحكّم.
+              const eligibility$ = this.isManagerArea
+                ? of(null)
+                : this.fetchEligibilityFor(this.award!, sectorName || null);
+              return eligibility$.pipe(
                 map((eligibility) => ({
                   ok: true as const,
                   eligibility,
@@ -860,6 +1065,9 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
                 : draft
                   ? 'draft'
                   : undefined,
+              startDate: a.startDate,
+              endDate: a.endDate,
+              year: (a as any).year ? String((a as any).year) : undefined,
             };
     });
   }
@@ -973,6 +1181,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
    * ✅ بدء / استكمال طلب — للعلمي/غيره (الإنساني له زر منفصل).
    */
   startNewApplication(): void {
+    if (this.isManagerArea) return;
+
     if (!this.isAwardOpen) {
       this.notificationService.showError(
         `لا يمكن التقديم: الجائزة ${this.awardStatusLabel}`,
@@ -1022,6 +1232,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
    * (التقديرية / التشجيعية / التفوق) حسب نوع الجائزة الحالية.
    */
   startHumanAwardApplication(): void {
+    if (this.isManagerArea) return;
+
     const base = this.humanAwardBase;
     if (!base) return;
 

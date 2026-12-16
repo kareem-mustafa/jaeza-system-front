@@ -108,10 +108,6 @@ export type ResearchEvaluationMode = 'international' | 'council' | 'scopus';
           placeholder="ملاحظة المحكّم"
         />
       </div>
-      <p class="re-total">
-        مجموع درجات الأبحاث: <strong>{{ totalScore }}</strong>
-        <span *ngIf="scoreMax !== null"> / {{ scoreMax }}</span>
-      </p>
     </div>
     <p class="re-empty" *ngIf="entries.length === 0">لا توجد أبحاث للتقييم.</p>
   `,
@@ -155,16 +151,9 @@ export class ResearchEvaluationRowsComponent {
     return this.entries.map((_, index) => this.evaluations?.[index] ?? {});
   }
 
-  get totalScore(): number {
-    return this.rows.reduce((total, row) => total + (Number(row?.score) || 0), 0);
-  }
-
   update(index: number, field: keyof ResearchEvaluationRow, value: any): void {
     const rows = this.rows.map((row) => ({ ...row }));
     rows[index] = { ...rows[index], [field]: value };
-    if (field === 'quartile' || field === 'councilRating' || field === 'role' || field === 'isSpecialized') {
-      rows[index].score = this.autoScore(rows[index]);
-    }
     if (field === 'score') {
       const number = Number(value);
       rows[index].score = Number.isFinite(number)
@@ -174,26 +163,5 @@ export class ResearchEvaluationRowsComponent {
     this.evaluationsChange.emit(rows);
   }
 
-  private autoScore(row: ResearchEvaluationRow): number | null {
-    if (this.scoreModel === 'science') {
-      const quartile = String(row.quartile || '').trim();
-      return quartile ? scienceQuartileScore(quartile) : null;
-    }
-    if (this.mode === 'scopus') {
-      return this.scopusOptions.find((option) => option.value === row.councilRating)?.score ?? null;
-    }
-    if (this.mode === 'council') {
-      const found = COUNCIL_SCORE_TABLE.find((entry) => entry.band === row.councilRating);
-      if (!found) return null;
-      return row.isSpecialized ? found.specialized : found.general;
-    }
-    const quartile = String(row.quartile || '').toLowerCase();
-    const table = (INTERNATIONAL_SCORE_TABLE as any)[quartile];
-    if (!table) return null;
-    const role = String(row.role || '');
-    const key = role.includes('وحيد') ? 'single' : role.includes('مراسل') || role.includes('مُراسل') ? 'corresponding' : 'participant';
-    const pair = table[key];
-    if (!Array.isArray(pair)) return null;
-    return row.isSpecialized ? pair[0] : pair[1];
-  }
+
 }

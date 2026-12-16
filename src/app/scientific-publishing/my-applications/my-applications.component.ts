@@ -49,7 +49,6 @@ import {
   buildRefTitleMap,
 } from '../../core/utils/award-scope';
 import {
-  AWARD_KIND_META,
   AwardKind,
   filterByKind,
   isApplicationAwardClosed,
@@ -100,7 +99,6 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
   readonly roleArea: RoleArea = this.resolveRoleArea();
   readonly awardKind: AwardKind = 'scientific-publishing';
-  readonly meta = AWARD_KIND_META['scientific-publishing'];
   readonly canEdit = canEdit;
 
   applications: Application[] = [];
@@ -615,11 +613,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
      Actions
   ============================================================ */
   createNewApplication(): void {
-    if (this.roleArea !== 'applicant') {
-      this.router.navigate([`/${this.roleArea}/select-award`]);
-      return;
-    }
-    this.router.navigateByUrl(this.meta.applicantNewRoute);
+    this.router.navigate([`/${this.roleArea}/select-award`]);
   }
 
   /** الجائزة مغلقة → عرض فقط حتى لو الطلب مسودة. */

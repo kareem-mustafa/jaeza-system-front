@@ -6,6 +6,7 @@ import {
   Router
 } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { NotificationService } from '../services/notification.service';
 import { UserRole } from '../models/auth';
 
 @Injectable({ providedIn: 'root' })
@@ -13,7 +14,8 @@ export class RoleGuard implements CanActivate {
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private notificationService: NotificationService
   ) {}
 
   canActivate(
@@ -43,6 +45,16 @@ export class RoleGuard implements CanActivate {
     // المستخدم من الدور المسموح → اسمح
     if (allowedRoles.includes(user.role)) {
       return true;
+    }
+
+    // محاولة فتح رابط تعديل الطلب من دور غير مسموح → تفاصيل الطلب مع الرسالة
+    const adminEditMessage =
+      'تعديل بيانات الطلب غير متاح لحسابك. يمكنك مراجعة الطلب من صفحة التفاصيل.';
+    if (route.data?.['adminEditRedirect'] || /\/edit\/?$/.test(state.url)) {
+      const detailsUrl = state.url.replace(/\/edit\/?(\?.*)?$/, '$1');
+      this.notificationService.showError(adminEditMessage);
+      this.router.navigateByUrl(detailsUrl, { state: { flashMessage: adminEditMessage } });
+      return false;
     }
 
     // المستخدم من دور آخر → صفحة 403

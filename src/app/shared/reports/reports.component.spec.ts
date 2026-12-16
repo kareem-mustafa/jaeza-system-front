@@ -74,6 +74,15 @@ const S2: Partial<Report> = {
   ownerRole: 'judge',
   filename: 'reports/s2.pdf',
 };
+/** تقرير موقّع رفعه محكّم على طلب المتقدم 1 — المتقدم لا يراه (النهائي من المشرف فقط) */
+const S1_JUDGE: Partial<Report> = {
+  _id: 's1-judge', fileType: 'upload',
+  applicantId: { ...APPLICANT } as any,
+  applicationId: appRef('a1', 'REF-1') as any,
+  uploadedBy: { ...JUDGE } as any,
+  ownerRole: 'judge',
+  filename: 'reports/s1-judge.pdf',
+};
 /** تقرير مولّد على طلب المحكّم الحالي نفسه (كمتقدم) — لا يُرى الأصلي */
 const G_OWN: Partial<Report> = {
   _id: 'g-own', fileType: 'generated',
@@ -101,7 +110,7 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
   let component: ReportsComponent;
   let reportsService: jasmine.SpyObj<ReportsService>;
 
-  function setup(roleArea: 'admin' | 'supervisor' | 'applicant' | 'judge', user: any) {
+  function setup(roleArea: 'admin' | 'supervisor' | 'applicant' | 'judge', user: any, myReports = false) {
     reportsService = jasmine.createSpyObj('ReportsService', [
       'getAllReports', 'getReportsByUser', 'getReportsByJudge',
       'getReportsByApplication', 'getReportsByAward', 'deleteReportById',
@@ -123,7 +132,7 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
         { provide: AuthService, useValue: { currentUser$: of(user), getCurrentUser: () => user } },
         { provide: NotificationService, useValue: { showError: jasmine.createSpy(), showSuccess: jasmine.createSpy(), showWarning: jasmine.createSpy() } },
         { provide: ConfirmationService, useValue: { confirmAction: async () => true } },
-        { provide: ActivatedRoute, useValue: { snapshot: { data: { roleArea } } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { roleArea, ...(myReports ? { myReports: true } : {}) } } } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });
@@ -185,7 +194,8 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
   /* ─────────── المتقدم ─────────── */
   it('المتقدم يرى التقرير الموقّع من رئيس اللجنة فقط — بلا أصلية ولا أزرار رفع/حذف', () => {
     setup('applicant', APPLICANT);
-    reportsService.getAllReports.and.returnValue(res([G1, S1]));
+    // S1_JUDGE: موقّع رفعه محكّم على طلب المتقدم — مخفي (النهائي من المشرف فقط)
+    reportsService.getAllReports.and.returnValue(res([G1, S1, S1_JUDGE]));
     fixture.detectChanges();
 
     expect(component.canSeeOriginals).toBeFalse();
@@ -206,21 +216,22 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
     expect(el.textContent).toContain('موقّع');
   });
 
-  /* ─────────── المحكّم ─────────── */
-  it('المحكّم يرى فقط تقاريره المرفوعة في الطلبات المسندة + الموقّع لطلباته، ولا يرى تقارير باقي المحكّمين', () => {
+  /* ─────────── المحكّم — التقارير المسندة ─────────── */
+  it('المحكّم في المسندة يرى ما أنشأه/رفعه هو + تقارير المشرف على نفس الطلبات، ولا يرى تقارير باقي المحكّمين ولا تقاريره كمقدّم', () => {
     setup('judge', JUDGE);
-    reportsService.getAllReports.and.returnValue(res([G2, G3, S1, S2]));
-    reportsService.getReportsByUser.and.returnValue(res([G_OWN, S_OWN]));
+    reportsService.getAllReports.and.returnValue(res([G1, G2, G3, S1, S2, G_OWN, S_OWN]));
     fixture.detectChanges();
 
-    // g3: محكّم آخر → مخفي. S1: موقّع المشرف على طلب مسند (ليس رفعه) → مخفي.
-    // G_OWN: أصلي على طلبه هو → مخفي. يظهر: G2 (رفعه) + S2 (رفعه) + S_OWN (موقّع طلبه).
+    // G1 + S1: تقارير المشرف على طلب مسند → تظهر. G2 + S2: منشآت/مرفوعات المحكّم نفسه → تظهر.
+    // G3: محكّم آخر → مخفي. G_OWN + S_OWN: طلب المحكّم كمقدّم → مخفي من المسندة (مكانه «تقاريري»).
     expect(component.canDeleteReports).toBeFalse();
     expect(component.canUploadSigned).toBeTrue();
+    expect(reportsService.getAllReports).toHaveBeenCalledWith(jasmine.objectContaining({ scope: 'assigned' }));
+    expect(reportsService.getReportsByUser).not.toHaveBeenCalled();
     const ids = component.reports.map((r) => r._id).sort();
-    expect(ids).toEqual(['g2', 's-own', 's2']);
-    // ثلاثة متقدمين مختلفين: صاحب الطلب المسند app1، صاحب الطلب المسند app2، والمحكّم نفسه كمتقدم
-    expect(component.reportGroups.length).toBe(3);
+    expect(ids).toEqual(['g1', 'g2', 's1', 's2']);
+    // متقدمان: صاحب الطلب المسند app1 (G1+S1+S2)، وصاحب الطلب المسند app2 (G2)
+    expect(component.reportGroups.length).toBe(2);
 
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
@@ -228,5 +239,29 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
     expect(el.textContent).toContain('موقّع مرفوع');
     expect(el.querySelector('.action-delete')).toBeNull();
     expect(el.textContent).not.toContain('محكم آخر');
+  });
+
+  /* ─────────── المحكّم — «تقاريري» كمقدّم ─────────── */
+  it('المحكّم في «تقاريري» يرى النهائي الموقّع من المشرف على طلباته كمقدّم فقط', () => {
+    setup('judge', JUDGE, true);
+    reportsService.getReportsByUser.and.returnValue(res([G_OWN, S_OWN, G2, S2]));
+    fixture.detectChanges();
+
+    // G_OWN: أصلي (حتى لو من المشرف) → مخفي. G2/S2: منشآت المحكّم على طلبات مُحكّمة → خارج «تقاريري».
+    expect(component.myReports).toBeTrue();
+    expect(component.canSeeOriginals).toBeFalse();
+    expect(component.canUploadSigned).toBeFalse();
+    expect(reportsService.getReportsByUser).toHaveBeenCalledWith(
+      JUDGE.id,
+      jasmine.objectContaining({ scope: 'mine' }),
+    );
+    const ids = component.reports.map((r) => r._id);
+    expect(ids).toEqual(['s-own']);
+    expect(component.reportGroups.length).toBe(1);
+    expect(component.reportGroups[0].signed.length).toBe(1);
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('تقاريري');
+    expect(el.textContent).not.toContain('مولّد آليًا');
   });
 });

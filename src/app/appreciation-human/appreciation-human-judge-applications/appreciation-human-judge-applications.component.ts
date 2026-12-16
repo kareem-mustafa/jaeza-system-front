@@ -548,7 +548,8 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
   }
 
   canStartJudging(app: HumanAppreciationApplication): boolean {
-    return this.myJudgeProgress(app) === 'not_started';
+    // الزر يفضل مفعّل طالما التحكيم لم ينتهِ (بدء + متابعة)
+    return this.myJudgeProgress(app) !== 'finished';
   }
 
   judgeActionLabel(app: HumanAppreciationApplication): string {

@@ -17,8 +17,7 @@
     radial-gradient(60% 120% at 100% 0%, rgba(227, 180, 75, 0.16), transparent 60%),
     linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%);
   color: #cbd5e1;
-  /* قسم الفريق في أول الفوتر له حشوه الداخلي، فلا حاجة لحشو إضافي هنا */
-  padding-top: 0;
+  padding-top: 10px;
 }
 
 .lp-footer::before {

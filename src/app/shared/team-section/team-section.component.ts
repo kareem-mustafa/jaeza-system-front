@@ -1,11 +1,10 @@
-import { Component, Input } from '@angular/core';
+import { Component } from '@angular/core';
 
 import { TEAM_MEMBERS, TeamMember } from '../../landing/team-members.config';
 
 /**
- * قسم «فريق العمل» المشترك — يُعرض داخل الفوتر الكحلي العام
- * (app-public-footer) في آخر كل صفحة، بالصور والأسماء والمسميات.
- * `dark=true` يحوّل المظهر لثيم غامق متناسق مع خلفية الفوتر الكحلية.
+ * قسم «فريق العمل» المشترك — يُعرض بالصور في الصفحة الرئيسية ومركز المساعدة
+ * وصفحة فريق العمل (/team)، ولا يُعرض داخل الفوتر العام.
  */
 @Component({
   selector: 'app-team-section',
@@ -13,9 +12,6 @@ import { TEAM_MEMBERS, TeamMember } from '../../landing/team-members.config';
   styleUrls: ['./team-section.component.css'],
 })
 export class TeamSectionComponent {
-  /** true: ثيم غامق ليظهر القسم داخل الفوتر الكحلي */
-  @Input() dark = false;
-
   /** فريق العمل: رئيس الجامعة + 5 أعضاء (6 بطاقات) */
   readonly teamMembers: readonly TeamMember[] = TEAM_MEMBERS;
 

@@ -152,6 +152,10 @@
             </ol>
 
             <div class="hp-toc__foot">
+              <a class="hp-toc__foot-link" href="#team" (click)="goToSection('team', $event)">
+                <i class="fa-solid fa-users" aria-hidden="true"></i>
+                <span>فريق العمل</span>
+              </a>
               <a class="hp-toc__foot-link" routerLink="/">
                 <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 <span>العودة للصفحة الرئيسية</span>
@@ -1121,6 +1125,9 @@
         </div>
       </div>
     </div>
+
+    <!-- فريق العمل بالصور — قسم كامل العرض أسفل أقسام المساعدة وقبل الفوتر العام -->
+    <app-team-section></app-team-section>
   </main>
 
 </div>

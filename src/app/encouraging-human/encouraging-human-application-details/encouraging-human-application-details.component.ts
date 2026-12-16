@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component,
   OnInit,
   OnDestroy,
@@ -337,7 +337,7 @@ export class HumanEncouragingApplicationDetailsComponent
           const reports$ = wantsReports
             ? this.reportsService.getReportsByApplication(appId).pipe(
                 catchError((err) => {
-                  this.reportsError = getComponentErrorMessage(err, 'فشل تحميل تقارير الطلب');
+                  this.reportsError = getComponentErrorMessage(err, 'تعذّر تحميل تقارير الطلب. أعد المحاولة.');
                   return of(null);
                 }),
               )
@@ -382,7 +382,7 @@ export class HumanEncouragingApplicationDetailsComponent
           this.cdr.markForCheck();
         },
         error: (err) => {
-          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
+          this.error = getComponentErrorMessage(err, 'تعذّر تحميل بيانات الطلب. تحقّق من الاتصال ثم أعد المحاولة.');
           this.cdr.markForCheck();
         },
       });
@@ -576,7 +576,7 @@ export class HumanEncouragingApplicationDetailsComponent
     }
 
     // المشرف والأدمن: صلاحيات كاملة على الطلب (تعديل البيانات)
-    if (this.currentRole === 'supervisor' || this.currentRole === 'admin') {
+    if (this.currentRole === 'supervisor') {
       return true;
     }
 
@@ -591,6 +591,52 @@ export class HumanEncouragingApplicationDetailsComponent
   /** للتوافق مع أي استخدام قديم. */
   get canEdit(): boolean {
     return this.canEditApplication;
+  }
+
+  /** هل حُكّم الطلب فعليًا (نفس كشف الكارت في نسخ الإنساني)? */
+  get isApplicationJudged(): boolean {
+    if (!this.application) return false;
+    if ((this.application as any).finalAvgScore != null) return true;
+    return (this.application.judgeProgress || []).some((p) =>
+      /finish|complete|submitted|evaluated|done/i.test(String(p?.status || '')),
+    );
+  }
+
+  /** زر تعديل المتقدم (صاحب الطلب): نفس حالة الكارت — ظاهر في draft/pending،
+   *  ومعطّل عند إغلاق الجائزة أو (للمعلّق) بعد تحكيم الطلب، بنفس أسباب الكارت. */
+  get applicantEditVisible(): boolean {
+    return !!this.application && this.isOwner && this.isInEditableStatus;
+  }
+
+  get showEditButton(): boolean {
+    return this.applicantEditVisible || this.canEditApplication;
+  }
+
+  get editButtonDisabled(): boolean {
+    if (!this.applicantEditVisible) return false;
+    if (this.isAwardClosed) return true;
+    return this.application?.status === 'pending' && this.isApplicationJudged;
+  }
+
+  get editButtonReason(): string {
+    if (!this.applicantEditVisible || !this.editButtonDisabled) return '';
+    if (this.application?.status === 'pending' && this.isApplicationJudged) {
+      return 'لا يمكن تعديل الطلب لأنه تم تحكيمه.';
+    }
+    if (this.application?.status === 'pending') {
+      return 'لا يمكن تعديل الطلب لأن باب التقديم للجائزة مغلق حالياً.';
+    }
+    return 'لا يمكن التعديل: باب التقديم مغلق حالياً';
+  }
+
+  get editButtonLabel(): string {
+    if (!this.applicantEditVisible) return 'تعديل البيانات';
+    return this.isDraft ? 'استكمال الطلب' : 'تعديل الطلب';
+  }
+
+  /** أيقونة المتقدم تطابق الكارت: استكمال للمسودة وقلم للتعديل. */
+  get editButtonIcon(): string {
+    return this.applicantEditVisible && this.isDraft ? 'fa-file-arrow-up' : 'fa-pen';
   }
 
   get allowedActions(): ApplicationActions {
@@ -700,7 +746,7 @@ export class HumanEncouragingApplicationDetailsComponent
           setTimeout(() => this.observeSections());
         },
         error: (err) => {
-          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
+          this.error = getComponentErrorMessage(err, 'تعذّر تحميل بيانات الطلب. تحقّق من الاتصال ثم أعد المحاولة.');
           this.cdr.markForCheck();
         },
       });
@@ -774,7 +820,6 @@ export class HumanEncouragingApplicationDetailsComponent
 
     // ✅ يبدأ من الحالة الحالية للطلب
     this.newStatus = this.application.status as HumanEncouragingStatus;
-    this.statusReason = this.application.statusReason || '';
     this.showStatusModal = true;
     this.cdr.markForCheck();
   }
@@ -823,7 +868,6 @@ export class HumanEncouragingApplicationDetailsComponent
       .updateApplicationStatus({
         applicationId: this.applicationId,
         status: this.newStatus,
-        reason: this.statusReason.trim() || undefined,
       })
       .pipe(
         takeUntil(this.destroy$),
@@ -1432,15 +1476,30 @@ export class HumanEncouragingApplicationDetailsComponent
         error: (err) => {
           this.reportsError = getComponentErrorMessage(
             err,
-            'فشل تحميل تقارير الطلب',
+            'تعذّر تحميل تقارير الطلب. أعد المحاولة.',
           );
           this.cdr.markForCheck();
         },
       });
   }
 
+  private reportOpenErrorMessage(err: unknown): string {
+    const source = err as { status?: number; statusCode?: number; code?: string; error?: { code?: string } } | null;
+    const code = source?.code ?? source?.error?.code;
+    const status = Number(source?.status ?? source?.statusCode);
+    if (status === 404 || code === 'FILE_NOT_FOUND') {
+      return 'التقرير غير موجود على الخادم. أعد إنشاء التقرير ثم حاول مرة أخرى.';
+    }
+    return 'تعذّر فتح التقرير. أعد المحاولة.';
+  }
+
   viewStoredReport(report: Report): void {
-    if (!this.canSeeReports || !report?._id) return;
+    if (!this.canSeeReports) return;
+    if (!report?._id) {
+      this.notificationService.showError('عذرًا، يجب إنشاء تقرير قبل العرض.');
+      this.cdr.markForCheck();
+      return;
+    }
     this.fileService
       .fetchReportViewBlob({ id: report._id })
       .pipe(takeUntil(this.destroy$))
@@ -1450,7 +1509,7 @@ export class HumanEncouragingApplicationDetailsComponent
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
             this.notificationService.showError(
-              getComponentErrorMessage(err, 'فشل عرض التقرير'),
+              this.reportOpenErrorMessage(err),
             );
           }
           this.cdr.markForCheck();
@@ -1461,7 +1520,7 @@ export class HumanEncouragingApplicationDetailsComponent
   deleteStoredReport(report: Report): void {
     if (!this.canSeeReports || !report?._id || this.deletingReportId) return;
 
-    this.confirmationService.confirmAction('deleteReport').then((confirmed) => {
+    this.confirmationService.confirm('سيتم حذف هذا التقرير نهائيًا. هل تريد المتابعة؟', { title: 'حذف التقرير', confirmText: 'حذف', cancelText: 'إلغاء' }).then((confirmed) => {
       if (!confirmed) return;
       this.deletingReportId = report._id;
       this.cdr.markForCheck();
@@ -1478,7 +1537,7 @@ export class HumanEncouragingApplicationDetailsComponent
         .subscribe({
           next: (res) => {
             this.notificationService.showSuccess(
-              res?.message || 'تم حذف التقرير بنجاح',
+              res?.message || 'تم حذف التقرير.',
               'تم بنجاح',
             );
             this.loadApplicationReports();
@@ -1486,7 +1545,7 @@ export class HumanEncouragingApplicationDetailsComponent
           error: (err) => {
             if (!isErrorPresentedGlobally(err)) {
               this.notificationService.showError(
-                getComponentErrorMessage(err, 'فشل حذف التقرير'),
+                getComponentErrorMessage(err, 'تعذّر حذف التقرير. أعد المحاولة.'),
               );
             }
             this.cdr.markForCheck();
@@ -1607,7 +1666,7 @@ export class HumanEncouragingApplicationDetailsComponent
     }
     if (!isErrorPresentedGlobally(err)) {
       this.notificationService.showError(
-        getComponentErrorMessage(err, 'فشل إنشاء التقرير'),
+        getComponentErrorMessage(err, 'تعذّر إنشاء التقرير. أعد المحاولة.'),
       );
     }
   }
@@ -1761,7 +1820,7 @@ export class HumanEncouragingApplicationDetailsComponent
           if (isErrorPresentedGlobally(err)) {
             this.attachmentError = null;
           } else {
-            this.attachmentError = await this.fileService.parseBlobError(err);
+            this.attachmentError = (await this.fileService.parseBlobError(err)) || 'تعذّر تنزيل الملف. أعد المحاولة.';
           }
           this.cdr.markForCheck();
         },
@@ -1785,7 +1844,7 @@ export class HumanEncouragingApplicationDetailsComponent
         error: async (err) => {
           this.attachmentLoading[url] = false;
           if (!isErrorPresentedGlobally(err)) {
-            this.attachmentError = await this.fileService.parseBlobError(err);
+            this.attachmentError = (await this.fileService.parseBlobError(err)) || 'تعذّر تنزيل الملف. أعد المحاولة.';
           }
           this.cdr.markForCheck();
         },
@@ -1939,7 +1998,7 @@ export class HumanEncouragingApplicationDetailsComponent
       this.isJudgeNotApplicant && !this.canViewEvaluationSummary;
 
     // المحكّم الذي لا يرى ملخّص التقييمات يجب أن يرى درجته الشخصية فقط.
-    if (isPrivateJudge) {
+    if (isPrivateJudge && !this.isJudgingFinished) {
       const own = this.myEvaluationView?.finalScore;
       return own !== null && own !== undefined && Number.isFinite(Number(own))
         ? this.round2(Number(own))
@@ -2246,6 +2305,7 @@ export class HumanEncouragingApplicationDetailsComponent
   get visibleJudges(): HumanJudgeView[] {
     const judges = this.getJudges();
     if (this.currentRole !== 'judge') return judges;
+    if (this.isJudgingFinished) return judges;
     const user = this.authService.getCurrentUser() as any;
     const myId = String(user?.id || '');
     const myEmail = String(user?.email || '').toLowerCase();
@@ -2645,6 +2705,106 @@ export class HumanEncouragingApplicationDetailsComponent
   }
 
   /** تمرير سلس لقسم داخل الصفحة — يفتح القسم أولًا لو كان مطويًا. */
+  /** روابط الشريط الجانبي — نفس ترتيب الأقسام الموحّد لكل الجوائز. */
+  get isJudgingFinished(): boolean {
+    return ['evaluated', 'finished'].includes(String((this.application as any)?.status || ''));
+  }
+
+  isOwnJudge(judgeId?: string | null): boolean {
+    if (!judgeId) return false;
+    const user = this.authService.getCurrentUser() as any;
+    const myId = String(user?.id || '');
+    const myEmail = String(user?.email || '').toLowerCase();
+    const judge = this.getJudges().find((j: any) => String(j.id) === String(judgeId)) as any;
+    return String(judgeId) === myId || (!!myEmail && String(judge?.email || '').toLowerCase() === myEmail);
+  }
+
+  get judgeFinalScoreRows(): Array<{ judgeId: string; judgeName: string; finalScore: number | string | null; status: string }> {
+    if (this.currentRole !== 'judge' || !this.isJudgingFinished) return [];
+    const rows = (this.evaluationSummary as any)?.judgeFinalScores;
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  judgeFinalScoreFor(judgeId?: string | null): string {
+    const row = this.judgeFinalScoreRows.find((r) => String(r.judgeId) === String(judgeId));
+    if (!row || row.finalScore === null || row.finalScore === undefined) return '—';
+    return String(row.finalScore);
+  }
+
+  get navLinks(): Array<{
+    id: string;
+    label: string;
+    icon: string;
+    count: number | null;
+    group?: boolean;
+  }> {
+    const links: Array<{
+      id: string;
+      label: string;
+      icon: string;
+      count: number | null;
+      group?: boolean;
+    }> = [
+      { id: 'sec-overview', label: 'لوحة النتيجة', icon: 'fa-medal', count: null },
+      { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-id-card', count: null },
+    ];
+    if (this.canViewJudgeSections) {
+      links.push({
+        id: 'sec-judges',
+        label: this.currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات',
+        icon: 'fa-user-tie',
+        count: this.currentRole === 'judge' ? null : this.visibleJudges.length,
+      });
+    }
+    if (this.canViewReportsSection) {
+      links.push({
+        id: 'sec-reports',
+        label: 'التقارير والمستندات',
+        icon: 'fa-file-lines',
+        count: this.applicationReports.length,
+      });
+    }
+    if (this.canViewEvaluations || this.currentRole === 'judge' || this.currentRole === 'applicant') {
+      links.push({ id: 'sec-scoring', label: 'طريقة احتساب الدرجات', icon: 'fa-chart-pie', count: null });
+    }
+    links.push({ id: '__group__', label: 'بيانات الطلب', icon: '', count: null, group: true });
+    links.push({
+      id: 'sec-research',
+      label: 'البحوث والنشر العلمي',
+      icon: 'fa-book-open',
+      count: this.getCouncilResearch().length + this.getJournals().length,
+    });
+    if (this.activityGroups.length > 0 || this.getPublishedWorks().length > 0) {
+      links.push({
+        id: 'sec-activity',
+        label: 'النشاط العلمي',
+        icon: 'fa-flask',
+        count: this.activeActivityItemsCount,
+      });
+    }
+    if (this.getCommunityActivities().length > 0) {
+      links.push({
+        id: 'sec-community',
+        label: 'الأنشطة المجتمعية',
+        icon: 'fa-people-group',
+        count: this.getCommunityActivities().length,
+      });
+    }
+    if (this.getAdministrativePositions().length > 0) {
+      links.push({
+        id: 'sec-positions',
+        label: 'المناصب الإدارية',
+        icon: 'fa-briefcase',
+        count: this.getAdministrativePositions().length,
+      });
+    }
+    links.push({ id: 'sec-summary', label: 'ملخص الدرجات والنتيجة', icon: 'fa-scale-balanced', count: null });
+    if (this.getStatusHistory().length > 0) {
+      links.push({ id: 'sec-history', label: 'سجل الحالات', icon: 'fa-timeline', count: null });
+    }
+    return links;
+  }
+
   scrollToSection(id: string) {
     this.activeSection = id;
     if (this.collapsedSections[id]) {
@@ -2988,6 +3148,7 @@ cleanLabel(label: string | null | undefined): string {
 
   /** متوسطات المحكمين بمفاتيح بنود دليل الدرجات (للعرض داخل بطاقات البنود لكل الأدوار). */
   get scoringAverageByItem(): Record<string, number | string> {
+    if (!this.canViewEvaluationSummary) return {};
     const map: Record<string, number | string> = {};
     const scoringRowKeys: string[] = this.scoringAverageRows.map((r) => r.key);
     const specials: Record<string, string> = {

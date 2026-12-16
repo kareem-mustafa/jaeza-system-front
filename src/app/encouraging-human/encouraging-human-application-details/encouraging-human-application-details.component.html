@@ -1,4 +1,4 @@
-﻿<div class="hd-page" dir="rtl">
+<div class="hd-page" dir="rtl">
   <!-- ════════ قالب تقييم محكّم واحد (يُعرض جوه كارت المحكّم) ════════ -->
   <ng-template #evaluationTpl let-ev>
     <div class="hd-judge-eval">
@@ -295,11 +295,13 @@
             المحكّم الرابع
           </button>
         </div>
-          <div class="hd-action-group" *ngIf="canEditApplication || canDeleteApplication">
-          <button *ngIf="canEditApplication" type="button" class="hd-btn hd-btn--outline" (click)="editApplication()"
-            title="تعديل بيانات الطلب">
-            <i class="fa-solid fa-pen" aria-hidden="true"></i>
-            تعديل البيانات
+          <div class="hd-action-group hd-action-group--end" *ngIf="showEditButton || canDeleteApplication">
+            <span class="hd-action-group__label"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> الطلب</span>
+          <button *ngIf="showEditButton" type="button" class="hd-btn" [class.hd-btn--primary]="applicantEditVisible" [class.hd-btn--outline]="!applicantEditVisible" (click)="editApplication()"
+            [disabled]="editButtonDisabled" [appDisabledReason]="editButtonReason"
+            [title]="applicantEditVisible ? (editButtonDisabled ? editButtonReason : editButtonLabel) : 'تعديل بيانات الطلب'">
+            <i class="fa-solid" [ngClass]="editButtonIcon" aria-hidden="true"></i>
+            {{ editButtonLabel }}
           </button>
           <button *ngIf="canDeleteApplication && application?.status === 'draft'" type="button"
             class="hd-btn hd-btn--outline hd-btn-delete" (click)="openDeleteConfirm()" title="حذف الطلب">
@@ -376,129 +378,18 @@
   <!-- ════════════════════ المحتوى: تنقل جانبي + أقسام ════════════════════ -->
   <div *ngIf="!loading && !error && application" class="hd-layout">
     <nav class="hd-sidenav" aria-label="التنقل داخل الصفحة">
-<p class="hd-sidenav__title">أقسام الصفحة</p>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-overview'"
-        (click)="scrollToSection('sec-overview')"
-      >
-        <i class="fa-solid fa-medal" aria-hidden="true"></i>
-        لوحة النتيجة
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-applicant'"
-        (click)="scrollToSection('sec-applicant')"
-      >
-        <i class="fa-solid fa-user" aria-hidden="true"></i>
-        البيانات الشخصية والأكاديمية
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-judges'"
-        *ngIf="canViewJudgeSections"
-        (click)="scrollToSection('sec-judges')"
-      >
-        <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
-        {{ currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات' }}
-        <span class="hd-count" *ngIf="currentRole !== 'judge'">{{ visibleJudges.length }}</span>
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-reports'"
-        *ngIf="canViewReportsSection"
-        (click)="scrollToSection('sec-reports')"
-      >
-        <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
-        التقارير والمستندات
-        <span class="hd-count">{{ applicationReports.length }}</span>
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-scoring'"
-        *ngIf="
-          canViewEvaluations ||
-          currentRole === 'judge' ||
-          currentRole === 'applicant'
-        "
-        (click)="scrollToSection('sec-scoring')"
-      >
-        <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
-        طريقة احتساب الدرجات
-      </button>
-      <p class="hd-sidenav__group" aria-hidden="true">بيانات الطلب</p>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-research'"
-        (click)="scrollToSection('sec-research')"
-      >
-        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
-        البحوث والنشر العلمي
-        <span class="hd-count">{{
-          getCouncilResearch().length + getJournals().length
-        }}</span>
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-activity'"
-        *ngIf="activityGroups.length > 0 || getPublishedWorks().length > 0"
-        (click)="scrollToSection('sec-activity')"
-      >
-        <i class="fa-solid fa-flask" aria-hidden="true"></i>
-        النشاط العلمي
-        <span class="hd-count">{{
-          activeActivityItemsCount
-        }}</span>
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-community'"
-        *ngIf="getCommunityActivities().length > 0"
-        (click)="scrollToSection('sec-community')"
-      >
-        <i class="fa-solid fa-people-group" aria-hidden="true"></i>
-        الأنشطة المجتمعية
-        <span class="hd-count">{{ getCommunityActivities().length }}</span>
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-positions'"
-        *ngIf="getAdministrativePositions().length > 0"
-        (click)="scrollToSection('sec-positions')"
-      >
-        <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
-        المناصب الإدارية
-        <span class="hd-count">{{ getAdministrativePositions().length }}</span>
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-summary'"
-        *ngIf="canViewEvaluations"
-        (click)="scrollToSection('sec-summary')"
-      >
-        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
-        ملخص الدرجات والنتيجة
-      </button>
-      <button
-        type="button"
-        class="hd-sidenav__link"
-        [class.is-active]="activeSection === 'sec-history'"
-        *ngIf="getStatusHistory().length > 0"
-        (click)="scrollToSection('sec-history')"
-      >
-        <i class="fa-solid fa-timeline" aria-hidden="true"></i>
-        سجل الحالات
-      </button>
+      <p class="hd-sidenav__title">أقسام الصفحة</p>
+      <ng-container *ngFor="let link of navLinks; trackBy: trackByIndex">
+        <p class="hd-sidenav__group" *ngIf="link.group" aria-hidden="true">{{ link.label }}</p>
+        <button type="button" class="hd-sidenav__link" *ngIf="!link.group"
+          [class.is-active]="activeSection === link.id"
+          [attr.aria-current]="activeSection === link.id ? 'true' : null"
+          (click)="scrollToSection(link.id)">
+          <i class="fa-solid" [ngClass]="link.icon" aria-hidden="true"></i>
+          <span>{{ link.label }}</span>
+          <span class="hd-count hd-num" *ngIf="link.count !== null">{{ link.count }}</span>
+        </button>
+      </ng-container>
     </nav>
 
     <div class="hd-content">
@@ -518,10 +409,6 @@
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-overview')">
-          <div class="hd-banner hd-banner--info" *ngIf="getStatusReason()" role="status">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            <span><b>سبب الحالة الحالية:</b> {{ getStatusReason() }}</span>
-          </div>
 
           <div class="hd-overview-hero">
             <div class="hd-final-card">
@@ -734,8 +621,11 @@
                   ev:
                     canViewEvaluations
                       ? getEvaluationForJudge(judge)
-                      : currentRole === 'judge'
-                        ? myEvaluationView
+                      :
+                      currentRole === 'judge'
+                        ? isOwnJudge(judge.id)
+                          ? myEvaluationView
+                          : null
                         : null,
                 } as ctx"
               >
@@ -800,6 +690,12 @@
                     </span>
                   </div>
                 </header>
+                <div class="hd-judge-eval" *ngIf="currentRole === 'judge' && !isOwnJudge(judge.id) && isJudgingFinished">
+                  <div class="hd-score-row">
+                    <span>الدرجة النهائية</span>
+                    <span class="hd-num">{{ judgeFinalScoreFor(judge.id) }} / 100</span>
+                  </div>
+                </div>
 
                 <ng-container *ngIf="ctx.ev">
                   <ng-container
@@ -880,7 +776,7 @@
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-reports')">
           <div *ngIf="reportsLoading" class="hd-empty">
             <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-            <p>جارٍ تحميل التقارير...</p>
+            <p>جارٍ تحميل التقارير…</p>
           </div>
 
           <div
@@ -898,87 +794,44 @@
             class="hd-empty"
           >
             <i class="fa-solid fa-file-circle-xmark" aria-hidden="true"></i>
-            <p>لا توجد تقارير أو مستندات لهذا الطلب.</p>
+            <p>لا يوجد تقرير لهذا الطلب بعد. أنشئ تقريرًا لعرضه هنا.</p>
           </div>
 
           <div
             *ngIf="!reportsLoading && applicationReports.length > 0"
-            class="hd-report-list"
+            class="hd-file-group"
           >
-            <article
-              class="hd-report-row"
-              *ngFor="
-                let report of applicationReports;
-                trackBy: trackByReportId
-              "
-            >
-              <span class="hd-report-row__icon"
-                ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i
-              ></span>
-              <div class="hd-report-row__body">
-                <strong
-                  class="hd-report-row__name"
-                  [title]="report.filename || report._id"
-                  >{{ report.filename || report._id }}</strong
-                >
-                <span class="hd-report-row__meta">
-                  <span
-                    class="hd-badge"
-                    [ngClass]="
-                      report.fileType === 'upload'
-                        ? 'hd-badge--info'
-                        : 'hd-badge--muted'
-                    "
-                  >
-                    {{
-                      report.fileType === "upload"
-                        ? "مرفوع وموقّع"
-                        : "مولّد آليًا"
-                    }}
-                  </span>
-                  <span>{{ formatDateTime(report.createdAt) }}</span>
-                </span>
-              </div>
-              <div class="hd-report-row__actions">
-                <button
-                  type="button"
-                  class="hd-btn hd-btn--outline hd-btn--sm"
-                  title="عرض التقرير"
-                  (click)="viewStoredReport(report)"
-                  [disabled]="!report.filename" [appDisabledReason]="!report.filename ? 'التقرير غير متاح حاليًا' : ''">
+            <article class="hd-file" *ngFor="let report of applicationReports; trackBy: trackByReportId">
+              <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid fa-file-pdf"></i></span>
+              <span class="hd-file__text">
+                <span class="hd-file__name" [title]="report.filename || report._id">{{ report.filename || report._id }}</span>
+                <span class="hd-file__meta">{{ (report.fileType === 'upload' ? 'مرفوع وموقّع' : 'مولّد آليًا') + ' — ' + formatDateTime(report.createdAt) }}</span>
+              </span>
+              <span class="hd-file__actions">
+                <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" (click)="viewStoredReport(report)" [disabled]="!report.filename" [appDisabledReason]="!report.filename ? 'التقرير غير متاح حاليًا' : ''">
                   <i class="fa-solid fa-eye" aria-hidden="true"></i>
-                  <span>عرض</span>
                 </button>
-                <button
-                  *ngIf="allowedActions.canDeleteReports.allowed"
-                  type="button"
-                  class="hd-btn hd-btn--danger hd-btn--sm"
-                  title="حذف التقرير"
-                  (click)="deleteStoredReport(report)"
-                  [disabled]="deletingReportId === report._id" [appDisabledReason]="deletingReportId === report._id ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''">
-                  <i
-                    class="fa-solid"
-                    [ngClass]="
-                      deletingReportId === report._id
-                        ? 'fa-spinner fa-spin'
-                        : 'fa-trash'
-                    " aria-hidden="true"></i>
-                  <span>حذف</span>
+                <button type="button" class="hd-file__action hd-file__action--danger" *ngIf="allowedActions.canDeleteReports.allowed" title="حذف التقرير" aria-label="حذف التقرير"
+                  [disabled]="deletingReportId === report._id" [appDisabledReason]="deletingReportId === report._id ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''"
+                  (click)="deleteStoredReport(report)">
+                  <i class="fa-solid" [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'" aria-hidden="true"></i>
                 </button>
-              </div>
+              </span>
+              <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
             </article>
           </div>
         </div>
       </section>
-
-      <app-award-scoring-guide kind="encouragingHuman" sectionId="sec-scoring" heading="طريقة احتساب الدرجات" [averageByKey]="scoringAverageByItem"></app-award-scoring-guide>
 
       <div class="hd-main-head">
         <h2 class="hd-main-head__title">بيانات الطلب</h2>
         <p class="hd-main-head__hint">بيانات الطلب كما وردت في الاستمارة وبنود النشاط المرفقة بها</p>
       </div>
 
-      <section class="hd-panel" id="sec-research">
+            <!-- ── طريقة احتساب الدرجات ── -->
+      <app-award-scoring-guide kind="encouragingHuman" sectionId="sec-scoring" heading="طريقة احتساب الدرجات" [averageByKey]="scoringAverageByItem"></app-award-scoring-guide>
+
+<section class="hd-panel" id="sec-research">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
             ><i class="fa-solid fa-book-open" aria-hidden="true"></i
@@ -1009,7 +862,7 @@
             <p class="hd-research-cap">الحد الأقصى {{ councilResearchMax }} درجة — بحد أقصى {{ councilResearchCap }} أبحاث</p>
             <div *ngIf="getCouncilResearch().length === 0" class="hd-empty">
               <i class="fa-solid fa-inbox" aria-hidden="true"></i>
-              <p>لا توجد أبحاث معتمدة من المجلس.</p>
+              <p>لم تُضف أبحاث لهذا الطلب.</p>
             </div>
             <div
               class="hd-items-stack"
@@ -1149,36 +1002,24 @@
                     class="hd-item-card__files"
                     *ngIf="getEntryAttachments(entry) as entryFiles"
                   >
-                    <span
-                      class="hd-inline-file"
-                      *ngFor="let file of entryFiles; trackBy: trackByIndex"
-                    >
-                      <button
-                        type="button"
-                        class="hd-inline-file__main"
-                        [disabled]="isFileLoading(file.url)"
-                        (click)="viewFile(file.url, file.name)"
-                        [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                        <i
-                          class="fa-solid"
-                          [ngClass]="
+                    <span class="hd-file" *ngFor="let file of entryFiles; trackBy: trackByIndex">
+  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
                             isImageFile(file.url)
                               ? 'fa-file-image'
                               : 'fa-file-pdf'
-                          " aria-hidden="true"></i>
-                        <span class="hd-inline-file__name">{{
+                          "></i></span>
+  <span class="hd-file__text">
+    <span class="hd-file__name">{{
                           file.name
                         }}</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="hd-inline-file__dl"
-                        [disabled]="isFileLoading(file.url)"
-                        (click)="downloadFile(file.url, file.name)"
-                        title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                        <i class="fa-solid fa-download" aria-hidden="true"></i>
-                      </button>
-                    </span>
+    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
+  </span>
+  <span class="hd-file__actions">
+    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
+  </span>
+  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+</span>
                   </span>
                   <button
                     *ngIf="canDeleteResearch"
@@ -1203,7 +1044,7 @@
             <p class="hd-research-cap">الحد الأقصى {{ internationalResearchMax }} درجة — بحد أقصى {{ internationalResearchCap }} أبحاث</p>
             <div *ngIf="getJournals().length === 0" class="hd-empty">
               <i class="fa-solid fa-inbox" aria-hidden="true"></i>
-              <p>لا توجد أبحاث دولية.</p>
+              <p>لم تُضف أبحاث لهذا الطلب.</p>
             </div>
             <div class="hd-items-stack" *ngIf="getJournals().length > 0">
               <article
@@ -1355,36 +1196,24 @@
                     class="hd-item-card__files"
                     *ngIf="getEntryAttachments(journal) as journalFiles"
                   >
-                    <span
-                      class="hd-inline-file"
-                      *ngFor="let file of journalFiles; trackBy: trackByIndex"
-                    >
-                      <button
-                        type="button"
-                        class="hd-inline-file__main"
-                        [disabled]="isFileLoading(file.url)"
-                        (click)="viewFile(file.url, file.name)"
-                        [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                        <i
-                          class="fa-solid"
-                          [ngClass]="
+                    <span class="hd-file" *ngFor="let file of journalFiles; trackBy: trackByIndex">
+  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
                             isImageFile(file.url)
                               ? 'fa-file-image'
                               : 'fa-file-pdf'
-                          " aria-hidden="true"></i>
-                        <span class="hd-inline-file__name">{{
+                          "></i></span>
+  <span class="hd-file__text">
+    <span class="hd-file__name">{{
                           file.name
                         }}</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="hd-inline-file__dl"
-                        [disabled]="isFileLoading(file.url)"
-                        (click)="downloadFile(file.url, file.name)"
-                        title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                        <i class="fa-solid fa-download" aria-hidden="true"></i>
-                      </button>
-                    </span>
+    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
+  </span>
+  <span class="hd-file__actions">
+    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
+  </span>
+  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+</span>
                   </span>
                   <button
                     *ngIf="canDeleteResearch"
@@ -1507,39 +1336,27 @@
                         class="hd-inline-files"
                         *ngIf="field.attachments.length > 0"
                       >
-                        <span
-                          class="hd-inline-file"
-                          *ngFor="
+                        <span class="hd-file" *ngFor="
                             let file of field.attachments;
                             trackBy: trackByIndex
-                          "
-                        >
-                          <button
-                            type="button"
-                            class="hd-inline-file__main"
-                            [disabled]="isFileLoading(file.url)"
-                            (click)="viewFile(file.url, file.name)"
-                            [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                            <i
-                              class="fa-solid"
-                              [ngClass]="
+                          ">
+  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
                                 isImageFile(file.url)
                                   ? 'fa-file-image'
                                   : 'fa-file-pdf'
-                              " aria-hidden="true"></i>
-                            <span class="hd-inline-file__name">{{
+                              "></i></span>
+  <span class="hd-file__text">
+    <span class="hd-file__name">{{
                               file.name
                             }}</span>
-                          </button>
-                          <button
-                            type="button"
-                            class="hd-inline-file__dl"
-                            [disabled]="isFileLoading(file.url)"
-                            (click)="downloadFile(file.url, file.name)"
-                            title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                            <i class="fa-solid fa-download" aria-hidden="true"></i>
-                          </button>
-                        </span>
+    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
+  </span>
+  <span class="hd-file__actions">
+    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
+  </span>
+  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+</span>
                       </span>
                     </div>
                   </div>
@@ -1619,36 +1436,24 @@
                       class="hd-inline-files"
                       *ngIf="getEntryAttachments(work) as workFiles"
                     >
-                      <span
-                        class="hd-inline-file"
-                        *ngFor="let file of workFiles; trackBy: trackByIndex"
-                      >
-                        <button
-                          type="button"
-                          class="hd-inline-file__main"
-                          [disabled]="isFileLoading(file.url)"
-                          (click)="viewFile(file.url, file.name)"
-                          [title]="'عرض إثبات النشر: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                          <i
-                            class="fa-solid"
-                            [ngClass]="
+                      <span class="hd-file" *ngFor="let file of workFiles; trackBy: trackByIndex">
+  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
                               isImageFile(file.url)
                                 ? 'fa-file-image'
                                 : 'fa-file-pdf'
-                            " aria-hidden="true"></i>
-                          <span class="hd-inline-file__name">{{
+                            "></i></span>
+  <span class="hd-file__text">
+    <span class="hd-file__name">{{
                             file.name
                           }}</span>
-                        </button>
-                        <button
-                          type="button"
-                          class="hd-inline-file__dl"
-                          [disabled]="isFileLoading(file.url)"
-                          (click)="downloadFile(file.url, file.name)"
-                          title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                          <i class="fa-solid fa-download" aria-hidden="true"></i>
-                        </button>
-                      </span>
+    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
+  </span>
+  <span class="hd-file__actions">
+    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
+  </span>
+  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+</span>
                     </span>
                   </div>
                 </div>
@@ -1714,34 +1519,22 @@
                   class="hd-inline-files"
                   *ngIf="getEntryAttachments(item) as communityFiles"
                 >
-                  <span
-                    class="hd-inline-file"
-                    *ngFor="let file of communityFiles; trackBy: trackByIndex"
-                  >
-                    <button
-                      type="button"
-                      class="hd-inline-file__main"
-                      [disabled]="isFileLoading(file.url)"
-                      (click)="viewFile(file.url, file.name)"
-                      [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                      <i
-                        class="fa-solid"
-                        [ngClass]="
+                  <span class="hd-file" *ngFor="let file of communityFiles; trackBy: trackByIndex">
+  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
                           isImageFile(file.url)
                             ? 'fa-file-image'
                             : 'fa-file-pdf'
-                        " aria-hidden="true"></i>
-                      <span class="hd-inline-file__name">{{ file.name }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="hd-inline-file__dl"
-                      [disabled]="isFileLoading(file.url)"
-                      (click)="downloadFile(file.url, file.name)"
-                      title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                      <i class="fa-solid fa-download" aria-hidden="true"></i>
-                    </button>
-                  </span>
+                        "></i></span>
+  <span class="hd-file__text">
+    <span class="hd-file__name">{{ file.name }}</span>
+    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
+  </span>
+  <span class="hd-file__actions">
+    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
+  </span>
+  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+</span>
                 </span>
               </div>
             </div>
@@ -1795,34 +1588,22 @@
                   class="hd-inline-files"
                   *ngIf="getEntryAttachments(item) as positionFiles"
                 >
-                  <span
-                    class="hd-inline-file"
-                    *ngFor="let file of positionFiles; trackBy: trackByIndex"
-                  >
-                    <button
-                      type="button"
-                      class="hd-inline-file__main"
-                      [disabled]="isFileLoading(file.url)"
-                      (click)="viewFile(file.url, file.name)"
-                      [title]="'عرض الإثبات: ' + file.name" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                      <i
-                        class="fa-solid"
-                        [ngClass]="
+                  <span class="hd-file" *ngFor="let file of positionFiles; trackBy: trackByIndex">
+  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
                           isImageFile(file.url)
                             ? 'fa-file-image'
                             : 'fa-file-pdf'
-                        " aria-hidden="true"></i>
-                      <span class="hd-inline-file__name">{{ file.name }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="hd-inline-file__dl"
-                      [disabled]="isFileLoading(file.url)"
-                      (click)="downloadFile(file.url, file.name)"
-                      title="تنزيل الإثبات" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                      <i class="fa-solid fa-download" aria-hidden="true"></i>
-                    </button>
-                  </span>
+                        "></i></span>
+  <span class="hd-file__text">
+    <span class="hd-file__name">{{ file.name }}</span>
+    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
+  </span>
+  <span class="hd-file__actions">
+    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
+  </span>
+  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+</span>
                 </span>
               </div>
             </div>
@@ -1830,70 +1611,77 @@
         </div>
       </section>
 
-      <section class="hd-panel" id="sec-summary" *ngIf="canViewEvaluations">
+            <section class="hd-panel" id="sec-summary">
         <div class="hd-sec-head">
-          <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i
-          ></span>
+          <span class="hd-sec-head__icon"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">ملخص الدرجات والنتيجة</h2>
-            <p class="hd-sec-head__hint">متوسط درجات المحكّمين والنتيجة النهائية</p>
+            <p class="hd-sec-head__hint">الدرجة النهائية والدرجة التقديرية وعدد التقييمات المحتسبة</p>
           </div>
-        
-        
-          <button type="button" class="hd-collapse" (click)="toggleSection('sec-summary')" [attr.aria-expanded]="!isCollapsed('sec-summary')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-summary')"
+            [attr.aria-expanded]="!isCollapsed('sec-summary')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
             <i class="fa-solid" [ngClass]="isCollapsed('sec-summary') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
-</div>
+        </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-summary')">
-          <div *ngIf="summaryLoading" class="hd-empty">
+          <div *ngIf="canViewEvaluationSummary && summaryLoading" class="hd-empty hd-empty--loading">
             <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-            <p>جارٍ تحميل ملخص التقييمات...</p>
+            <p>جارٍ تحميل ملخص التقييمات…</p>
           </div>
-          <div
-            *ngIf="!summaryLoading && summaryError"
-            class="hd-empty hd-error-state"
-          >
+          <div *ngIf="canViewEvaluationSummary && !summaryLoading && summaryError" class="hd-empty hd-error-state" role="alert">
             <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-            <p>{{ summaryError }}</p>
-            <button
-              type="button"
-              class="hd-btn hd-btn--outline"
-              (click)="loadEvaluationSummary()"
-            >
-              إعادة المحاولة
-            </button>
+            <p>تعذّر تحميل ملخص التقييمات. أعد المحاولة.</p>
+            <button type="button" class="hd-btn hd-btn--outline" (click)="loadEvaluationSummary()">إعادة المحاولة</button>
           </div>
 
-          <div
-            *ngIf="!summaryLoading && !summaryError && evaluationSummary"
-            class="hd-stats"
-          >
+          <div class="hd-stats" *ngIf="!canViewEvaluationSummary || (!summaryLoading && !summaryError)">
             <div class="hd-stat hd-stat--gold">
-              <span class="hd-stat__label">الدرجة النهائية (من الطلب)</span>
-              <span class="hd-stat__value hd-num">{{
-                application.finalAvgScore ?? 0
-              }}</span>
+              <span class="hd-stat__label">{{ getFinalScoreLabel() }}</span>
+              <span class="hd-stat__value hd-num">{{ getFinalScore() }}</span>
             </div>
-            <div class="hd-stat" *ngIf="replacedJudgesCount > 0">
-              <span class="hd-stat__label">محكّمون مستبدلون</span>
-              <span class="hd-stat__value hd-num">{{ replacedJudgesCount }}</span>
+            <div class="hd-stat">
+              <span class="hd-stat__label">التقدير</span>
+              <span class="hd-stat__value">{{ getFinalScoreGrade() }}</span>
             </div>
             <div class="hd-stat">
               <span class="hd-stat__label">إجمالي التقييمات</span>
-              <span class="hd-stat__value hd-num">{{
-                evaluationSummary.evaluationsCount ?? 0
-              }}</span>
+              <span class="hd-stat__value hd-num">{{ canViewEvaluationSummary && evaluationSummary ? (evaluationSummary.evaluationsCount ?? '—') : '—' }}</span>
             </div>
             <div class="hd-stat">
               <span class="hd-stat__label">التقييمات المحتسبة</span>
-              <span class="hd-stat__value hd-num">{{
-                evaluationSummary.countedEvaluations ?? 0
-              }}</span>
+              <span class="hd-stat__value hd-num">{{ canViewEvaluationSummary && evaluationSummary ? (evaluationSummary.countedEvaluations ?? '—') : '—' }}</span>
+            </div>
+            <div class="hd-stat" *ngIf="canViewEvaluationSummary && replacedJudgesCount > 0">
+              <span class="hd-stat__label">محكّمون مستبدلون</span>
+              <span class="hd-stat__value hd-num">{{ replacedJudgesCount }}</span>
             </div>
           </div>
+
+          <p class="hd-muted" *ngIf="canViewEvaluationSummary && !summaryLoading && !summaryError && evaluationSummary && !evaluationSummary.countedEvaluations">
+            لم يبدأ التحكيم بعد. سيظهر الملخص بعد أول تقييم.
+          </p>
+          <p class="hd-muted" *ngIf="getFinalScoreHint()">{{ getFinalScoreHint() }}</p>
+          <div class="hd-card" *ngIf="judgeFinalScoreRows.length > 0">
+            <div class="hd-card__head">
+              <span>الدرجات النهائية للمحكّمين</span>
+              <span class="hd-chip hd-num">{{ judgeFinalScoreRows.length }}</span>
+            </div>
+            <div class="hd-card__body">
+              <div class="hd-file" *ngFor="let row of judgeFinalScoreRows">
+                <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid fa-user-tie"></i></span>
+                <span class="hd-file__text">
+                  <span class="hd-file__name">{{ row.judgeName || 'محكّم' }}</span>
+                  <span class="hd-file__meta">{{ row.status || 'انتهى التحكيم' }}</span>
+                </span>
+                <strong class="hd-stat__value hd-num">{{ row.finalScore ?? '—' }}</strong>
+              </div>
+            </div>
+          </div>
+
         </div>
       </section>
+
+
 
       <section
         class="hd-panel"
@@ -1937,6 +1725,8 @@
           </ol>
         </div>
       </section>
+
+
     </div>
   </div>
 
@@ -1991,21 +1781,6 @@
               </option>
             </select>
             <i class="fa-solid fa-chevron-down hd-select-arrow" aria-hidden="true"></i>
-          </div>
-        </div>
-        <div class="hd-form-group">
-          <label class="hd-form-label">
-            سبب التغيير <span class="hd-form-label-hint">(اختياري)</span>
-          </label>
-          <textarea
-            class="hd-input"
-            [(ngModel)]="statusReason"
-            placeholder="اكتب سبب تغيير الحالة هنا..."
-            maxlength="1000"
-            rows="3"
-          ></textarea>
-          <div class="hd-form-counter">
-            {{ (statusReason || "").length }} / 1000
           </div>
         </div>
         <div *ngIf="error" class="hd-banner hd-banner--error" role="alert">

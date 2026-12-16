@@ -300,24 +300,19 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private autoResearchScoreForIndex(index: number): AutoResearchScore | null {
-    const row = this.researchEntries[index];
-    if (!row) return null;
-    const entry = row.fromCouncil
-      ? this.getCouncilResearch()[index]
-      : this.getJournals()[index - this.getCouncilResearch().length];
-    if (!entry) return null;
-    return row.fromCouncil ? this.councilAutoScore(entry) : this.internationalAutoScore(entry);
+  // أُزيل الاحتساب التلقائي لدرجات الأبحاث.
+  void index;
+  return null;
   }
 
-  /** هل صف البحث محسوب تلقائياً من اختيارات التصنيف؟ */
+  /** لا درجات تلقائية: كل صف بحث يُدخل يدوياً من المحكّم ويبدأ فارغاً. */
   isAutoResearch(index: number): boolean {
-    return this.autoResearchScoreForIndex(index) !== null;
+    void index;
+    return false;
   }
 
   /** النتيجة النهائية المعروضة لصف البحث (تلقائية أو محفوظة يدوياً). */
   researchRowResult(index: number): ResearchRowResult {
-    const auto = this.autoResearchScoreForIndex(index);
-    if (auto) return { ...auto, auto: true };
     const entry = this.researchEntries[index];
     const researchScore = this.researchValue(index, 'researchScore') ?? 0;
     const roleScore = entry?.fromCouncil
@@ -333,17 +328,19 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   /** وصف مختصر لطريقة احتساب درجة البحث التلقائية. */
   researchAutoHint(index: number): string {
-    const entry = this.researchEntries[index];
-    if (!entry) return '';
-    if (entry.fromCouncil) {
-      const row = this.getCouncilResearch()[index];
-      const band = row?.councilRatingBand ? `تقييم ${row.councilRatingBand}` : 'التقييم غير محدد';
-      return `${band} · ${this.specializedLabel(row)}`;
-    }
-    const row = this.getJournals()[index - this.getCouncilResearch().length];
-    const q = this.quartileBadge(row?.quartile) || 'الربع غير محدد';
-    return `${q} · ${this.researcherRoleLabel(row?.researcherRole)} · ${this.specializedLabel(row)}`;
+    /** وصف مختصر لبيانات البحث (تقييم المجلس/الربع والدور والتخصص). */
+  
+  const entry = this.researchEntries[index];
+  if (!entry) return '';
+  if (entry.fromCouncil) {
+    const row = this.getCouncilResearch()[index];
+    const band = row?.councilRatingBand ? `تقييم ${row.councilRatingBand}` : 'التقييم غير محدد';
+    return `${band} · ${this.specializedLabel(row)}`;
   }
+  const row = this.getJournals()[index - this.getCouncilResearch().length];
+  const q = this.quartileBadge(row?.quartile) || 'الربع غير محدد';
+  return `${q} · ${this.researcherRoleLabel(row?.researcherRole)} · ${this.specializedLabel(row)}`;
+}
 
   /** تفاصيل إضافية للبحث توضّح بياناته وتفسّر سبب الدرجة (تظهر للمحكّم). */
   researchDetails(entry: any): Array<{ label: string; value: string }> {
@@ -669,19 +666,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
           }),
         );
       }
-      // الدرجة تُحتسب تلقائياً من اختيارات التصنيف في الطلب (المجلس/الدولي)
-      // متى كانت البيانات مكتملة، ويُحتفظ بالدرجة المحفوظة كبديل عند نقص البيانات.
-      this.applyAutoScoreToRow(idx);
     });
-  }
-
-  /** يضبط درجتي البحث والدور تلقائياً لصف واحد دون إحداث أحداث. */
-  private applyAutoScoreToRow(index: number): void {
-    const auto = this.autoResearchScoreForIndex(index);
-    const group = this.researchScoresForm.at(index) as FormGroup | null;
-    if (!auto || !group) return;
-    group.get('researchScore')?.setValue(auto.researchScore, { emitEvent: false });
-    group.get('researcherRoleScore')?.setValue(auto.roleScore, { emitEvent: false });
   }
 
   onResearchScoreInput(idx: number, path: ResearchPath, event: Event): void {
@@ -698,12 +683,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   /** يحدّث درجات القسم (أ) الرقمية المحسوبة من صفوف الأبحاث. */
   private syncResearchTotals(): void {
-    this.form
-      ?.get(`${COUNCIL_SCORE_GROUP}.${COUNCIL_SCORE_GROUP}`)
-      ?.setValue(this.councilTotal, { emitEvent: false });
-    this.form
-      ?.get(`${INTERNATIONAL_SCORE_GROUP}.total`)
-      ?.setValue(this.internationalTotal, { emitEvent: false });
+  // أُزيل الاحتساب التلقائي لإجماليات الأبحاث.
   }
 
   /* ══════════ بنود القسم ب ══════════ */

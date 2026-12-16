@@ -32,7 +32,6 @@ import {
   EncouragingRoleArea,
 } from '../utils/encouraging-routes';
 import {
-  AWARD_KIND_META,
   AwardKind,
   filterByKind,
   isApplicationAwardClosed,
@@ -61,7 +60,6 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
     this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
 
   readonly awardKind: AwardKind = 'encouraging-science';
-  readonly meta = AWARD_KIND_META['encouraging-science'];
 
   applications: EncouragingApplication[] = [];
   filteredApplications: EncouragingApplication[] = [];
@@ -319,6 +317,12 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
     return isApplicationAwardClosed(app);
   }
 
+  /** تعديل المعلّق للمتقدم — نفس وجهة المسودة (صفحة التعديل) ونفس تعطيل إغلاق الجائزة. */
+  editApplication(app: EncouragingApplication): void {
+    if (!app._id || this.isAwardClosed(app)) return;
+    this.router.navigateByUrl(encouragingEditRoute(this.roleArea, app._id));
+  }
+
   viewApplication(app: EncouragingApplication): void {
     if (!app._id) return;
     if (app.status === 'draft' && !this.isAwardClosed(app)) {
@@ -329,11 +333,7 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
   }
 
   createNewApplication(): void {
-    if (this.roleArea !== 'applicant') {
-      this.router.navigate([`/${this.roleArea}/select-award`]);
-      return;
-    }
-    this.router.navigateByUrl(this.meta.applicantNewRoute);
+    this.router.navigate([`/${this.roleArea}/select-award`]);
   }
 
   canDelete(app: EncouragingApplication): boolean {

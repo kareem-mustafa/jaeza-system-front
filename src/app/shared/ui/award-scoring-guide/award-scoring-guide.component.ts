@@ -9,101 +9,49 @@ import { AwardKindKey } from '../../../core/award-form/award-kinds.config';
 import {
   AWARD_SCORING,
   AwardScoreConfig,
-  AwardScoreItem,
-  AwardScoreSection,
   COUNCIL_SCORE_TABLE,
-  ENCOURAGING_SCIENCE_QUARTILE_POINTS,
   ENCOURAGING_HUMAN_SCORING_DEFINITION,
-  ENCOURAGING_SCIENCE_ROLE_POINTS,
   INTERNATIONAL_SCORE_TABLE,
+  ScoringRule,
   SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE,
-  SUPERIORITY_HUMAN_ROLE_POINTS,
-  SUPERIORITY_SCIENCE_QUARTILE_POINTS,
-  SUPERIORITY_SCIENCE_ROLE_POINTS,
 } from '../../../core/award-form/award-scoring.config';
-import { awardFieldHints, categoryScoreHint } from '../../../core/award-form/award-field-hints.config';
 
-interface GuideItem extends AwardScoreItem {
-  detail: string;
-  maxLabel: string;
-}
-
-interface GuideSection {
+interface GuideItemView {
   key: string;
-  displayTitle: string;
-  max: number;
-  maxLabel: string;
-  tone: 'publishing' | 'activity';
-  items: GuideItem[];
-}
-
-interface InternationalRow {
-  id: string;
-  quartile: string;
-  roleLabel: string;
-  specialized: number;
-  general: number;
-}
-
-interface PointRow {
-  id: string;
   label: string;
-  points: number;
+  max: number;
+  note?: string;
+  rules: ReadonlyArray<ScoringRule>;
+  /** متوسط المحكّمين كنص جاهز، أو null إذا لم تُسمح رؤيته/لم يوجد. */
+  average: string | null;
 }
 
-const SECTION_LETTERS = ['أ', 'ب', 'ج'];
-const ROLE_LABELS: Readonly<Record<string, string>> = {
-  single: 'وحيد',
-  corresponding: 'مراسل',
-  participant: 'مشارك',
-  first_author: 'وحيد',
-  corresponding_author: 'مراسل',
-  other: 'مشارك',
-};
+interface GuideSectionView {
+  key: string;
+  title: string;
+  max: number;
+  items: GuideItemView[];
+}
 
-/** لاحقة الدرجة حسب العدد: 1 درجة، 2 درجتان، 3-10 درجات، وما زاد عنها درجة. */
-const degreeSuffix = (max: number): string =>
-  max === 1 ? 'درجة' : max === 2 ? 'درجتان' : max >= 3 && max <= 10 ? 'درجات' : 'درجة';
+type Pair = [number, number];
 
-const DEGREE_WORDS: Record<number, string> = {
-  0: 'صفر درجة',
-  1: 'درجة',
-  2: 'درجتان',
-  3: 'ثلاث درجات',
-  4: 'أربع درجات',
-  5: 'خمس درجات',
-  6: 'ست درجات',
-  7: 'سبع درجات',
-  8: 'ثماني درجات',
-  9: 'تسع درجات',
-  10: 'عشر درجات',
-  15: 'خمس عشرة درجة',
-  20: 'عشرون درجة',
-  25: 'خمس وعشرون درجة',
-  30: 'ثلاثون درجة',
-  35: 'خمس وثلاثون درجة',
-  40: 'أربعون درجة',
-  45: 'خمس وأربعون درجة',
-  60: 'ستون درجة',
-  100: 'مائة درجة',
-};
+interface InternationalRowView {
+  quartile: string;
+  single: Pair;
+  corresponding: Pair;
+  coauthor: Pair;
+}
 
-/** الدرجة مكتوبة بالعربية فقط (بدون أرقام) — والكسور غير النصفية ترجع برقمها للوضوح. */
-const degreeTextAr = (value: number): string => {
-  if (!Number.isFinite(value)) return '—';
-  const base = Math.floor(value);
-  const frac = Math.round((value - base) * 100) / 100;
-  const word = DEGREE_WORDS[base];
-  if (word === undefined) return `${value} ${value === 1 ? 'درجة' : 'درجات'}`;
-  if (frac === 0) return word;
-  if (frac === 0.5) return base === 0 ? 'نصف درجة' : `${word} ونصف`;
-  return `${value} درجات`;
-};
+const ROLE_COLUMNS = [
+  { key: 'single', label: 'باحث وحيد' },
+  { key: 'corresponding', label: 'باحث مُراسل' },
+  { key: 'coauthor', label: 'باحث مُشارك' },
+] as const;
 
 /**
- * قسم «كيفية احتساب وتقييم الدرجات» — عرض فقط.
+ * قسم «طريقة احتساب الدرجات» — عرض مرجعي فقط لكل الجوائز.
  * كل الأرقام تأتي من AWARD_SCORING وجداول الدرجات في award-scoring.config،
- * ولا يُكتب أي رقم درجة في القالب.
+ * ولا يُكتب أي رقم درجة في هذا المكوّن أو في القالب.
  */
 @Component({
   selector: 'app-award-scoring-guide',
@@ -114,291 +62,114 @@ const degreeTextAr = (value: number): string => {
 export class AwardScoringGuideComponent implements OnChanges {
   @Input({ required: true }) kind!: AwardKindKey;
   @Input() compact = false;
-  @Input() sectionId = 'sec-scoring-guide';
-  @Input() heading = 'كيفية احتساب وتقييم الدرجات';
+  @Input() sectionId = 'sec-scoring';
+  @Input() heading = 'طريقة احتساب الدرجات';
   /** متوسطات درجات المحكّمين لكل بند (بمفتاح البند) — تُعرض داخل بطاقة كل بند. */
-  @Input() averageByKey: Record<string, number | string> = {};
+  @Input() averageByKey: Record<string, number | string> | null = {};
 
   config: AwardScoreConfig | undefined;
-  sections: GuideSection[] = [];
-  totalEquation = '';
+  sections: GuideSectionView[] = [];
   isScientificPublishing = false;
 
-  showCouncilTable = false;
   councilRows: ReadonlyArray<{ band: string; specialized: number; general: number }> = [];
-  showInternationalTable = false;
-  internationalRows: InternationalRow[] = [];
-  encouragingHuman: typeof ENCOURAGING_HUMAN_SCORING_DEFINITION | undefined;
-  rolePointRows: PointRow[] = [];
-  explainLine = '';
-  combinedRows: Array<{ id: string; quartile: string; single: number; corresponding: number; coauthor: number }> = [];
-  showCombinedTable = false;
-  councilCapLine = '';
-  internationalCapLine = '';
-  showScienceTables = false;
-  scienceQuartileRows: PointRow[] = [];
-  scienceRoleRows: PointRow[] = [];
+  internationalRows: InternationalRowView[] = [];
+  roleColumns = ROLE_COLUMNS;
+  councilTableTitle = 'جدول أبحاث المجلس الأعلى للجامعات';
+  internationalTableTitle = 'جدول الأبحاث الدولية (الربع × الدور × التخصص)';
+  internationalNote = '';
 
   ngOnChanges(_changes: SimpleChanges): void {
     this.rebuild();
   }
 
-  trackSection = (_index: number, section: GuideSection): string => section.key;
-  trackItem = (_index: number, item: GuideItem): string => item.key;
-  trackRow = (_index: number, row: { id?: string; band?: string }): string => row.id ?? row.band ?? '';
-  trackByIndex = (index: number): number => index;
-
-  /** تفصيل احتساب البند مقسّمًا إلى أسطر مستقلة لعرض منظم. */
-  /** لفظ الدرجة المناسب للرقم: 1 درجة، 2 درجتان، 0.5 نصف درجة، غيرها درجات. */
-  /** نص الدرجة بالعربية فقط لاستخدامه في القالب. */
-  degreeText(value: number | string): string {
-    const n = typeof value === 'number' ? value : Number(value);
-    return Number.isFinite(n) ? degreeTextAr(n) : '—';
-  }
-
-  pointsWord(points: number): string {
-    if (points === 1) return 'درجة';
-    if (points === 2) return 'درجتان';
-    if (points === 0.5) return 'نصف درجة';
-    return 'درجات';
-  }
-
-  /** بنود تُعرض بمرجع لجدولها المرجعي أعلاه بدل تكرار أسطره داخل بطاقة البند. */
-  isRefItem(key: string): boolean {
-    return ['councilApprovedResearch', 'internationalResearchEvaluation', 'quartileScore', 'researchRoleScore'].includes(key);
-  }
-
-  detailLines(detail: string): string[] {
-    return String(detail || '')
-      .split('؛')
-      .map((line) => line.trim())
-      .filter(Boolean);
-  }
+  trackSection = (_index: number, section: GuideSectionView): string => section.key;
+  trackItem = (_index: number, item: GuideItemView): string => item.key;
+  trackRule = (index: number, rule: ScoringRule): string => `${index}-${rule.label}`;
+  trackQuartile = (_index: number, row: InternationalRowView): string => row.quartile;
+  trackBand = (_index: number, row: { band: string }): string => row.band;
 
   private rebuild(): void {
     const kind = this.kind;
     this.config = AWARD_SCORING[kind];
-    this.isScientificPublishing = kind === 'scientificPublishing';
-    if (!this.config) {
-      this.sections = [];
-      this.totalEquation = '';
-      return;
-    }
+    this.isScientificPublishing = kind === 'scientificPublishing' || !this.config?.sections.length;
 
-    const hints = awardFieldHints(kind);
-    this.sections = this.config.sections.map((section: AwardScoreSection, index: number) => ({
+    this.sections = (this.config?.sections ?? []).map((section) => ({
       key: section.key,
-      displayTitle: this.displayTitle(section, index),
+      title: section.title,
       max: section.max,
-      maxLabel: degreeTextAr(section.max),
-      tone: /publish|publication|council|international/i.test(section.key)
-        ? ('publishing' as const)
-        : ('activity' as const),
       items: section.items.map((item) => ({
-        ...item,
-        detail: this.detailFor(item, section, hints.councilResearch ? true : false),
-        maxLabel: degreeTextAr(item.max),
+        key: item.key,
+        label: item.label,
+        max: item.max,
+        note: item.note,
+        rules: item.rules ?? [],
+        average: this.averageFor(item.key),
       })),
     }));
-    this.totalEquation = `${this.config.sections.map((section) => section.max).join(' + ')} = ${this.config.total}`;
 
-    this.encouragingHuman = kind === 'encouragingHuman' ? ENCOURAGING_HUMAN_SCORING_DEFINITION : undefined;
-    if (this.encouragingHuman) {
-      const definition = this.encouragingHuman;
-      const roleLabels: Record<string, string> = {
-        single: 'باحث وحيد',
-        corresponding: 'باحث مُراسل',
-        coauthor: 'باحث مُشارك',
-      };
-      this.rolePointRows = Object.entries(definition.rolePoints).map(([roleKey, points]) => ({
-        id: roleKey,
-        label: roleLabels[roleKey] ?? roleKey,
-        points,
-      }));
-      const councilItem = definition.sections[0].items[0];
-      const internationalItem = definition.sections[0].items[1];
-      this.councilCapLine = `بحد أقصى ${councilItem.max} درجة وبحد أقصى ${definition.researchCap.council} أبحاث`;
-      this.internationalCapLine = `بحد أقصى ${internationalItem.max} درجة وبحد أقصى ${definition.researchCap.international} أبحاث`;
-    } else {
-      this.rolePointRows = [];
-      this.councilCapLine = '';
-      this.internationalCapLine = '';
+    this.buildTables();
+  }
+
+  private averageFor(key: string): string | null {
+    const source = this.averageByKey;
+    if (!source || typeof source !== 'object' || !(key in source)) return null;
+    const raw = source[key];
+    if (raw === null || raw === undefined || raw === '') return null;
+    const value = typeof raw === 'number' ? raw : Number(raw);
+    if (!Number.isFinite(value)) return null;
+    return String(Math.round(value * 100) / 100);
+  }
+
+  private buildTables(): void {
+    const kind = this.kind;
+    this.councilRows = [];
+    this.internationalRows = [];
+    this.internationalNote = '';
+
+    if (kind === 'superiorityHuman' || kind === 'encouragingHuman' || kind === 'appreciationHuman') {
+      this.councilRows = COUNCIL_SCORE_TABLE;
     }
 
-    // درجات دور الباحث تظهر أيضًا في التفوق الإنساني والتقديرية الإنسانية
-    if (!this.encouragingHuman && (kind === 'superiorityHuman' || kind === 'appreciationHuman')) {
-      const roleLabels: Record<string, string> = {
-        single: 'باحث وحيد',
-        corresponding: 'باحث مُراسل',
-        coauthor: 'باحث مُشارك',
-        'وحيد': 'باحث وحيد',
-        'مراسل': 'باحث مُراسل',
-        'مشارك': 'باحث مُشارك',
-      };
-      const pointsByKind: Record<string, number> =
-        kind === 'superiorityHuman'
-          ? (Object.fromEntries(
-              Object.entries(SUPERIORITY_HUMAN_ROLE_POINTS).map(([k, v]) => [
-                k === 'وحيد' ? 'single' : k === 'مراسل' ? 'corresponding' : 'coauthor',
-                v,
-              ]),
-            ) as Record<string, number>)
-          : { single: 2, corresponding: 1, coauthor: 0.5 };
-      this.rolePointRows = Object.entries(pointsByKind).map(([roleKey, points]) => ({
-        id: roleKey,
-        label: roleLabels[roleKey] ?? roleKey,
-        points,
-      }));
-    }
-
-    // سطور توضيحية لحدود الأبحاث وعلاقة درجة البحث بدرجة دور الباحث
     if (kind === 'superiorityHuman') {
-      this.councilCapLine = 'بحد أقصى 20 درجة — بحد أقصى 4 أبحاث (آخر 5 سنوات)';
-      this.internationalCapLine = 'بحد أقصى 35 درجة — بحد أقصى 5 أبحاث (آخر 5 سنوات)';
-      this.explainLine =
-        'قيم جدول الأبحاث الدولية شاملة درجة دور الباحث (وحيد درجتان، مراسل درجة، مشارك نصف درجة) مضافةً إلى درجة الربع والتخصص — أي إنها الدرجة النهائية للبحث الواحد.';
-    } else if (kind === 'appreciationHuman') {
-      this.councilCapLine = 'ضمن 35 درجة للنشر العلمي (مجلس + دولي)';
-      this.internationalCapLine = 'بحد أقصى 7 أبحاث إجمالًا (مجلس + دولي) — 35 درجة';
-      this.explainLine =
-        'جدول النشر العلمي يجمع أبحاث المجلس الأعلى والأبحاث الدولية بحد إجمالي 35 درجة و7 أبحاث كحد أقصى؛ وقيم جدول الدولي لكل بحث تشمل أثر دور الباحث كما في سطر درجات الدور أعلاه.';
-    } else if (kind === 'encouragingHuman') {
-      this.explainLine =
-        'قيم جدول الأبحاث الدولية نهائية لكل بحث (الربع × دور الباحث × تخصص المجلة)؛ وسطر «درجات دور الباحث» أعلاه يوضح وزن الدور داخل هذه الدرجة (وحيد درجتان، مراسل درجة، مشارك نصف درجة).';
-    } else if (kind === 'superiority' || kind === 'encouraging') {
-      this.explainLine =
-        'درجة البحث الواحد = درجة الربع (حسب تصنيف Web of Science) + درجة دور الباحث — والجدول التالي يعرض الإجمالي لكل ربع ودور.';
-    } else {
-      this.explainLine = '';
-    }
-
-    // جدول إجمالي البحث الواحد للجوائز العلمية (ربع + دور)
-    if (kind === 'superiority' || kind === 'encouraging') {
-      const quartilePoints =
-        kind === 'encouraging' ? ENCOURAGING_SCIENCE_QUARTILE_POINTS : SUPERIORITY_SCIENCE_QUARTILE_POINTS;
-      const rolePoints =
-        kind === 'encouraging' ? ENCOURAGING_SCIENCE_ROLE_POINTS : SUPERIORITY_SCIENCE_ROLE_POINTS;
-      this.showCombinedTable = true;
-      this.combinedRows = Object.entries(quartilePoints).map(([qKey, qPoints]) => ({
-        id: qKey,
-        quartile: qKey.toUpperCase(),
-        single: qPoints + (rolePoints['first_author'] ?? 0),
-        corresponding: qPoints + (rolePoints['corresponding_author'] ?? 0),
-        coauthor: qPoints + (rolePoints['other'] ?? 0),
-      }));
-    } else {
-      this.showCombinedTable = false;
-      this.combinedRows = [];
-    }
-
-    this.showCouncilTable = !!hints.councilResearch;
-    this.councilRows = this.encouragingHuman ? this.encouragingHuman.councilTable : COUNCIL_SCORE_TABLE;
-    this.buildInternationalRows();
-    this.buildScienceRows();
-  }
-
-  private displayTitle(section: AwardScoreSection, index: number): string {
-    const title = section.title;
-    const letterMatch = title.match(/^([أبج])(?:-\d+)?\s*[-–—]?\s*/);
-    const stripped = letterMatch ? title.slice(letterMatch[0].length) : title;
-    const letter =
-      letterMatch?.[1] ??
-      (this.kind === 'encouragingHuman' && index === 1
-        ? 'ج'
-        : SECTION_LETTERS[index] ?? '');
-    return letter ? `${letter}- ${stripped}` : stripped;
-  }
-
-  private detailFor(item: AwardScoreItem, section: AwardScoreSection, hasCouncil: boolean): string {
-    if (item.key === 'councilApprovedResearch') return 'حسب جدول المجلس الأعلى أعلاه';
-    if (item.key === 'internationalResearchEvaluation') return 'حسب جدول الأبحاث الدولية أعلاه';
-    if (item.key === 'quartileScore') return 'حسب جدول الربع أعلاه';
-    if (item.key === 'researchRoleScore') return 'حسب جدول درجة الدور أعلاه';
-    if (item.key === 'scientificPublishing') {
-      return hasCouncil
-        ? 'حسب جدولَي المجلس الأعلى والأبحاث الدولية أعلاه'
-        : 'حسب جداول الأبحاث أعلاه';
-    }
-    void section;
-    return categoryScoreHint(this.kind, item.key).detail;
-  }
-
-  private buildInternationalRows(): void {
-    if (this.encouragingHuman) {
-      const roleLabels: Record<string, string> = {
-        single: 'باحث وحيد',
-        corresponding: 'باحث مُراسل',
-        coauthor: 'باحث مُشارك',
-      };
-      this.showInternationalTable = true;
-      this.internationalRows = this.encouragingHuman.internationalTable.map((row) => ({
-        id: `${row.quarter}-${row.role}`,
-        quartile: row.quarter,
-        roleLabel: roleLabels[row.role] ?? row.role,
-        specialized: row.specialized,
-        general: row.general,
-      }));
-      return;
-    }
-    if (this.kind === 'superiorityHuman') {
-      this.showInternationalTable = true;
-      this.internationalRows = (
-        Object.entries(SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE) as unknown as Array<
-          [string, Record<string, [number, number]>]
-        >
-      ).flatMap(([quartile, roles]) =>
-        Object.entries(roles).map(([role, [specialized, general]]) => ({
-          id: `${quartile}-${role}`,
-          quartile: quartile.toUpperCase(),
-          roleLabel: role,
-          specialized,
-          general,
-        })),
+      this.internationalRows = this.rowsFromPairs(
+        SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE as unknown as Record<string, Record<string, Pair>>,
       );
       return;
     }
-    if (this.kind === 'superiority' || this.kind === 'encouraging' || this.kind === 'appreciation') {
-      this.showInternationalTable = false;
-      this.internationalRows = [];
+
+    if (kind === 'encouragingHuman') {
+      const table = ENCOURAGING_HUMAN_SCORING_DEFINITION.internationalTable;
+      const quartiles = Array.from(new Set(table.map((row) => row.quarter)));
+      this.internationalRows = quartiles.map((quarter) => {
+        const pairOf = (role: string): Pair => {
+          const found = table.find((row) => row.quarter === quarter && row.role === role);
+          return [found?.specialized ?? 0, found?.general ?? 0];
+        };
+        return {
+          quartile: quarter,
+          single: pairOf('single'),
+          corresponding: pairOf('corresponding'),
+          coauthor: pairOf('coauthor'),
+        };
+      });
+      this.councilRows = ENCOURAGING_HUMAN_SCORING_DEFINITION.councilTable;
       return;
     }
-    this.showInternationalTable = true;
-    this.internationalRows = (
-      Object.entries(INTERNATIONAL_SCORE_TABLE) as unknown as Array<
-        [string, Record<string, [number, number]>]
-      >
-    ).flatMap(([quartile, roles]) =>
-      Object.entries(roles).map(([role, [specialized, general]]) => ({
-        id: `${quartile}-${role}`,
-        quartile: quartile.toUpperCase(),
-        roleLabel: ROLE_LABELS[role] ?? role,
-        specialized,
-        general,
-      })),
-    );
+
+    if (kind === 'appreciationHuman') {
+      this.internationalRows = this.rowsFromPairs(
+        INTERNATIONAL_SCORE_TABLE as unknown as Record<string, Record<string, Pair>>,
+      );
+      this.internationalNote = 'قيم الجدول شاملة درجة دور الباحث (وحيد / مراسل / مشارك) حسب تخصص المجلة.';
+    }
   }
 
-  private buildScienceRows(): void {
-    if (this.kind !== 'superiority' && this.kind !== 'encouraging') {
-      this.showScienceTables = false;
-      this.scienceQuartileRows = [];
-      this.scienceRoleRows = [];
-      return;
-    }
-    const quartilePoints =
-      this.kind === 'encouraging' ? ENCOURAGING_SCIENCE_QUARTILE_POINTS : SUPERIORITY_SCIENCE_QUARTILE_POINTS;
-    const rolePoints =
-      this.kind === 'encouraging' ? ENCOURAGING_SCIENCE_ROLE_POINTS : SUPERIORITY_SCIENCE_ROLE_POINTS;
-    this.showScienceTables = true;
-    this.scienceQuartileRows = Object.entries(quartilePoints).map(([key, points]) => ({
-      id: key,
-      label: key.toUpperCase(),
-      points,
-    }));
-    this.scienceRoleRows = Object.entries(rolePoints).map(([key, points]) => ({
-      id: key,
-      label: ROLE_LABELS[key] ?? key,
-      points,
+  private rowsFromPairs(table: Record<string, Record<string, Pair>>): InternationalRowView[] {
+    return Object.entries(table).map(([quartile, roles]) => ({
+      quartile: quartile.toUpperCase(),
+      single: roles['single'],
+      corresponding: roles['corresponding'],
+      coauthor: roles['coauthor'] ?? roles['participant'],
     }));
   }
 }

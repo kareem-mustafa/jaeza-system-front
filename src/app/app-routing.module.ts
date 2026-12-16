@@ -1,4 +1,4 @@
-﻿import { NgModule } from '@angular/core';
+import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
 // Auth
@@ -213,9 +213,9 @@ const routes: Routes = [
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: PrizeScientificPublishingComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -227,14 +227,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -250,14 +250,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: ':id',
@@ -274,14 +274,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -292,19 +292,19 @@ const routes: Routes = [
           {
             path: '',
             component: HumanSuperiorityMyApplicationsComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: 'new',
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: ':id',
@@ -321,14 +321,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -339,24 +339,24 @@ const routes: Routes = [
           {
             path: '',
             component: HumanAppreciationMyApplicationsComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: 'new',
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: ':id',
             component: HumanAppreciationApplicationDetailsComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -368,14 +368,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -386,19 +386,19 @@ const routes: Routes = [
           {
             path: '',
             component: HumanEncouragingMyApplicationsComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: 'new',
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: ':id',
@@ -415,14 +415,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -433,19 +433,19 @@ const routes: Routes = [
           {
             path: '',
             component: AppreciationMyApplicationsComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: 'new',
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: ':id',
@@ -462,14 +462,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
         ],
       },
@@ -485,14 +485,14 @@ const routes: Routes = [
           {
             path: 'new',
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
             canActivate: [awardOpenGuard],
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard, awardOpenGuard],
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'applicant' },
-            canActivate: [awardOpenGuard],
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'applicant' },
           },
           {
             path: ':id',
@@ -541,6 +541,12 @@ const routes: Routes = [
 
       { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },
+      // تفاصيل الجائزة (قراءة فقط للإدارة) — وجهة إشعار فتح جائزة جديدة
+      {
+        path: 'award-details',
+        component: PrizeAwardDetailsComponent,
+        data: { roleArea: 'admin' },
+      },
 
       { path: 'awards', children: AWARD_ROUTES },
 
@@ -695,6 +701,12 @@ const routes: Routes = [
 
       { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },
+      // تفاصيل الجائزة (قراءة فقط لرئيس اللجنة) — وجهة إشعار فتح جائزة جديدة
+      {
+        path: 'award-details',
+        component: PrizeAwardDetailsComponent,
+        data: { roleArea: 'supervisor' },
+      },
 
       { path: 'awards', children: AWARD_ROUTES },
 
@@ -709,7 +721,7 @@ const routes: Routes = [
           {
             path: ':id',
             component: PrizeApplicationDetailsComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
         ],
       },
@@ -721,17 +733,18 @@ const routes: Routes = [
           {
             path: '',
             component: SuperiorityListComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id',
             component: SuperiorityApplicationDetailsComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
         ],
       },
@@ -743,17 +756,18 @@ const routes: Routes = [
           {
             path: '',
             component: HumanSuperiorityListComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id',
             component: HumanSuperiorityApplicationDetailsComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
         ],
       },
@@ -765,12 +779,13 @@ const routes: Routes = [
           {
             path: '',
             component: HumanAppreciationListComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id',
@@ -787,12 +802,13 @@ const routes: Routes = [
           {
             path: '',
             component: HumanEncouragingListComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id',
@@ -809,17 +825,18 @@ const routes: Routes = [
           {
             path: '',
             component: AppreciationListComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id',
             component: AppreciationApplicationDetailsComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
         ],
       },
@@ -831,12 +848,13 @@ const routes: Routes = [
           {
             path: '',
             component: EncouragingListComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'supervisor' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'supervisor' },
           },
           {
             path: ':id',
@@ -931,7 +949,7 @@ const routes: Routes = [
       {
         path: 'grievances',
         component: GrievanceListComponent,
-        data: { scope: 'assigned' },
+        data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  scope: 'assigned' },
       },
       {
         path: 'my-grievances',
@@ -946,7 +964,7 @@ const routes: Routes = [
       {
         path: 'my-applications',
         component: PrizeMyApplicationsComponent,
-        data: { roleArea: 'judge' },
+        data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
       },
       {
         path: 'award-details',
@@ -960,7 +978,7 @@ const routes: Routes = [
           {
             path: '',
             component: PrizeScientificPublishingComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: 'new',
@@ -970,17 +988,18 @@ const routes: Routes = [
           {
             path: ':id/details',
             component: PrizeApplicationDetailsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id',
             component: PrizeScientificPublishingComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: PrizeScientificPublishingComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -993,12 +1012,13 @@ const routes: Routes = [
           {
             path: '',
             component: SuperiorityMyApplicationsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id',
@@ -1008,7 +1028,7 @@ const routes: Routes = [
           {
             path: ':id/evaluate',
             component: SuperiorityEvaluationComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1019,12 +1039,13 @@ const routes: Routes = [
           {
             path: 'new',
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1037,23 +1058,24 @@ const routes: Routes = [
           {
             path: '',
             component: HumanSuperiorityMyApplicationsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id',
             component: HumanSuperiorityApplicationDetailsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           // ⚠️ يُعرَّف بعد `:id` كي لا يبتلع هذا المسار مسار `evaluate`
           {
             path: ':id/evaluate',
             component: HumanSuperiorityEvaluationComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1064,12 +1086,13 @@ const routes: Routes = [
           {
             path: 'new',
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanSuperiorityApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1082,12 +1105,13 @@ const routes: Routes = [
           {
             path: '',
             component: HumanAppreciationMyApplicationsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id',
@@ -1098,7 +1122,7 @@ const routes: Routes = [
           {
             path: ':id/evaluate',
             component: HumanAppreciationEvaluationComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1109,12 +1133,13 @@ const routes: Routes = [
           {
             path: 'new',
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1127,23 +1152,24 @@ const routes: Routes = [
           {
             path: '',
             component: HumanEncouragingMyApplicationsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id',
             component: HumanEncouragingApplicationDetailsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           // ⚠️ يُعرَّف بعد `:id` كي لا يبتلع هذا المسار مسار `evaluate`
           {
             path: ':id/evaluate',
             component: HumanEncouragingEvaluationComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1154,12 +1180,13 @@ const routes: Routes = [
           {
             path: 'new',
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: HumanEncouragingApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1171,12 +1198,13 @@ const routes: Routes = [
           {
             path: '',
             component: AppreciationMyApplicationsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id',
@@ -1186,7 +1214,7 @@ const routes: Routes = [
           {
             path: ':id/evaluate',
             component: AppreciationEvaluationComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1197,12 +1225,13 @@ const routes: Routes = [
           {
             path: 'new',
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1211,7 +1240,7 @@ const routes: Routes = [
       {
         path: 'appreciation-judge-applications',
         component: AppreciationJudgeApplicationsComponent,
-        data: { roleArea: 'judge' },
+        data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
       },
 
       // ==================== Encouraging (Judge) ====================
@@ -1221,12 +1250,13 @@ const routes: Routes = [
           {
             path: '',
             component: EncouragingMyApplicationsComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id',
@@ -1236,7 +1266,7 @@ const routes: Routes = [
           {
             path: ':id/evaluate',
             component: EncouragingEvaluationComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },
@@ -1247,12 +1277,13 @@ const routes: Routes = [
           {
             path: 'new',
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
           {
             path: ':id/edit',
+            canActivate: [RoleGuard],
             component: EncouragingApplicationFormComponent,
-            data: { roleArea: 'judge' },
+            data: { roles: ['applicant', 'judge', 'supervisor'], adminEditRedirect: true,  roleArea: 'judge' },
           },
         ],
       },

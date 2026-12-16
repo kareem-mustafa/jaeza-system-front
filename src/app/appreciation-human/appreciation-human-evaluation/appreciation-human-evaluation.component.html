@@ -103,7 +103,6 @@
               <span class="he-max-chip">الدرجة العظمى للبحث: <strong class="he-num">{{ researchTotalMax(row.formIndex, isCouncil) }}</strong></span>
               <span class="he-max-chip" *ngIf="isResearchCounted(row.formIndex)">محتسب ضمن أفضل 7 أبحاث</span>
               <span class="he-max-chip" *ngIf="!isResearchCounted(row.formIndex)">خارج الحساب (يُحتسب أفضل 7 أبحاث فقط من آخر 5 سنوات)</span>
-              <p class="he-criterion-hint he-hint--derived" *ngIf="researchDerivedReason(row.formIndex)">{{ researchDerivedReason(row.formIndex) }}</p>
             </div>
 
             <div class="he-score-cell">
@@ -268,7 +267,6 @@
                 <span class="he-quantity-chip" *ngIf="quantityOf(bGroup.key, criterion.path) !== null">
                   المُحتسب من الطلب: <strong class="he-num">{{ quantityOf(bGroup.key, criterion.path) }}</strong>
                 </span>
-                <p class="he-criterion-hint he-hint--derived" *ngIf="derivedReason(bGroup.key, criterion.path)">{{ derivedReason(bGroup.key, criterion.path) }}</p>
                 <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(bGroup.key, criterion.path) }}</strong></span>
               </div>
               <div class="he-score-cell">
@@ -364,7 +362,6 @@
                 <span class="he-quantity-chip" *ngIf="quantityOf(cGroup.key, criterion.path) !== null">
                   المُحتسب من الطلب: <strong class="he-num">{{ quantityOf(cGroup.key, criterion.path) }}</strong>
                 </span>
-                <p class="he-criterion-hint he-hint--derived" *ngIf="derivedReason(cGroup.key, criterion.path)">{{ derivedReason(cGroup.key, criterion.path) }}</p>
                 <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(cGroup.key, criterion.path) }}</strong></span>
               </div>
               <div class="he-score-cell">

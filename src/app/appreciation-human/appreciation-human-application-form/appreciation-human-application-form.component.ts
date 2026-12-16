@@ -556,10 +556,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
    * (نفس تحقق التقديم كاملاً) + تفعيل إقرار المتقدم بصحة البيانات.
    */
   get canSaveDraft(): boolean {
-    if (this.previewMode || this.saving || !this.hasAwardId) return false;
-    if (!this.isManagerEdit && !this.declarationAccepted) return false;
-    if (this.publishedWorksProofErrors().length > 0) return false;
-    return this.saveEditErrors().length === 0;
+    return !this.previewMode && !this.saving && this.hasAwardId;
   }
 
   get canSubmitFinal(): boolean {
@@ -2723,10 +2720,10 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       return;
     }
 
-    if (!this.canSaveDraft) {
+    if (this.previewMode || !this.hasAwardId) {
       this.notificationService.showError(
-        'أكمل جميع البيانات المطلوبة وفعّل إقرار صحة البيانات قبل الحفظ.',
-        'بيانات ناقصة',
+        'لم يتم تحديد الجائزة الفرعية. افتح الطلب من صفحة الجوائز الفرعية بالضغط على «تقديم».',
+        'تعذّر حفظ المسودة',
       );
       this.cdr.markForCheck();
       return;

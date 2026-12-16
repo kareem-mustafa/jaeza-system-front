@@ -17,6 +17,7 @@ export class AttachmentCardComponent {
   @Input() loading = false;
 
   @Output() view = new EventEmitter<void>();
+  @Output() download = new EventEmitter<void>();
 
   get icon(): string {
     return this.isImage ? 'fa-file-image' : 'fa-file-pdf';

@@ -381,7 +381,7 @@ export class AppreciationApplicationDetailsComponent
         ? this.service.getEvaluationSummary(appId).pipe(
             catchError((err) => {
               if (!isErrorPresentedGlobally(err)) {
-                this.summaryError = getComponentErrorMessage(err, 'تعذر تحميل ملخص التقييمات');
+                this.summaryError = getComponentErrorMessage(err, 'تعذّر تحميل ملخص التقييمات');
               }
               return of(null);
             }),
@@ -403,7 +403,7 @@ export class AppreciationApplicationDetailsComponent
           const reports$ = wantsReports
             ? this.reportsService.getReportsByApplication(appId).pipe(
                 catchError((err) => {
-                  this.reportsError = getComponentErrorMessage(err, 'فشل تحميل تقارير الطلب');
+                  this.reportsError = getComponentErrorMessage(err, 'تعذّر تحميل تقارير الطلب. أعد المحاولة.');
                   return of(null);
                 }),
               )
@@ -447,7 +447,7 @@ export class AppreciationApplicationDetailsComponent
           setTimeout(() => this.setupScrollSpy(), 0);
         },
         error: (err) => {
-          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
+          this.error = getComponentErrorMessage(err, 'تعذّر تحميل بيانات الطلب. تحقّق من الاتصال ثم أعد المحاولة.');
           this.cdr.markForCheck();
         },
       });
@@ -632,7 +632,7 @@ export class AppreciationApplicationDetailsComponent
       return true;
     }
 
-    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
+    if (this.currentRole === 'supervisor') {
       return true;
     }
 
@@ -648,6 +648,34 @@ export class AppreciationApplicationDetailsComponent
   /** للتوافق مع أي استخدام قديم. */
   get canEdit(): boolean {
     return this.canEditApplication;
+  }
+
+  /** زر تعديل المتقدم (صاحب الطلب): نفس حالة الكارت — ظاهر في draft/pending ومعطّل عند إغلاق الجائزة. */
+  get applicantEditVisible(): boolean {
+    return !!this.application && this.isOwner && this.isInEditableStatus;
+  }
+
+  get showEditButton(): boolean {
+    return this.applicantEditVisible || this.canEditApplication;
+  }
+
+  get editButtonDisabled(): boolean {
+    return this.applicantEditVisible && this.isAwardClosed;
+  }
+
+  get editButtonReason(): string {
+    if (!this.applicantEditVisible || !this.editButtonDisabled) return '';
+    return 'لا يمكن التعديل: باب التقديم مغلق حالياً';
+  }
+
+  get editButtonLabel(): string {
+    if (!this.applicantEditVisible) return 'تعديل البيانات';
+    return this.isDraft ? 'استكمال الطلب' : 'تعديل الطلب';
+  }
+
+  /** أيقونة المتقدم تطابق الكارت: استكمال للمسودة وقلم للتعديل. */
+  get editButtonIcon(): string {
+    return this.applicantEditVisible && this.isDraft ? 'fa-file-arrow-up' : 'fa-pen';
   }
 
   get allowedActions(): ApplicationActions {
@@ -774,7 +802,7 @@ export class AppreciationApplicationDetailsComponent
           setTimeout(() => this.setupScrollSpy(), 0);
         },
         error: (err) => {
-          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
+          this.error = getComponentErrorMessage(err, 'تعذّر تحميل بيانات الطلب. تحقّق من الاتصال ثم أعد المحاولة.');
           this.cdr.markForCheck();
         },
       });
@@ -833,7 +861,6 @@ export class AppreciationApplicationDetailsComponent
     this.newStatus =
       this.availableStatusOptions[0]?.value ??
       (this.application.status as AppreciationStatus);
-    this.statusReason = this.application.statusReason || '';
     this.showStatusModal = true;
     this.cdr.markForCheck();
   }
@@ -882,7 +909,6 @@ export class AppreciationApplicationDetailsComponent
       .updateApplicationStatus({
         applicationId: this.applicationId,
         status: this.newStatus,
-        reason: this.statusReason.trim() || undefined,
       })
       .pipe(
         takeUntil(this.destroy$),
@@ -1417,7 +1443,7 @@ export class AppreciationApplicationDetailsComponent
           if (!isErrorPresentedGlobally(err)) {
             this.summaryError = getComponentErrorMessage(
               err,
-              'تعذر تحميل ملخص التقييمات',
+              'تعذّر تحميل ملخص التقييمات',
             );
           }
           this.cdr.markForCheck();
@@ -1608,7 +1634,7 @@ private loadApplicationReports(): void {
         error: (err) => {
           this.reportsError = getComponentErrorMessage(
             err,
-            'فشل تحميل تقارير الطلب',
+            'تعذّر تحميل تقارير الطلب. أعد المحاولة.',
           );
           this.cdr.markForCheck();
         },
@@ -1636,8 +1662,23 @@ private loadApplicationReports(): void {
     return this.formatDateTime(raw);
   }
 
+  private reportOpenErrorMessage(err: unknown): string {
+    const source = err as { status?: number; statusCode?: number; code?: string; error?: { code?: string } } | null;
+    const code = source?.code ?? source?.error?.code;
+    const status = Number(source?.status ?? source?.statusCode);
+    if (status === 404 || code === 'FILE_NOT_FOUND') {
+      return 'التقرير غير موجود على الخادم. أعد إنشاء التقرير ثم حاول مرة أخرى.';
+    }
+    return 'تعذّر فتح التقرير. أعد المحاولة.';
+  }
+
   viewStoredReport(report: Report): void {
-    if (!report?._id) return;
+    if (!this.canSeeReports) return;
+    if (!report?._id) {
+      this.notificationService.showError('عذرًا، يجب إنشاء تقرير قبل العرض.');
+      this.cdr.markForCheck();
+      return;
+    }
     this.fileService
       .fetchReportViewBlob({ id: report._id })
       .pipe(takeUntil(this.destroy$))
@@ -1647,7 +1688,7 @@ private loadApplicationReports(): void {
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
             this.notificationService.showError(
-              getComponentErrorMessage(err, 'فشل عرض التقرير'),
+              this.reportOpenErrorMessage(err),
             );
           }
           this.cdr.markForCheck();
@@ -1658,7 +1699,7 @@ private loadApplicationReports(): void {
   deleteStoredReport(report: Report): void {
     if (!report?._id || this.deletingReportId) return;
 
-    this.confirmationService.confirmAction('deleteReport').then((confirmed) => {
+    this.confirmationService.confirm('سيتم حذف هذا التقرير نهائيًا. هل تريد المتابعة؟', { title: 'حذف التقرير', confirmText: 'حذف', cancelText: 'إلغاء' }).then((confirmed) => {
       if (!confirmed) return;
       this.deletingReportId = report._id;
       this.cdr.markForCheck();
@@ -1675,7 +1716,7 @@ private loadApplicationReports(): void {
         .subscribe({
           next: (res) => {
             this.notificationService.showSuccess(
-              res?.message || 'تم حذف التقرير بنجاح',
+              res?.message || 'تم حذف التقرير.',
               'تم بنجاح',
             );
             this.loadApplicationReports();
@@ -1683,7 +1724,7 @@ private loadApplicationReports(): void {
           error: (err) => {
             if (!isErrorPresentedGlobally(err)) {
               this.notificationService.showError(
-                getComponentErrorMessage(err, 'فشل حذف التقرير'),
+                getComponentErrorMessage(err, 'تعذّر حذف التقرير. أعد المحاولة.'),
               );
             }
             this.cdr.markForCheck();
@@ -1763,7 +1804,7 @@ private loadApplicationReports(): void {
     }
     if (!isErrorPresentedGlobally(err)) {
       this.notificationService.showError(
-        getComponentErrorMessage(err, 'فشل إنشاء التقرير'),
+        getComponentErrorMessage(err, 'تعذّر إنشاء التقرير. أعد المحاولة.'),
       );
     }
   }
@@ -1857,7 +1898,7 @@ private loadApplicationReports(): void {
           if (isErrorPresentedGlobally(err)) {
             this.attachmentError = null;
           } else {
-            this.attachmentError = await this.fileService.parseBlobError(err);
+            this.attachmentError = (await this.fileService.parseBlobError(err)) || 'تعذّر تنزيل الملف. أعد المحاولة.';
           }
           this.cdr.markForCheck();
         },
@@ -1881,7 +1922,7 @@ private loadApplicationReports(): void {
         error: async (err) => {
           this.attachmentLoading[url] = false;
           if (!isErrorPresentedGlobally(err)) {
-            this.attachmentError = await this.fileService.parseBlobError(err);
+            this.attachmentError = (await this.fileService.parseBlobError(err)) || 'تعذّر تنزيل الملف. أعد المحاولة.';
           }
           this.cdr.markForCheck();
         },
@@ -1990,7 +2031,7 @@ private loadApplicationReports(): void {
       this.isJudgeNotApplicant && !this.canViewEvaluationSummary;
 
     // المحكّم الذي لا يرى ملخّص التقييمات يجب أن يرى درجته الشخصية فقط.
-    if (isPrivateJudge) {
+    if (isPrivateJudge && !this.isJudgingFinished) {
       const own = this.myEvaluationView?.finalScore;
       return own !== null && own !== undefined && Number.isFinite(Number(own))
         ? this.round2(Number(own))
@@ -2445,6 +2486,31 @@ private loadApplicationReports(): void {
 
   // ─────────────────────────────── التنقل الجانبي ──────────────────
   /** روابط التنقل الجانبي (sticky) — تعرض الأقسام الموجودة فعليًا فقط. */
+  get isJudgingFinished(): boolean {
+    return ['evaluated', 'finished'].includes(String((this.application as any)?.status || ''));
+  }
+
+  isOwnJudge(judgeId?: string | null): boolean {
+    if (!judgeId) return false;
+    const user = this.authService.getCurrentUser() as any;
+    const myId = String(user?.id || '');
+    const myEmail = String(user?.email || '').toLowerCase();
+    const judge = this.getJudges().find((j: any) => String(j.id) === String(judgeId)) as any;
+    return String(judgeId) === myId || (!!myEmail && String(judge?.email || '').toLowerCase() === myEmail);
+  }
+
+  get judgeFinalScoreRows(): Array<{ judgeId: string; judgeName: string; finalScore: number | string | null; status: string }> {
+    if (this.currentRole !== 'judge' || !this.isJudgingFinished) return [];
+    const rows = (this.evaluationSummary as any)?.judgeFinalScores;
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  judgeFinalScoreFor(judgeId?: string | null): string {
+    const row = this.judgeFinalScoreRows.find((r) => String(r.judgeId) === String(judgeId));
+    if (!row || row.finalScore === null || row.finalScore === undefined) return '—';
+    return String(row.finalScore);
+  }
+
   get navLinks(): Array<{
     id: string;
     label: string;
@@ -2457,27 +2523,17 @@ private loadApplicationReports(): void {
       label: string;
       icon: string;
       count: number | null;
-    group?: boolean;
+      group?: boolean;
     }> = [
-      {
-        id: 'sec-overview',
-        label: 'لوحة النتيجة',
-        icon: 'fa-medal',
-        count: null,
-      },
-      {
-        id: 'sec-applicant',
-        label: 'البيانات الشخصية والأكاديمية',
-        icon: 'fa-id-card',
-        count: null,
-      },
+      { id: 'sec-overview', label: 'لوحة النتيجة', icon: 'fa-medal', count: null },
+      { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-id-card', count: null },
     ];
     if (this.canViewJudgeSections) {
       links.push({
         id: 'sec-judges',
         label: this.currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات',
         icon: 'fa-user-tie',
-        count: this.currentRole === 'judge' ? null : this.visibleJudges.length,
+        count: this.currentRole === 'judge' ? null : this.getJudges().length,
       });
     }
     if (this.showReportsSection) {
@@ -2488,21 +2544,16 @@ private loadApplicationReports(): void {
         count: this.applicationReports.length,
       });
     }
-    links.push(
-      {
-        id: 'sec-scoring',
-        label: 'طريقة احتساب الدرجات',
-        icon: 'fa-chart-pie',
-        count: null,
-      },
-      { id: '__group__', label: 'بيانات الطلب', icon: '', count: null, group: true },
-      {
-        id: 'sec-research',
-        label: 'النشر العلمي الدولي',
-        icon: 'fa-chart-line',
-        count: null,
-      },
-    );
+    if (this.canViewEvaluations || this.currentRole === 'judge' || this.currentRole === 'applicant') {
+      links.push({ id: 'sec-scoring', label: 'طريقة احتساب الدرجات', icon: 'fa-chart-pie', count: null });
+    }
+    links.push({ id: '__group__', label: 'بيانات الطلب', icon: '', count: null, group: true });
+    links.push({
+      id: 'sec-research',
+      label: 'البحوث والنشر العلمي',
+      icon: 'fa-book-open',
+      count: null,
+    });
     if (this.hasScientificActivity) {
       links.push({
         id: 'sec-activity',
@@ -2527,6 +2578,7 @@ private loadApplicationReports(): void {
         count: this.getAdministrativePositions().length,
       });
     }
+    links.push({ id: 'sec-summary', label: 'ملخص الدرجات والنتيجة', icon: 'fa-scale-balanced', count: null });
     if (this.getStatusHistory().length) {
       links.push({
         id: 'sec-history',
@@ -2611,8 +2663,10 @@ private loadApplicationReports(): void {
 
   /** تقييم محكّم معيّن لعرضه داخل كارت المحكّم نفسه. */
   evaluationForJudge(judgeId: string): AppreciationEvaluationView | null {
-    // المحكّم يرى تقييمه هو فقط (كارته وحدها معروضة)
-    if (this.currentRole === 'judge') return this.myEvaluationView;
+    // المحكّم يرى تقييمه هو فقط قبل انتهاء التحكيم؛ بعد الانتهاء يرى الدرجات النهائية فقط
+    if (this.currentRole === 'judge') {
+      return this.isOwnJudge(judgeId) && !this.isJudgingFinished ? this.myEvaluationView : null;
+    }
     return (
       this.evaluationViews.find(
         (view) => this.getEvaluationJudgeId(view.ref) === String(judgeId),
@@ -2627,6 +2681,7 @@ private loadApplicationReports(): void {
   get visibleJudges(): AppreciationJudgeView[] {
     const judges = this.getJudges();
     if (this.currentRole !== 'judge') return judges;
+    if (this.isJudgingFinished) return judges;
     const user = this.authService.getCurrentUser() as any;
     const myId = this.currentUserId;
     const myEmail = String(user?.email || '').toLowerCase();
@@ -3228,6 +3283,7 @@ private loadApplicationReports(): void {
 
   /** متوسطات المحكمين بمفاتيح بنود دليل الدرجات (للعرض داخل بطاقات البنود لكل الأدوار). */
   get scoringAverageByItem(): Record<string, number | string> {
+    if (!this.canViewEvaluationSummary) return {};
     const map: Record<string, number | string> = {};
     const scoringRowKeys: string[] = this.scoringRows.map((r) => r.key);
     const specials: Record<string, string> = {

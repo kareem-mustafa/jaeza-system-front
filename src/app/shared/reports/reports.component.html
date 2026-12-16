@@ -18,8 +18,8 @@
       <div class="hero-text">
         <h1 class="hero-title"><span *ngIf="myReports">تقاريري</span><span *ngIf="!myReports && roleArea === 'applicant'">تقاريري</span><span *ngIf="!myReports && roleArea === 'judge'">تقارير الطلبات المسندة إليّ</span><span *ngIf="roleArea === 'admin' || roleArea === 'supervisor'">إدارة التقارير</span></h1>
         <span class="hairline"></span>
-        <p class="hero-sub" *ngIf="roleArea === 'applicant' || myReports">جميع التقارير المرتبطة بطلباتك</p>
-        <p class="hero-sub" *ngIf="!myReports && roleArea === 'judge'">التقارير المرتبطة بالطلبات التي تم تعيينك كمحكّم عليها</p>
+        <p class="hero-sub" *ngIf="roleArea === 'applicant' || myReports">التقارير النهائية الموقّعة من المشرف على طلباتك</p>
+        <p class="hero-sub" *ngIf="!myReports && roleArea === 'judge'">تقاريرك وتقارير المشرف على الطلبات المسندة إليك كمحكّم</p>
         <p class="hero-sub" *ngIf="!myReports && (roleArea === 'admin' || roleArea === 'supervisor')">تقارير الطلبات المولّدة آليًا والموقّعة المرفوعة، مع العرض والتحميل ورفع الملف الموقّع.</p>
       </div>
     </div>
@@ -153,12 +153,12 @@
     <div class="table-wrap">
       <table class="reports-table">
         <colgroup>
-          <col style="width: 280px" />
-          <col style="width: 132px" />
-          <col style="width: 262px" />
-          <col style="width: 206px" />
-          <col style="width: 142px" />
-          <col style="width: 322px" />
+          <col style="width: 15%" />
+          <col style="width: 9%" />
+          <col style="width: 16%" />
+          <col style="width: 14%" />
+          <col style="width: 11%" />
+          <col style="width: 35%" />
         </colgroup>
         <thead>
           <tr>
@@ -202,7 +202,7 @@
             <td data-label="اسم الملف">
               <span class="filename" [title]="report.filename || ''">
                 <i class="fa-solid fa-file-pdf"></i>
-                <span class="filename-text">{{ getDisplayFilename(report.filename) }}</span>
+                <span class="filename-text" dir="ltr">{{ getDisplayFilename(report.filename) }}</span>
               </span>
             </td>
 

@@ -39,7 +39,6 @@ import {
 } from '../../core/award-form/research-evaluation-rows.component';
 import {
   SUPERIORITY_SCIENCE_QUARTILE_MAX,
-  scienceQuartileScore,
   scienceResearchTotals,
 } from '../../core/award-form/award-scoring.config';
 import { superiorityEvaluationRoute } from '../utils/superiority-routes';
@@ -744,6 +743,9 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
       this.mySavedFinalScore = null;
+      // لا تقييم محفوظ لهذا المحكّم على هذا الطلب: صفّر صفوف الأبحاث المحفوظة
+      // في الذاكرة حتى لا تتسرب درجات طلب سابق إلى هذا الطلب.
+      this.researchEvaluations = [];
       return;
     }
 
@@ -995,20 +997,16 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
   private buildResearchEvaluations(saved: any[]): ResearchEvaluationRow[] {
     return this.getJournals().map((journal: any, index) => {
       const previous = saved?.[index] || {};
-      const quartile = this.quartileLabel(previous.quartile ?? journal?.quartile);
-      const role = this.roleLabel(previous.role ?? journal?.researcherRole);
+      // التصنيف والدرجة من تقييم المحكّم المحفوظ فقط؛ بلا حفظ يبدأ الصف فارغاً.
+      const quartile = this.quartileLabel(previous.quartile);
+      const role = this.roleLabel(previous.role);
       return {
         researchId: previous.researchId || journal?._id || null,
         role,
         quartile,
         councilRating: previous.councilRating ?? null,
         isSpecialized: previous.isSpecialized ?? null,
-        // في القطاع العلمي درجة البحث = Quartile فقط، ودور الباحث يُحتسب منفصلًا.
-        score: quartile
-          ? scienceQuartileScore(quartile)
-          : typeof previous.score === 'number'
-            ? previous.score
-            : null,
+        score: typeof previous.score === 'number' ? previous.score : null,
         note: previous.note ?? null,
       };
     });

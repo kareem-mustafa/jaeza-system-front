@@ -216,14 +216,15 @@ export const humanInternationalResearchParts = (
   };
 };
 
-/** الدرجة المحتسبة لبحث واحد من بيانات الطلب (مجلس أو دولي). */
+/** أُزيل الاحتساب التلقائي لدرجة البحث من الجداول. */
 export const humanResearchDerivedParts = (
   entry: unknown,
   fromCouncil: boolean,
-): HumanResearchParts | null =>
-  fromCouncil
-    ? humanCouncilResearchParts(entry)
-    : humanInternationalResearchParts(entry);
+): HumanResearchParts | null => {
+  void entry;
+  void fromCouncil;
+  return null;
+};
 
 /**
  * فهارس الأبحاث المحتسبة فعليًا في القسم (أ): أفضل 7 أبحاث إجمالًا
@@ -529,69 +530,12 @@ export const humanCriterionScore = (
   groupKey: HumanEvaluationGroupKey,
   path: string,
 ): number | null => {
-  if (!isRecord(application)) return null;
-  const activity = application['scientificActivity'];
-
-  if (groupKey === 'scientificActivity') {
-    if (path === HUMAN_SCORE_LIMITS.combinedActivity) {
-      const publishedWorks = activitySourceOf(application, 'publishedWorks');
-      const reviewActivities = activitySourceOf(application, 'reviewActivities');
-      const fundedResearch = activitySourceOf(application, 'fundedResearch');
-      const academic = isRecord(activity) ? activity['academicActivities'] : undefined;
-      const bookTranslations = isRecord(academic)
-        ? academic['bookTranslations']
-        : undefined;
-      const bookTranslation = isRecord(academic) ? academic['bookTranslation'] : undefined;
-      if (
-        publishedWorks === undefined &&
-        reviewActivities === undefined &&
-        fundedResearch === undefined &&
-        bookTranslations === undefined &&
-        bookTranslation === undefined
-      ) {
-        return null;
-      }
-      return humanCombinedActivityScore({
-        publishedWorks,
-        reviewActivities,
-        fundedResearch,
-        bookTranslations,
-        bookTranslation,
-      });
-    }
-
-    const source = activitySourceOf(application, path);
-    if (source === undefined) return null;
-    switch (path) {
-      case 'awardsGrantsPatents':
-        return humanAwardsScore(source);
-      case 'scientificBodyMembership':
-        return humanMembershipScore(source);
-      case 'conferenceParticipation':
-        return humanConferenceScore(source);
-      case 'thesisSupervision':
-        return humanThesisSupervisionScore(source);
-      default:
-        return null;
-    }
-  }
-
-  if (groupKey === 'communityActivities') {
-    if (!isRecord(activity)) return null;
-    if (path === 'communityActivitiesSub') {
-      const source = activity['communityActivities'];
-      return Array.isArray(source) ? humanCommunityActivitiesScore(source) : null;
-    }
-    if (path === 'administrativePositions') {
-      const explicit = activity['administrativePositions'];
-      const community = activity['communityActivities'];
-      if (explicit === undefined && community === undefined) return null;
-      return humanAdministrativePositionsScore(explicit, community);
-    }
-  }
-
+  // أُزيل الاحتساب التلقائي: الدرجة تُدخل يدويًا من المحكّم.
+  void application;
+  void groupKey;
+  void path;
   return null;
-};
+  };
 
 /** شرح مختصر لسبب الدرجة المحتسبة — يُعرض للمحكّم أسفل البند/صف البحث. */
 export const humanCriterionReason = (
@@ -599,38 +543,20 @@ export const humanCriterionReason = (
   groupKey: HumanEvaluationGroupKey,
   path: string,
 ): string => {
-  const score = humanCriterionScore(application, groupKey, path);
-  if (score === null) return '';
-  if (groupKey === 'scientificActivity' && path === 'thesisSupervision') {
-    const source = activitySourceOf(application, path);
-    const wrapped = isRecord(source) ? source['isSupervised'] ?? source : source;
-    return `عدد الرسائل = ${humanFlagCount(wrapped)} ← ${score} درجة (درجة لكل رسالة)`;
-  }
-  return `وفق بيانات الطلب ← ${score} درجة`;
-};
+  // أُزيلت تفسيرات الدرجات المحتسبة تلقائيًا.
+  void application;
+  void groupKey;
+  void path;
+  return '';
+  };
 
 /** شرح درجة بحث واحد من جدول المجلس/الدولي — يُعرض للمحكّم داخل صف البحث. */
 export const humanResearchReason = (
   entry: unknown,
   fromCouncil: boolean,
 ): string => {
-  const parts = humanResearchDerivedParts(entry, fromCouncil);
-  if (!parts) return '';
-  if (fromCouncil) {
-    const band = isRecord(entry) ? String(entry['councilRatingBand'] ?? '') : '';
-    const specialized = humanNormalizeIsSpecialized(
-      isRecord(entry) ? entry['isSpecialized'] : undefined,
-    );
-    return `جدول المجلس الأعلى (تقييم ${band}، مجلة ${specialized ? 'متخصصة' : 'غير متخصصة'}) ← ${parts.total} درجة`;
-  }
-  const quartile = humanNormalizeQuartile(
-    isRecord(entry) ? entry['quartile'] : undefined,
-  ).toUpperCase();
-  const role = humanNormalizeResearcherRole(
-    isRecord(entry) ? entry['researcherRole'] : undefined,
-  );
-  const specialized = humanNormalizeIsSpecialized(
-    isRecord(entry) ? entry['isSpecialized'] : undefined,
-  );
-  return `الجدول الدولي (${quartile}، ${role || '—'}، مجلة ${specialized ? 'متخصصة' : 'غير متخصصة'}) ← ${parts.total} درجة (بحث ${parts.researchScore} + دور ${parts.researcherRoleScore})`;
-};
+  // أُزيلت تفسيرات الدرجات المحتسبة تلقائيًا.
+  void entry;
+  void fromCouncil;
+  return '';
+  };

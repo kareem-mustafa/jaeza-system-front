@@ -280,16 +280,22 @@
    الجدول — Table
    ========================================================= */
 
+/* بلا تمرير أفقي: الجدول ياخد عرض الحاوية دايمًا (table-layout: fixed
+   + أعمدة بنسب مئوية) والمحتوى الطويل بيُقصّ/يلف جوه خلاياه،
+   والأزرار بتلف على سطر تاني بدل ما تزود عرض الصف. */
 .admin-reports .table-wrap {
-  overflow-x: auto;
+  overflow-x: clip;
   overflow-y: hidden;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .admin-reports .reports-table {
   width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-sm);
-  table-layout: auto;
+  table-layout: fixed;
 }
 
 .admin-reports .reports-table thead {
@@ -302,7 +308,8 @@
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
   color: var(--ds-accent-deep);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border-bottom: 1px solid var(--ds-line);
 }
 
@@ -323,17 +330,17 @@
   padding: var(--space-md) var(--space-base);
   color: var(--ds-ink-soft);
   vertical-align: middle;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .admin-reports .reports-table th.center,
 .admin-reports .reports-table td.center {
   text-align: center;
-  white-space: nowrap;
 }
 
 .admin-reports .reports-table td.center:last-child {
-  min-width: 360px;
-  white-space: nowrap;
+  min-width: 0;
 }
 
 /* صاحب التقرير + وسم الدور */
@@ -348,7 +355,8 @@
 .admin-reports .owner-name {
   font-weight: var(--fw-bold);
   color: var(--ds-ink);
-  max-width: 190px;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -382,7 +390,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 240px;
+  min-width: 0;
+  max-width: 100%;
   color: var(--ds-ink-soft);
 }
 
@@ -392,6 +401,7 @@
 }
 
 .admin-reports .filename-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -405,9 +415,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* أزرار صف مضغوطة عشان الخمسة (عرض/تحميل/فتح/رفع موقّع/حذف) يدخلوا
+   في عرض عمود الإجراءات من غير ما الصف يوسّع الجدول */
+.admin-reports .row-actions .btn {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 32px;
+  padding: 4px 7px;
+  gap: 4px;
+  font-size: 11px;
   white-space: nowrap;
+  background: #fff;
+  border: 1px solid #dfe6f0;
+  border-radius: 9px;
 }
 
 .admin-reports .action-btn {
@@ -450,16 +477,22 @@
 /* زر رفع التقرير الموقّع */
 .admin-reports .row-actions app-upload-signed-report {
   display: inline-flex;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .admin-reports .row-actions app-upload-signed-report ::ng-deep button {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
-  min-height: 36px !important;
-  padding: 4px 10px !important;
+  gap: 4px !important;
+  min-height: 32px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: 4px 7px !important;
+  font-size: 11px !important;
+  border-radius: 9px !important;
   border: 1px solid var(--ds-line) !important;
   border-radius: var(--ds-radius-control) !important;
   background: var(--ds-surface) !important;
@@ -689,6 +722,10 @@
 
 .admin-reports .ref-code {
   display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
   padding: 3px 10px;
   border-radius: 9px;
   background: #eef3fb;
@@ -709,6 +746,8 @@
 .admin-reports .award-name-text {
   font-weight: 700;
   color: #1f2e4a;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -722,6 +761,9 @@
 
 .admin-reports .report-type-chip {
   display: inline-flex;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 4px 11px;
   border-radius: 9px;
   background: #f3f5f9;
@@ -751,6 +793,125 @@
 
 @media (max-width: 640px) {
   .admin-reports .filter-dropdown { flex: 1 1 100%; }
+}
+
+/* =========================================================
+   إلغاء التمرير الأفقي — تابلت: تضييق الحشو، موبايل: الجدول كروت
+   (نفس نمط users-management / grievance-list في الموقع)
+   ========================================================= */
+.admin-reports {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.admin-reports .table-card {
+  overflow-x: clip;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .admin-reports .reports-table th,
+  .admin-reports .reports-table td { padding-inline: 10px; }
+  .admin-reports .reports-table th:first-child,
+  .admin-reports .reports-table td:first-child { padding-inline-start: 12px; }
+  .admin-reports .reports-table th:last-child,
+  .admin-reports .reports-table td:last-child { padding-inline-end: 12px; }
+}
+
+@media (max-width: 768px) {
+  .admin-reports .table-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .admin-reports .table-wrap { overflow: visible; }
+
+  .admin-reports .reports-table { display: block; }
+
+  .admin-reports .reports-table thead { display: none; }
+
+  .admin-reports .reports-table tbody { display: block; }
+
+  .admin-reports .reports-table tbody tr {
+    display: block;
+    height: auto;
+    background: #fff;
+    border: 1px solid var(--line, #e6ecf4);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card, 0 1px 2px rgba(16, 24, 40, 0.04));
+    margin-block-end: 12px;
+    padding: 6px 14px;
+    overflow: hidden;
+  }
+
+  .admin-reports .reports-table tbody tr:last-child { margin-block-end: 0; }
+
+  .admin-reports .reports-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-block-end: 1px dashed #edf1f7;
+    text-align: start;
+  }
+
+  .admin-reports .reports-table tbody td:last-child { padding-inline-end: 0; }
+  .admin-reports .reports-table tbody td:first-child { padding-inline-start: 0; }
+
+  .admin-reports .reports-table tbody td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 800;
+    color: #63738d;
+  }
+
+  /* القيم الطويلة (مالك/جائزة/ملف) تاخد المتبقي وتُقص بلا زحف أفقي */
+  .admin-reports .owner-cell {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .admin-reports .award-cell {
+    flex: 1 1 auto;
+    align-items: flex-end;
+    text-align: left;
+  }
+  .admin-reports .filename {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .admin-reports .ref-code,
+  .admin-reports .report-type-chip { margin-inline-start: auto; }
+
+  /* خلية الإجراءات: الأزرار تحت label مفيش — بتاخد السطر كله وتلف */
+  .admin-reports .reports-table tbody td.center {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 12px;
+    text-align: start;
+  }
+  .admin-reports .reports-table tbody td.center::before { display: none; }
+  .admin-reports .row-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .admin-reports .row-actions .btn,
+  .admin-reports .row-actions app-upload-signed-report { flex: 1 1 28%; }
+  .admin-reports .row-actions app-upload-signed-report ::ng-deep button { width: 100%; }
+
+  .admin-reports .table-footer {
+    background: #fff;
+    border: 1px solid var(--line, #e6ecf4);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card, 0 1px 2px rgba(16, 24, 40, 0.04));
+    margin-block-start: 4px;
+    margin-block-end: 16px;
+    padding-inline: 12px;
+  }
 }
 
 /* كروت الإحصاء انتقلت لمكوّن app-exc-stat-cards الموحّد في الموقع */

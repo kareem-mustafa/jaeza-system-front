@@ -50,7 +50,9 @@ export const awardOpenGuard: CanActivateFn = (route, state) => {
           'التقديم على هذه الجائزة مغلق حاليًا.',
           'الجائزة مغلقة',
         );
-        void router.navigate(['/applicant/award-details'], {
+        // صفحة تفاصيل الجائزة تحت بادئة دور المستخدم الحالي لا المتقدم دائمًا
+        const area = state.url.split('?')[0].split('/').filter(Boolean)[0] || 'applicant';
+        void router.navigate([`/${area}/award-details`], {
           queryParams: { awardId },
         });
         return false;

@@ -38,7 +38,6 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import {
   humanDetailsRoute,
   humanEditRoute,
-  humanNewRoute,
   HumanRoleArea,
 } from '../utils/encouraging-human-routes';
 import {
@@ -568,11 +567,7 @@ export class HumanEncouragingMyApplicationsComponent implements OnInit, OnDestro
 
   createNewApplication(): void {
     if (!this.hasOpenAward) return;
-    if (this.roleArea !== 'applicant') {
-      this.navigate(`/${this.roleArea}/select-award`);
-      return;
-    }
-    this.navigate(humanNewRoute(this.roleArea));
+    this.navigate(`/${this.roleArea}/select-award`);
   }
 
   canDelete(app: HumanEncouragingApplication): boolean {

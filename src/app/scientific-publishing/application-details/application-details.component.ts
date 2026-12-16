@@ -28,6 +28,7 @@ import {
   NewFilesMap,
   RemovedAttachmentsMap,
   getStatusLabel,
+  canEdit as canEditApplicationStatus,
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
   allowedStatusTransitionsFrom,
@@ -293,6 +294,45 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       !this.isApplicantMode &&
       (this.isReviewerMode || this.roleArea === 'supervisor')
     );
+  }
+
+  /** زر تعديل المتقدم (صاحب الطلب): نفس حالة الكارت — ظاهر في الحالات القابلة
+   *  للتعديل (canEdit) ومعطّل عند إغلاق الجائزة، بنفس النص والسبب. */
+  get applicantEditVisible(): boolean {
+    return this.isOwner && canEditApplicationStatus(this.application);
+  }
+
+  get applicantEditDisabled(): boolean {
+    return this.applicantEditVisible && this.isAwardClosed;
+  }
+
+  get applicantEditReason(): string {
+    return this.applicantEditDisabled
+      ? 'لا يمكن التعديل: باب التقديم مغلق حالياً'
+      : '';
+  }
+
+  get applicantEditLabel(): string {
+    return this.application?.status === APPLICATION_STATUS.DRAFT
+      ? 'استكمال الطلب'
+      : 'تعديل الطلب';
+  }
+
+  /** أيقونة المتقدم تطابق الكارت: استكمال للمسودة وقلم للتعديل. */
+  get applicantEditIcon(): string {
+    return this.application?.status === APPLICATION_STATUS.DRAFT
+      ? 'fa-file-arrow-up'
+      : 'fa-pen';
+  }
+
+  /** المتقدم يروح لصفحة التعديل نفسها التي يفتحها الكارت — المودال للمحكّم/المشرف فقط. */
+  editApplicationAsApplicant(): void {
+    if (!this.application?._id || this.applicantEditDisabled) return;
+    this.router.navigate([
+      `/${this.roleArea}/scientific-publishing`,
+      this.application._id,
+      'edit',
+    ]);
   }
 
   get canDeleteApplication(): boolean {

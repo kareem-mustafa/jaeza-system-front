@@ -22,6 +22,12 @@ export interface ReportsQueryParams {
   page?: number;
   /** عدد النتائج في الصفحة (يقرأه الباك ضمن الحدود المسموحة) */
   limit?: number;
+  /**
+   * نطاق الرؤية للمحكّم في الباك:
+   *  - 'assigned' (افتراضي) — تقارير الطلبات المسندة إليه: ما أنشأه/رفعه هو + تقارير supervisor/admin عليها
+   *  - 'mine' — «تقاريري»: طلباته كمقدّم والتقرير النهائي الموقّع من supervisor/admin عليها فقط
+   */
+  scope?: 'assigned' | 'mine';
 }
 
 @Injectable({
@@ -43,7 +49,7 @@ export class ReportsService {
   constructor() {}
 
   private cacheKey(method: string, id: string, params?: ReportsQueryParams): string {
-    return `${method}:${id}:${params?.page ?? ''}:${params?.limit ?? ''}`;
+    return `${method}:${id}:${params?.page ?? ''}:${params?.limit ?? ''}:${params?.scope ?? ''}`;
   }
 
   /* ============================================================
@@ -52,7 +58,9 @@ export class ReportsService {
 
   /**
    * ✅ GET /reports
-   * كل التقارير (admin/supervisor: كل التقارير — applicant: تقاريره — judge: تقارير تطبيقاته)
+   * كل التقارير (admin/supervisor: كل التقارير — applicant: تقاريره النهائية كمقدّم —
+   * judge: حسب scope — 'assigned' تقارير طلباته المسندة (منشآته + تقارير supervisor/admin عليها)،
+   * 'mine' تقاريره كمقدّم (الموقّع النهائي من supervisor/admin عليها فقط))
    */
   getAllReports(
     params?: ReportsQueryParams
@@ -195,6 +203,9 @@ export class ReportsService {
     }
     if (params?.limit != null) {
       httpParams = httpParams.set('limit', String(params.limit));
+    }
+    if (params?.scope != null) {
+      httpParams = httpParams.set('scope', params.scope);
     }
 
     return httpParams;

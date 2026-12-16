@@ -1,4 +1,4 @@
-import { AwardKind, AWARD_KIND_META } from './award-kind';
+import { AwardKind } from './award-kind';
 
 /**
  * إشعارات الطلبات → المسار الصح حسب (نوع الجائزة + دور المستخدم)
@@ -197,6 +197,43 @@ const ROUTES: Record<
 type AppRole = 'judge' | 'admin' | 'supervisor' | 'applicant';
 
 /**
+ * ✅ مسار إشعار فتح جائزة جديدة حسب دور المستخدم.
+ *
+ * عند اختيار الإشعار ينتقل المستخدم لصفحة تفاصيل الجائزة المفتوحة
+ * (`/<role>/award-details?awardId=<id>`) — للمتقدم والمحكّم (يقدّران
+ * منها على التقديم)، وللإدارة (admin/supervisor) بصلاحية قراءة.
+ * بدونه كان الرابط الواحد تحت `/applicant/...` يصطدم بـ`RoleGuard`
+ * لكل دور غير المتقدم ويصل لـ403.
+ */
+export function resolveAwardOpenRoute(
+  awardKind: AwardKind,
+  role: string | null | undefined,
+  awardId?: string | null,
+): string | null {
+  void awardKind;
+  if (!awardId) return null;
+  if (
+    role === 'applicant' ||
+    role === 'judge' ||
+    role === 'admin' ||
+    role === 'supervisor'
+  ) {
+    return `/${role}/award-details?awardId=${awardId}`;
+  }
+  return null;
+}
+
+/** ✅ `awardId` من الإشعار، أو من باراميتر الرابط الاحتياطي كاحتياطي ثانٍ. */
+export function awardIdOfNotification(
+  notification?: RoutableNotification | null,
+  fallback?: string | null,
+): string | null {
+  if (notification?.awardId) return String(notification.awardId);
+  const match = (fallback ?? '').match(/[?&]awardId=([^&#]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/**
  * ✅ المسار الصح للإشعار.
  *
  * @param notification الإشعار نفسه (نحتاج `awardId` + `notificationType`).
@@ -221,7 +258,11 @@ export function resolveApplicationNotificationRoute(
   if (!awardKind) return null;
 
   if (String(notification!.notificationType) === 'AWARD_OPEN') {
-    return role === 'applicant' ? AWARD_KIND_META[awardKind].applicantNewRoute : null;
+    return resolveAwardOpenRoute(
+      awardKind,
+      role,
+      awardIdOfNotification(notification, fallback),
+    );
   }
 
   const area = ROUTES[awardKind];

@@ -621,12 +621,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   /** يُحدِّث درجتي القسم (أ) المحسوبتين من صفوف الأبحاث بسقفيهما. */
   private syncPublishingScore(): void {
-    this.form
-      ?.get(`${PUBLISHING_GROUP}.${COUNCIL_PATH}`)
-      ?.setValue(this.sectionA1Total, { emitEvent: false });
-    this.form
-      ?.get(`${PUBLISHING_GROUP}.${INTERNATIONAL_PATH}`)
-      ?.setValue(this.sectionA2Total, { emitEvent: false });
+  // أُزيل الاحتساب التلقائي لدرجتي القسم (أ).
   }
 
   /** أقرب قيمة مسموحة لدرجة دور الباحث من {2, 1, 0.5}. */

@@ -1995,3 +1995,16 @@
   .he-page .he-facts__list { grid-template-columns: 1fr; }
   .he-page .he-criterion-hint { font-size: 13px; }
 }
+
+
+/* إخفاء الدرجات المحسوبة تلقائيًا (إجماليات الأقسام والدرجة الكلية) */
+.he-section-head__score,
+.he-section-foot,
+.he-sidebar__rows,
+.he-sidebar__caption,
+.he-total-chips,
+.he-total-chip,
+.he-grand-total,
+.he-donut {
+  display: none !important;
+}

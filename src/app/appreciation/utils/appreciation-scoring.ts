@@ -293,48 +293,12 @@ export const appreciationCriterionScore = (
   groupKey: AppreciationEvaluationGroupKey,
   path: string,
 ): number | null => {
-  if (groupKey === 'scipScore') {
-    const publishing = publishingOf(application);
-    if (!isRecord(publishing)) return null;
-    if (path === 'hindexScore') return appreciationHIndexScore(publishing['hIndex']);
-    if (path === 'citationsScore') return appreciationCitationsScore(publishing['citations']);
-    return null;
-  }
-
-  if (groupKey === 'scientificActivity') {
-    const source = activitySourceOf(application, path);
-    if (source === undefined) return null;
-    switch (path) {
-      case 'awardsGrantsPatents':
-        return appreciationAwardsScore(source);
-      case 'scientificBodyMembership':
-        return appreciationMembershipScore(source);
-      case 'conferenceParticipation':
-        return appreciationConferenceScore(source);
-      case 'thesisSupervision':
-        return appreciationSupervisionScore(source);
-      case 'publishedWorks':
-        return appreciationPublishedWorksScore(source);
-      case 'reviewActivities':
-        return appreciationReviewScore(source);
-      case 'fundedResearch':
-        return appreciationFundedResearchScore(source);
-      default:
-        return null;
-    }
-  }
-
-  if (groupKey === 'communityActivity') {
-    const source = communitySourceOf(application, path);
-    if (source === undefined) return null;
-    if (path === 'communityActivitySub') return appreciationCommunityActivitiesScore(source);
-    if (path === 'administrativePositions') {
-      return appreciationAdministrativePositionsScore(source);
-    }
-  }
-
+  // أُزيل الاحتساب التلقائي: الدرجة تُدخل يدويًا من المحكّم.
+  void application;
+  void groupKey;
+  void path;
   return null;
-};
+  };
 
 /** شرح مختصر لسبب الدرجة المحتسبة — يُعرض للمحكّم أسفل البند. */
 export const appreciationCriterionReason = (
@@ -342,83 +306,9 @@ export const appreciationCriterionReason = (
   groupKey: AppreciationEvaluationGroupKey,
   path: string,
 ): string => {
-  if (groupKey === 'scipScore') {
-    const publishing = publishingOf(application);
-    if (!isRecord(publishing)) return '';
-    if (path === 'hindexScore') {
-      const hIndex = toNumber(publishing['hIndex']);
-      const score = appreciationHIndexScore(hIndex);
-      return hIndex === null || score === null ? '' : `H-index = ${hIndex} ← ${score} درجة`;
-    }
-    if (path === 'citationsScore') {
-      const citations = toNumber(publishing['citations']);
-      const score = appreciationCitationsScore(citations);
-      return citations === null || score === null
-        ? ''
-        : `${citations} استشهاد ← ${score} درجة (كل 100 استشهاد = درجة)`;
-    }
-    return '';
-  }
-
-  if (groupKey === 'scientificActivity') {
-    const source = activitySourceOf(application, path);
-    if (source === undefined) return '';
-    switch (path) {
-      case 'awardsGrantsPatents':
-        return `وفق نقاط الجوائز والمنح والبراءات المعلنة ← ${appreciationAwardsScore(source)} درجة`;
-      case 'scientificBodyMembership':
-        return `وفق نقاط العضوية والهيئات المعلنة ← ${appreciationMembershipScore(source)} درجة`;
-      case 'conferenceParticipation':
-        return `وفق نقاط المشاركة في المؤتمرات وورش العمل ← ${appreciationConferenceScore(source)} درجة`;
-      case 'thesisSupervision': {
-        const wrapped = isRecord(source) ? source['isSupervised'] ?? source : source;
-        const count = appreciationFlagCount(wrapped);
-        return `عدد الرسائل = ${count} ← ${appreciationSupervisionScore(source)} درجة (كل 3 رسائل = درجة)`;
-      }
-      case 'publishedWorks': {
-        const count = Array.isArray(source) ? source.length : 0;
-        return `عدد المؤلفات = ${count} ← ${appreciationPublishedWorksScore(source)} درجة`;
-      }
-      case 'reviewActivities': {
-        const count = isRecord(source)
-          ? ['isInternational', 'isThesis', 'isBook', 'isPromotionCommittee'].reduce(
-              (sum, key) => sum + appreciationFlagCount(source[key]),
-              0,
-            )
-          : 0;
-        return `عدد أنشطة التحكيم = ${count} ← ${appreciationReviewScore(source)} درجة (نصف درجة لكل نشاط)`;
-      }
-      case 'fundedResearch':
-        return `وفق نقاط المشروعات الممولة والمراكز والمعامل ← ${appreciationFundedResearchScore(source)} درجة`;
-      default:
-        return '';
-    }
-  }
-
-  if (groupKey === 'communityActivity') {
-    const source = communitySourceOf(application, path);
-    if (source === undefined) return '';
-    if (path === 'communityActivitySub') {
-      const count = Array.isArray(source)
-        ? new Set(
-            source.flatMap((row) =>
-              titlesOf(row)
-                .map((title) => normalizeArabicTitle(title))
-                .filter((title) => title && title !== normalizeArabicTitle(ADMINISTRATIVE_POSITION_PARENT)),
-            ),
-          ).size
-        : 0;
-      return `عدد الأنشطة المختلفة = ${count} ← ${appreciationCommunityActivitiesScore(source)} درجة`;
-    }
-    if (path === 'administrativePositions') {
-      const titles = Array.isArray(source)
-        ? [...new Set(source.flatMap((row) => titlesOf(row)))]
-        : [];
-      return titles.length
-        ? `المناصب: ${titles.join('، ')} ← ${appreciationAdministrativePositionsScore(source)} درجة`
-        : `لا توجد مناصب مسجلة ← ${appreciationAdministrativePositionsScore(source)} درجة`;
-    }
-  }
-
+  // أُزيلت تفسيرات الدرجات المحتسبة تلقائيًا.
+  void application;
+  void groupKey;
+  void path;
   return '';
-};
+  };

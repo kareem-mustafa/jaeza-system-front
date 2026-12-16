@@ -1,813 +1,300 @@
-/* ════════════ قسم «طريقة احتساب الدرجات» — تصميم البطاقات ════════════ */
+:host {
+  display: block;
+}
 
 .guide-panel {
-  --guide-accent: #3b82f6;
-  --guide-accent-dark: #1e40af;
-  position: relative;
+  --g-navy: var(--tm-navy, #0f1e3d);
+  --g-gold: var(--tm-gold, #e3b44b);
+  --g-ink: var(--tm-ink, #0f172a);
+  --g-muted: var(--tm-muted, #64748b);
+  --g-line: var(--ds-line, #e2e8f0);
+  --g-surface: var(--ds-surface, #ffffff);
+  --g-sunken: var(--ds-surface-sunken, #f8fafc);
+  --g-radius: var(--hd-radius, 14px);
+  --g-radius-sm: var(--hd-radius-sm, 8px);
+  background: var(--g-surface);
+  border: 1px solid var(--g-line);
+  border-radius: var(--g-radius-lg, 20px);
   overflow: hidden;
-  margin-bottom: var(--ds-space-section);
-  border: 1px solid #e3e8f2;
-  border-radius: clamp(14px, 2vw, 20px);
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 39, 64, 0.04), 0 18px 36px -34px rgba(15, 39, 64, 0.42);
-}
-.guide-panel::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #10b981, #8b5cf6);
-  z-index: 1;
-}
-.guide-panel--plain { padding: var(--ds-space-card-pad-sm); }
-.guide-panel--compact .guide-section { margin-top: var(--ds-space-card-pad-sm); }
-
-.guide-plain-text {
-  margin: 0;
-  color: var(--ds-ink);
-  font-size: var(--ds-body-size);
-  line-height: 1.8;
 }
 
-/* ── رأس القسم ── */
-.guide-head {
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 1.8vw, 16px);
-  flex-wrap: wrap;
-  padding: clamp(30px, 4vw, 40px) clamp(14px, 2.4vw, 24px) clamp(14px, 2vw, 20px);
-  background: linear-gradient(180deg, #f4f8fe, #fff);
-  border-bottom: 1px solid #e9eef7;
-}
-.guide-head__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: clamp(38px, 5vw, 46px);
-  height: clamp(38px, 5vw, 46px);
-  flex: 0 0 auto;
-  border-radius: 14px;
-  background: linear-gradient(150deg, #1b2f5f, #101d3f);
-  color: #f0c45a;
-  font-size: clamp(16px, 2.2vw, 19px);
-}
-.guide-head__text { flex: 1 1 200px; min-width: 0; }
-.guide-title {
-  margin: 0;
-  color: #0f1d3d;
-  font-size: clamp(17px, 2.4vw, 22px);
-  font-weight: 800;
-  line-height: 1.5;
-}
-.guide-subtitle {
-  margin: 2px 0 0;
-  color: #64748b;
-  font-size: var(--ds-hint-size);
-  line-height: 1.7;
-}
-.guide-total-badge {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 5px 16px;
-  border-radius: 999px;
-  border: 1px solid #13234a;
-  background: linear-gradient(150deg, #1b2f5f, #101d3f);
-  color: #fff;
-  font-size: var(--ds-label-size);
-  line-height: 1.6;
+.guide-head__total {
+  background: var(--g-navy);
+  color: #f7f3e8;
+  border: 1px solid var(--g-navy);
   white-space: nowrap;
+  font-weight: 700;
 }
-.guide-total-badge strong { color: #f0c45a; font-size: 1.35em; font-weight: 800; font-variant-numeric: tabular-nums; }
-.guide-total-badge small { color: rgba(255, 255, 255, 0.85); }
 
-/* ── الجداول المرجعية ── */
-.guide-refs {
-  display: grid;
-  gap: clamp(12px, 2vw, 18px);
-  padding: clamp(14px, 2.4vw, 24px) clamp(14px, 2.4vw, 24px) 0;
-}
-.guide-ref {
-  --guide-accent: #3b82f6;
-  --guide-accent-dark: #1e40af;
-  border: 1px solid #e3e8f2;
-  border-top: 4px solid var(--guide-accent);
-  border-radius: 16px;
-  background: #fff;
-  padding: clamp(12px, 2vw, 18px);
-}
-.guide-ref--council { --guide-accent: #3b82f6; --guide-accent-dark: #1e40af; }
-.guide-ref--international { --guide-accent: #06b6d4; --guide-accent-dark: #0e7490; }
-.guide-ref--science { --guide-accent: #f97316; --guide-accent-dark: #c2410c; }
-
-.guide-ref__head {
+.guide-body {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 10px;
+  flex-direction: column;
+  gap: var(--hd-gap-4, 16px);
+  padding: var(--hd-gap-4, 16px);
 }
-.guide-ref__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--guide-accent) 14%, #fff);
-  border: 1px solid color-mix(in srgb, var(--guide-accent) 32%, #fff);
-  color: var(--guide-accent-dark);
-  font-size: 15px;
+
+/* بطاقات الجداول */
+.guide-table-card {
+  border: 1px solid var(--g-line);
+  border-radius: var(--g-radius);
+  background: var(--g-surface);
+  overflow: hidden;
 }
-.guide-ref__title {
+
+.guide-table-card__head {
+  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
+  border-bottom: 1px solid var(--g-line);
+}
+
+.guide-table-card__head h3 {
   margin: 0;
-  color: #0f1d3d;
-  font-size: var(--ds-body-size);
-  font-weight: 800;
-  line-height: 1.6;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--g-ink);
 }
-.guide-ref__note {
-  margin: 2px 0 0;
-  color: #64748b;
-  font-size: var(--ds-hint-size);
-  line-height: 1.8;
+
+.guide-table-card__head .hd-muted {
+  margin: var(--hd-gap-1, 4px) 0 0;
+  font-size: 0.82rem;
 }
-.guide-role-point { white-space: nowrap; }
-.guide-role-points b { color: var(--guide-accent-dark); font-variant-numeric: tabular-nums; }
 
 .guide-table-wrap {
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid #e7eef7;
-  border-radius: 12px;
+  padding: var(--hd-gap-2, 8px) var(--hd-gap-3, 12px) var(--hd-gap-3, 12px);
 }
-.guide-table {
-  width: 100%;
-  min-width: 300px;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.guide-table th,
-.guide-table td {
-  padding: 9px 14px;
-  border-bottom: 1px solid #edf1f8;
-  color: #1e293b;
-  font-size: var(--ds-label-size);
-  line-height: 1.7;
-  text-align: start;
-  vertical-align: middle;
-}
-.guide-table th {
-  background: color-mix(in srgb, var(--guide-accent) 12%, #fff);
-  color: var(--guide-accent-dark);
-  font-weight: 800;
-  white-space: nowrap;
-  border-bottom: 1px solid color-mix(in srgb, var(--guide-accent) 28%, #fff);
-}
-.guide-table tbody tr:last-child td { border-bottom: 0; }
-.guide-table tbody tr:nth-child(even) { background: #f8fafd; }
-.guide-table td:nth-child(n + 2) { text-align: center; font-weight: 800; color: #0f1d3d; }
-.guide-table tbody td:first-child { font-weight: 800; color: var(--guide-accent-dark); }
 
-/* ── مجموعات البنود ── */
-.guide-section {
-  --guide-accent: #8b5cf6;
-  --guide-accent-dark: #5b21b6;
-  margin: clamp(14px, 2.4vw, 22px) clamp(14px, 2.4vw, 24px) 0;
+.guide-table-wrap .hd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  color: var(--g-ink);
 }
-.guide-section--publishing { --guide-accent: #10b981; --guide-accent-dark: #047857; }
-.guide-section--activity { --guide-accent: #8b5cf6; --guide-accent-dark: #5b21b6; }
+
+.guide-table-wrap .hd-table th,
+.guide-table-wrap .hd-table td {
+  padding: var(--hd-gap-2, 8px) var(--hd-gap-3, 12px);
+  text-align: center;
+  border-bottom: 1px solid var(--g-line);
+  white-space: nowrap;
+}
+
+.guide-table-wrap .hd-table th {
+  background: var(--g-sunken);
+  color: var(--g-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.guide-table-wrap .hd-table tbody tr:nth-child(even) {
+  background: var(--g-sunken);
+}
+
+.guide-intl-table th[colspan] {
+  border-inline-end: 1px solid var(--g-line);
+}
+
+/* بطاقة كل قسم */
+.guide-section {
+  border: 1px solid var(--g-line);
+  border-radius: var(--g-radius);
+  background: var(--g-surface);
+  overflow: hidden;
+}
 
 .guide-section__head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: var(--hd-gap-3, 12px);
   flex-wrap: wrap;
-  padding: clamp(10px, 1.8vw, 14px) clamp(12px, 2vw, 18px);
-  border-radius: 16px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--guide-accent) 10%, #fff), #fff);
-  border: 1px solid color-mix(in srgb, var(--guide-accent) 26%, #fff);
-  border-top: 4px solid var(--guide-accent);
+  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
+  background: var(--g-sunken);
+  border-bottom: 1px solid var(--g-line);
 }
-.guide-section__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 auto;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--guide-accent) 15%, #fff);
-  border: 1px solid color-mix(in srgb, var(--guide-accent) 34%, #fff);
-  color: var(--guide-accent-dark);
-  font-size: 16px;
-}
-.guide-section__text { flex: 1 1 200px; min-width: 0; }
+
 .guide-section__title {
   margin: 0;
-  color: #0f1d3d;
-  font-size: clamp(15px, 2vw, 18px);
-  font-weight: 800;
+  font-size: clamp(1.05rem, 0.9rem + 0.5vw, 1.35rem);
+  font-weight: 700;
+  color: var(--g-navy);
+}
+
+.guide-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-gap-4, 16px);
+  padding: var(--hd-gap-4, 16px);
+}
+
+.guide-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-gap-2, 8px);
+  padding: var(--hd-gap-3, 12px);
+  border: 1px solid var(--g-line);
+  border-radius: var(--g-radius);
+  background: var(--g-surface);
+  transition: box-shadow 0.15s ease;
+}
+
+.guide-item:hover {
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+}
+
+.guide-item__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hd-gap-3, 12px);
+  flex-wrap: wrap;
+}
+
+.guide-item__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--g-ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.guide-item__note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--g-muted);
   line-height: 1.6;
 }
-.guide-section__max {
-  padding: 3px 14px;
-  border-radius: 999px;
-  background: var(--guide-accent-dark);
-  color: #fff;
-  font-size: var(--ds-label-size);
-  font-weight: 800;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
 
-/* ── جدول البنود ── */
-.guide-items-wrap {
-  margin-top: clamp(10px, 1.8vw, 14px);
-  border: 1px solid #e3e8f2;
-  border-radius: 16px;
-  background: #fff;
-}
-.guide-table--items td:first-child {
-  color: #0f1d3d;
-  font-weight: 800;
-  text-align: start;
-  min-width: 170px;
-}
-.guide-table--items td:nth-child(2) {
-  text-align: start;
-  font-weight: 400;
-  color: #1e293b;
-  min-width: 280px;
-}
-.guide-table--items .guide-col-avg,
-.guide-table--items .guide-col-max { text-align: center; }
-.guide-table--items .guide-avg-cell,
-.guide-table--items .guide-max-cell { text-align: center; vertical-align: middle; }
-.guide-max-cell {
-  font-weight: 800;
-  color: var(--guide-accent-dark) !important;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.guide-avg-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 3.2em;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: linear-gradient(150deg, #1b2f5f, #101d3f);
-  color: #f0c45a;
-  font-weight: 800;
-  font-size: var(--ds-label-size);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
+/* قواعد البند: شبكة تعريف بعمودين */
 .guide-rules {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--hd-gap-2, 8px) var(--hd-gap-4, 16px);
 }
-.guide-rules li {
+
+.guide-rule {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 16px;
-  flex-wrap: wrap;
-  padding: 6px 2px;
-  border-bottom: 1px dashed #e2e8f0;
+  gap: var(--hd-gap-2, 8px);
+  font-size: 0.86rem;
+  color: var(--g-ink);
+  min-width: 0;
 }
-.guide-rules li:last-child { border-bottom: 0; }
+
 .guide-rule__label {
-  flex: 1 1 200px;
-  min-width: 0;
-  color: #334155;
-  font-size: var(--ds-label-size);
-  font-weight: 400;
-  line-height: 1.8;
+  flex: 0 1 auto;
   overflow-wrap: anywhere;
+  line-height: 1.5;
 }
-.guide-rule-points {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.2em;
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--guide-accent) 13%, #fff);
-  border: 1px solid color-mix(in srgb, var(--guide-accent) 36%, #fff);
-  color: var(--guide-accent-dark);
-  font-size: var(--ds-label-size);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.guide-rules--plain li { justify-content: flex-start; }
-.guide-detail {
-  color: #475569;
-  font-size: var(--ds-label-size);
-  font-weight: 400;
-  line-height: 1.9;
-}
-.guide-item-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin: 8px 0 0;
-  padding: 8px 12px;
-  border-radius: 11px;
-  background: #f6f9fd;
-  border: 1px solid #e3e8f2;
-  color: #64748b;
-  font-size: var(--ds-hint-size);
-  font-weight: 400;
-  line-height: 1.8;
-}
-.guide-item-note i { margin-top: 4px; color: var(--guide-accent-dark); flex: 0 0 auto; }
 
-/* ── ذيل الإجمالي ── */
-.guide-foot {
+.guide-rule__leader {
+  flex: 1 1 auto;
+  min-width: var(--hd-gap-3, 12px);
+  border-bottom: 1px dotted var(--g-line);
+  transform: translateY(-0.2em);
+}
+
+.guide-rule__points {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--g-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-item__avg {
+  width: fit-content;
+  min-width: min(100%, 220px);
+  background: var(--g-sunken);
+  border: 1px solid var(--g-line);
+  border-radius: var(--g-radius-sm);
+  padding: var(--hd-gap-2, 8px) var(--hd-gap-3, 12px);
+}
+
+.guide-section__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ds-gap);
-  flex-wrap: wrap;
-  margin: clamp(14px, 2.4vw, 22px) clamp(14px, 2.4vw, 24px) clamp(16px, 2.6vw, 24px);
-  padding: clamp(12px, 2vw, 16px) clamp(14px, 2.4vw, 20px);
-  border-radius: 16px;
-  border: 1px solid #13234a;
-  background: linear-gradient(150deg, #1b2f5f, #101d3f);
-  color: #fff;
-  font-size: var(--ds-body-size);
+  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
+  border-top: 1px solid var(--g-line);
+  font-size: 0.95rem;
   font-weight: 700;
-  line-height: 1.8;
+  color: var(--g-navy);
 }
-.guide-foot__label { display: inline-flex; align-items: center; gap: 8px; }
-.guide-foot__label i { color: #f0c45a; }
-.guide-foot__label strong { color: #f0c45a; font-size: 1.25em; font-variant-numeric: tabular-nums; }
-.guide-equation {
-  padding: 2px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #fff;
+
+.guide-section__foot strong {
+  color: var(--g-navy);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-@media (max-width: 480px) {
-  .guide-head { align-items: flex-start; }
-  .guide-table { min-width: 0; }
-  .guide-table th,
-  .guide-table td {
-    padding: 8px 10px;
-    font-size: var(--ds-hint-size);
-  }
-  .guide-foot { flex-direction: column; align-items: flex-start; }
-}
-
-.guide-foot__avg {
-  padding: 2px 14px;
-  border-radius: 999px;
-  background: rgba(240, 196, 90, 0.16);
-  border: 1px solid rgba(240, 196, 90, 0.45);
-  color: #fff;
-  white-space: nowrap;
-}
-.guide-foot__avg b { color: #f0c45a; font-variant-numeric: tabular-nums; }
-
-/* توضيحات إضافية: رقائق الدور + جدول الإجمالي + تظليل عمود المتوسط */
-.guide-role-chips {
+.guide-total {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-.guide-role-chips__label { font-weight: 800; color: #0f1d3d; font-size: var(--ds-label-size); }
-.guide-role-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--guide-accent) 12%, #fff);
-  border: 1px solid color-mix(in srgb, var(--guide-accent) 34%, #fff);
-  color: #334155;
-  font-size: var(--ds-label-size);
+  justify-content: space-between;
+  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
+  border: 1px solid var(--g-line);
+  border-radius: var(--g-radius);
+  background: var(--g-sunken);
+  font-size: 1rem;
   font-weight: 700;
-  white-space: nowrap;
-}
-.guide-role-chip b { color: var(--guide-accent-dark); font-size: 1.15em; font-variant-numeric: tabular-nums; }
-.guide-ref__explain {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: 11px;
-  background: #f6f9fd;
-  border: 1px solid #e3e8f2;
-}
-.guide-ref__explain i { margin-top: 4px; color: var(--guide-accent-dark); flex: 0 0 auto; }
-.guide-ref--combined { --guide-accent: #1b2f5f; --guide-accent-dark: #101d3f; }
-.guide-table--combined td:nth-child(n + 2) {
-  background: color-mix(in srgb, #f0c45a 14%, #fff);
-}
-.guide-items-caption {
-  margin: clamp(10px, 1.8vw, 14px) 4px 0;
-  color: #64748b;
-  font-size: var(--ds-hint-size);
-  line-height: 1.8;
-}
-.guide-table--items th.guide-col-avg {
-  background: #101d3f !important;
-  color: #f0c45a !important;
-  border-bottom-color: #101d3f !important;
-}
-.guide-table--items th,
-.guide-table--items td { padding: 12px 16px; }
-.guide-table--items tbody tr:nth-child(3n + 1) td { border-top: 2px solid #e3e8f2; }
-.guide-rule-points { min-width: 2.6em; padding: 2px 12px; }
-.guide-ref--international .guide-table tbody tr:nth-child(3n + 1) td { border-top: 2px solid #dbe7f3; }
-
-/* توضيح الرقم كدرجة + ريسبونسيف جدول البنود */
-.guide-rule-points { gap: 5px; }
-.guide-rule-points small { font-size: 0.78em; font-weight: 700; opacity: 0.85; }
-.guide-th-sub { font-weight: 600; opacity: 0.85; white-space: nowrap; }
-.guide-avg-chip { gap: 6px; }
-.guide-avg-chip b { color: #f0c45a; }
-
-@media (max-width: 640px) {
-  .guide-table--items thead { display: none; }
-  .guide-table--items,
-  .guide-table--items tbody,
-  .guide-table--items tr,
-  .guide-table--items td { display: block; width: 100%; }
-  .guide-table--items tbody tr {
-    border-bottom: 2px solid #e3e8f2;
-    padding: 10px 4px 12px;
-  }
-  .guide-table--items tbody tr:nth-child(3n + 1) td { border-top: 0; }
-  .guide-table--items td {
-    min-width: 0 !important;
-    border-bottom: 0;
-    padding: 6px 10px;
-  }
-  .guide-table--items .guide-item-label {
-    font-size: var(--ds-body-size);
-    padding-bottom: 8px;
-    border-bottom: 1px solid #edf1f8;
-  }
-  .guide-table--items .guide-avg-cell,
-  .guide-table--items .guide-max-cell {
-    display: inline-flex;
-    width: auto;
-    align-items: center;
-    gap: 8px;
-    margin-inline-end: 10px;
-    vertical-align: middle;
-  }
-  .guide-table--items .guide-avg-cell::before {
-    content: 'متوسط المحكّمين:';
-    font-weight: 700;
-    color: #64748b;
-    font-size: var(--ds-hint-size);
-    white-space: nowrap;
-  }
-  .guide-table--items .guide-max-cell::before {
-    content: 'الحد الأقصى:';
-    font-weight: 700;
-    color: #64748b;
-    font-size: var(--ds-hint-size);
-    white-space: nowrap;
-  }
-  .guide-table--items .guide-max-cell { color: var(--guide-accent-dark); font-weight: 800; }
-  .guide-rules li { padding: 8px 2px; }
-  .guide-table th,
-  .guide-table td { padding: 9px 10px; }
+  color: var(--g-navy);
 }
 
-/* ════════════ مظهر رسمي موحّد للقسم ════════════ */
-.guide-panel { --guide-accent: #1b2f5f; --guide-accent-dark: #101d3f; }
-.guide-panel::before { background: linear-gradient(90deg, #1b2f5f 0 72%, #f0c45a 72% 100%); height: 3px; }
-.guide-head { background: #f8fafc; border-bottom: 1px solid #dbe4f0; }
-.guide-ref { --guide-accent: #1b2f5f; --guide-accent-dark: #101d3f; border-top: 3px solid #1b2f5f; }
-.guide-ref--science, .guide-ref--combined, .guide-ref--international, .guide-ref--council {
-  --guide-accent: #1b2f5f; --guide-accent-dark: #101d3f;
-}
-.guide-table th {
-  background: #1b2f5f;
-  color: #fff;
-  border-bottom: 3px solid #f0c45a;
-  letter-spacing: 0.01em;
-}
-.guide-table td:nth-child(n + 2) { background: #f8fafc; }
-.guide-band-chip,
-.guide-quartile-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 3em;
-  padding: 2px 12px;
-  border-radius: 8px;
-  background: #eef2f8;
-  border: 1px solid #c3d0e4;
-  color: #101d3f;
-  font-weight: 800;
+.guide-total strong {
+  color: var(--g-gold);
+  font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
-.guide-section--publishing, .guide-section--activity {
-  --guide-accent: #1b2f5f; --guide-accent-dark: #101d3f;
-}
-.guide-section__head {
-  background: #fff;
-  border: 1px solid #dbe4f0;
-  border-top: 3px solid #1b2f5f;
-  box-shadow: none;
-}
-.guide-section__icon { background: #eef2f8; border-color: #c3d0e4; color: #101d3f; }
-.guide-section__max { background: #1b2f5f; }
-.guide-table--items th { background: #eef2f8; color: #101d3f; border-bottom: 2px solid #1b2f5f; }
-.guide-table--items th.guide-col-avg { background: #101d3f !important; }
-.guide-table--items td { padding: 14px 16px; }
-.guide-table--items .guide-avg-cell { background: #eef2f8 !important; }
-.guide-avg-chip {
-  background: #fff;
-  border: 1px solid #1b2f5f;
-  color: #475569;
-  box-shadow: 0 1px 2px rgba(16, 29, 63, 0.12);
-}
-.guide-avg-chip b { color: #101d3f; font-size: 1.2em; }
-.guide-rules li { padding: 9px 2px; border-bottom: 1px solid #e8edf4; }
-.guide-rule__label { flex: 1 1 220px; }
-.guide-rule__score {
+
+.hd-chip {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  min-width: 118px;
-  padding-inline-start: 16px;
-  margin-inline-start: 8px;
-  border-inline-start: 2px solid #dbe4f0;
-  align-self: stretch;
-}
-.guide-rule-points {
-  background: #fff;
-  border: 1px solid #1b2f5f;
-  color: #101d3f;
-  box-shadow: none;
-}
-.guide-rule-points small { color: #64748b; opacity: 1; }
-.guide-item__max { background: #eef2f8; border-color: #c3d0e4; color: #101d3f; }
-.guide-ref__icon { background: #eef2f8; border-color: #c3d0e4; color: #101d3f; }
-.guide-role-chip { background: #eef2f8; border-color: #c3d0e4; }
-.guide-role-chip b { color: #101d3f; }
-.guide-table--combined td:nth-child(n + 2) { background: #fdf6e3; }
-
-@media (max-width: 640px) {
-  .guide-rule__score { min-width: 96px; border-inline-start-width: 1px; }
-  .guide-table--items td { padding: 10px 12px; }
-  .guide-table--items .guide-avg-cell { background: transparent !important; }
-}
-
-/* ════════════ شكل الورقة الرسمية المدمجة ════════════ */
-.guide-panel {
-  border: 1px solid #94a3b8;
-  border-radius: 6px;
-  box-shadow: none;
-  scroll-margin-top: 96px;
-}
-.guide-panel::before { background: #1b2f5f; height: 3px; }
-.guide-head {
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  background: #fff;
-  border-bottom: 1px solid #94a3b8;
-}
-.guide-head__icon { display: none; }
-.guide-title { font-size: clamp(18px, 2.6vw, 24px); }
-.guide-total-badge { border-radius: 4px; }
-.guide-ref {
-  border: 1px solid #94a3b8;
-  border-top: 2px solid #1b2f5f;
-  border-radius: 4px;
-}
-.guide-table { border: 1px solid #94a3b8; }
-.guide-table th,
-.guide-table td {
-  border: 1px solid #cbd5e1;
-  padding: 7px 10px;
-}
-.guide-table td:nth-child(n + 2) { background: transparent; }
-.guide-table tbody tr:nth-child(even) { background: #f8fafc; }
-.guide-band-chip,
-.guide-quartile-chip {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  min-width: 0;
-  border-radius: 0;
-}
-.guide-section__head {
-  background: #fff;
-  border: 0;
-  border-bottom: 2px solid #1b2f5f;
-  border-radius: 0;
-  padding: 8px 2px;
-}
-.guide-section__icon { border-radius: 4px; }
-.guide-section__max { border-radius: 4px; }
-.guide-items-wrap { border: 1px solid #94a3b8; border-radius: 4px; }
-.guide-table--items td { padding: 8px 10px; }
-.guide-table--items .guide-item-label { background: #f8fafc; }
-.guide-table--items .guide-avg-cell { background: #fff !important; }
-.guide-table--items .guide-degree-cell { background: #f8fafc; text-align: center; }
-.guide-line {
-  padding: 5px 2px;
-  border-bottom: 1px dotted #cbd5e1;
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-}
-.guide-line:last-child { border-bottom: 0; }
-.guide-degree-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 5px;
-  text-align: center;
-  color: #101d3f;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  gap: var(--hd-gap-1, 4px);
+  padding: 2px var(--hd-gap-2, 8px);
+  border-radius: var(--g-radius-sm);
+  border: 1px solid var(--g-line);
+  background: var(--g-surface);
+  color: var(--g-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.guide-degree-line small { font-weight: 600; color: #64748b; font-size: 0.82em; }
-.guide-degree-line--empty { color: #94a3b8; font-weight: 400; }
-.guide-avg-chip { background: transparent; border: 0; box-shadow: none; padding: 0; }
-.guide-avg-chip b { font-size: 1.15em; }
-.guide-rule__score { display: contents; }
-.guide-foot { border-radius: 4px; }
+
+.hd-muted {
+  color: var(--g-muted);
+}
+
+.hd-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-gap-3, 12px);
+}
+
+.hd-kv__k {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--g-muted);
+}
+
+.hd-kv__v {
+  font-size: 0.95rem;
+  color: var(--g-ink);
+  font-weight: 700;
+}
 
 @media (max-width: 640px) {
-  .guide-table--items .guide-degree-cell { text-align: start; background: transparent; }
-  .guide-table--items .guide-degree-line { justify-content: flex-start; }
-  .guide-table--items .guide-degree-cell::before {
-    content: 'الدرجة:';
-    display: block;
-    font-weight: 700;
-    color: #64748b;
-    font-size: var(--ds-hint-size);
-    padding: 2px 10px 0;
+  .guide-body {
+    padding: var(--hd-gap-3, 12px);
+  }
+  .guide-rules {
+    grid-template-columns: 1fr;
+  }
+  .guide-table-wrap {
+    overflow-x: auto;
   }
 }
-
-/* إصلاح مسافات الهيدر وأحجام الأعمدة */
-.guide-head {
-  padding: 16px 16px 12px;
-  gap: 8px;
-}
-.guide-head__text { flex: 0 0 auto; }
-.guide-subtitle { margin-top: 2px; }
-.guide-col-degree { width: 152px; }
-.guide-col-avg { width: 112px; }
-.guide-degree-line { font-size: 1.12em; padding: 7px 2px; }
-.guide-degree-line b { font-size: 1.18em; }
-.guide-avg-chip { gap: 5px; font-size: 1.05em; }
-.guide-avg-chip small { color: #64748b; font-weight: 600; font-size: 0.82em; }
-.guide-table--items .guide-avg-cell,
-.guide-table--items .guide-degree-cell { vertical-align: middle; }
-
-/* عرض نهائي هادئ للجداول (بدون هوفر) */
-.guide-table tbody tr { transition: none; }
-.guide-table--items tbody tr:nth-child(even) { background: #f8fafc; }
-.guide-table--items tbody tr:nth-child(odd) { background: #fff; }
-.guide-table--items .guide-item-label {
-  font-size: 15px;
-  line-height: 1.8;
-  background: #f8fafc;
-}
-.guide-table--items:nth-of-type(1) {}
-.guide-basis-cell .guide-line { padding: 7px 2px; }
-.guide-degree-cell { background: #f1f5f9; }
-.guide-degree-line b { font-size: 1.22em; }
-.guide-avg-chip b { font-size: 1.22em; }
-.guide-table td, .guide-table th { transition: none; }
-
-/* ════════════ لمسات نهائية هادية للجداول ════════════ */
-.guide-panel {
-  border-radius: 12px;
-  border-color: #c3d0e4;
-  box-shadow: 0 2px 10px rgba(16, 29, 63, 0.07);
-}
-.guide-head { border-bottom-color: #d5dde8; }
-.guide-total-badge {
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(16, 29, 63, 0.18);
-}
-.guide-ref {
-  border-radius: 10px;
-  border-color: #c3d0e4;
-  box-shadow: 0 1px 4px rgba(16, 29, 63, 0.05);
-}
-.guide-ref__icon { border-radius: 8px; }
-.guide-table-wrap {
-  border-radius: 8px;
-  border-color: #c3d0e4;
-}
-.guide-table th {
-  background: #24365e;
-  border-bottom: 2px solid #f0c45a;
-}
-.guide-table td { border-color: #dde4ee; }
-.guide-section__head {
-  border-bottom: 2px solid #24365e;
-  border-radius: 8px 8px 0 0;
-}
-.guide-section__icon { border-radius: 8px; }
-.guide-section__max { border-radius: 6px; }
-.guide-table--items th {
-  background: #eef2f8;
-  border-bottom: 2px solid #24365e;
-}
-.guide-table--items th.guide-col-avg { background: #24365e !important; }
-.guide-table--items .guide-item-label {
-  border-inline-start: 3px solid #24365e;
-  background: #f8fafc;
-}
-.guide-table--items tbody tr:nth-child(even) { background: #f8fafc; }
-.guide-table--items tbody tr:nth-child(odd) { background: #fff; }
-.guide-degree-cell { background: #f1f5f9; }
-.guide-degree-line b {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2em;
-  padding: 1px 8px;
-  border-radius: 6px;
-  background: #fff;
-  border: 1px solid #c3d0e4;
-  color: #101d3f;
-}
-.guide-avg-cell { background: #f4f7fc !important; }
-.guide-avg-chip {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 5px;
-  padding: 3px 12px;
-  border-radius: 6px;
-  background: #fff;
-  border: 1px solid #c3d0e4;
-  box-shadow: 0 1px 3px rgba(16, 29, 63, 0.08);
-}
-.guide-ref__explain,
-.guide-item-note {
-  border: 1px solid #d5dde8;
-  border-inline-start: 3px solid #f0c45a;
-  border-radius: 8px;
-  background: #fdfcf8;
-  padding: 9px 12px;
-  line-height: 1.9;
-}
-.guide-role-chip { border-radius: 999px; }
-.guide-band-chip,
-.guide-quartile-chip { border-radius: 6px; }
-.guide-foot {
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(16, 29, 63, 0.14);
-}
-.guide-items-caption { color: #7c8aa0; }
-
-/* الدرجات بالعربية فقط من غير صناديق */
-.guide-degree-text {
-  font-weight: 800;
-  color: #101d3f;
-  font-size: 1.08em;
-  line-height: 1.8;
-  white-space: nowrap;
-}
-.guide-degree-line b {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  box-shadow: none;
-  min-width: 0;
-}
-.guide-avg-chip {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  font-weight: 800;
-  color: #101d3f;
-  font-size: 1.08em;
-  line-height: 1.8;
-  white-space: nowrap;
-}
-.guide-total-badge strong { font-size: 1.05em; }
-.guide-foot__label strong { font-size: 1.1em; }

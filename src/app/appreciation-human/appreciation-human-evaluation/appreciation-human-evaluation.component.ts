@@ -164,7 +164,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
           this.buildForm();
           this.rebuildResearchScoresForm(mine);
           this.applyMyEvaluation(mine);
-          this.applyDerivedScores();
           this.syncPublishingScore();
           this.loadResearchEvaluations();
           this.cdr.markForCheck();
@@ -321,23 +320,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       groupKey as HumanEvaluationGroupKey,
       path,
     );
-  }
-
-  /** يضع الدرجات المحتسبة من الطلب في بنود (ب)/(ج) حتى تتحدث الإجماليات. */
-  private applyDerivedScores(): void {
-    if (!this.form) return;
-    for (const group of this.groups) {
-      if (group.key === COUNCIL_SCORE_GROUP) continue;
-      for (const criterion of group.criteria) {
-        const derived = this.derivedScore(group.key, criterion.path);
-        if (derived === null) continue;
-        this.form
-          .get(`${group.key}.${criterion.path}`)
-          ?.setValue(derived, { emitEvent: false });
-      }
-    }
-    this.form.markAsPristine();
-    this.researchScoresForm.markAsPristine();
   }
 
   /** تفاصيل إضافية للبحث توضّح بياناته وتفسّر سبب الدرجة (تظهر للمحكّم). */
@@ -639,15 +621,10 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     }
     rows.forEach((row, idx) => {
       const prev = existing.find((r: any) => String(r?.researchId || '') === row.id);
-      // بلا درجة محفوظة: تُعبَّأ الدرجة تلقائيًا من الجدول الرسمي
-      // (مجلس: النطاق × التخصص؛ دولي: الربع × الدور × التخصص،
-      // ودرجة البحث = الكلية − درجة الدور) — نفس ما يحسبه الباك عند الحفظ.
-      const derived = prev
-        ? null
-        : humanResearchDerivedParts(this.researchEntryAt(idx), row.fromCouncil);
-      const initialResearchScore = prev?.researchScore ?? derived?.researchScore ?? null;
-      const initialRoleScore =
-        prev?.researcherRoleScore ?? derived?.researcherRoleScore ?? null;
+      // بلا درجة محفوظة لهذا المحكّم على هذا الطلب: الحقل يبدأ فارغاً.
+      // لا تُعبَّأ أي درجة من بيانات الطلب.
+      const initialResearchScore = prev?.researchScore ?? null;
+      const initialRoleScore = prev?.researcherRoleScore ?? null;
       if (idx < this.researchScoresForm.length) {
         this.researchScoresForm.at(idx)?.patchValue(
           {
@@ -1120,6 +1097,9 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
       this.mySavedFinalScore = null;
+      // لا تقييم محفوظ لهذا المحكّم على هذا الطلب: صفّر صفوف الأبحاث المحفوظة
+      // في الذاكرة حتى لا تتسرب درجات طلب سابق إلى هذا الطلب.
+      this.savedResearchEvaluations = [];
       return;
     }
 
@@ -1167,10 +1147,10 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       const previous = saved[index] || {};
       return {
         researchId: previous.researchId || entry?._id || null,
-        role: previous.role ?? entry?.researcherRole ?? null,
+        role: previous.role ?? null,
         quartile: previous.quartile ?? null,
-        councilRating: previous.councilRating ?? entry?.councilRatingBand ?? null,
-        isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
+        councilRating: previous.councilRating ?? null,
+        isSpecialized: previous.isSpecialized ?? null,
         score: typeof previous.score === 'number' ? previous.score : null,
         note: previous.note ?? null,
       };
@@ -1179,11 +1159,10 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       const previous = saved[council.length + index] || {};
       return {
         researchId: previous.researchId || entry?._id || null,
-        role: previous.role ?? entry?.researcherRole ?? null,
-        // تطبيقات القطاع الإنساني تخزّن quartile مباشرة؛ wosClassification مسار قديم.
-        quartile: previous.quartile ?? entry?.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
+        role: previous.role ?? null,
+        quartile: previous.quartile ?? null,
         councilRating: previous.councilRating ?? null,
-        isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
+        isSpecialized: previous.isSpecialized ?? null,
         score: typeof previous.score === 'number' ? previous.score : null,
         note: previous.note ?? null,
       };

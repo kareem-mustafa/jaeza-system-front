@@ -8,7 +8,7 @@
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, finalize, forkJoin, of, combineLatest } from 'rxjs';
-import { catchError, distinctUntilChanged, map } from 'rxjs/operators';
+import { catchError, distinctUntilChanged } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReportsService } from '../../core/services/reports.service';
@@ -67,8 +67,9 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   readonly roleArea: 'admin' | 'supervisor' | 'applicant' | 'judge';
   /**
-   * صفحة «تقاريري» للمحكّم: نفس التصميم تمامًا، لكن
-   * البيانات محصورة في تقارير المحكّم الشخصية بدل تقارير الطلبات المسندة إليه.
+   * صفحة «تقاريري» للمحكّم: نفس التصميم تمامًا، لكن البيانات محصورة في
+   * طلبات المحكّم كمقدّم والتقارير النهائية الموقّعة من supervisor/admin عليها —
+   * بخلاف صفحة التقارير المسندة إليه (منشآته + تقارير supervisor/admin على الطلبات المسندة).
    */
   readonly myReports: boolean;
   private currentUser: User | null = null;
@@ -180,8 +181,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
      الصلاحيات — تُطبَّق على مستوى الاستعلام قبل العرض
      ============================================================ */
 
-  /** المتقدم لا يرى التقارير الأصلية إطلاقًا (الموقّع من رئيس اللجنة فقط). */
-  get canSeeOriginals(): boolean { return !this.isApplicant; }
+  /** المتقدم و«تقاريري» (محكّم/متقدم): النهائي الموقّع من supervisor/admin فقط — بلا أصلية. */
+  get canSeeOriginals(): boolean { return !this.isApplicant && !this.myReports; }
 
   /** الحذف للإدارة والمشرف فقط (الباك: allowRoles("admin","supervisor")). */
   get canDeleteReports(): boolean {
@@ -192,10 +193,13 @@ export class ReportsComponent implements OnInit, OnDestroy {
   get canUploadSigned(): boolean { return !this.isApplicant && !this.myReports; }
 
   /**
-   * فلترة ما بعد الجلب (قبل الربط بالعرض):
+   * فلترة ما بعد الجلب (قبل الربط بالعرض) — دفاع ثانٍ فوق نطاق الباك:
    *  - الإدارة/المشرف: كل التقارير.
-   *  - المتقدم/المحكّم بصفته متقدمًا: التقرير الموقّع من رئيس اللجنة فقط.
-   *  - المحكّم على الطلبات المسندة إليه: التقارير التي رفعها هو فقط (uploaded_by).
+   *  - المتقدم، و«تقاريري» للمحكّم: التقرير النهائي الموقّع (upload) من
+   *    supervisor/admin على طلب المستخدم كمقدّم فقط.
+   *  - المحكّم في صفحة التقارير المسندة: تقارير الطلبات المسندة التي أنشأها/رفعها هو،
+   *    أو تقارير supervisor/admin على نفس الطلبات — وتقاريره كمقدّم مكانها «تقاريري».
+   *    (الباك يحصرها فعليًا في الطلبات المسندة إليه؛ هنا نطبّق شرط المنشئ/السوبرفايزور)
    */
   private filterReportsForRole(fetched: Report[]): Report[] {
     // إزالة المكرر (نفس التقرير قد يرجع من أكثر من مسار)
@@ -206,13 +210,28 @@ export class ReportsComponent implements OnInit, OnDestroy {
       return true;
     });
     if (this.roleArea === 'admin' || this.roleArea === 'supervisor') return unique;
-    // صفحة «تقاريري»: الباك يرجّع تقارير المحكّم الشخصية فقط — نعرضها كما هي
-    if (this.myReports) return unique;
     const uid = String(this.currentUser?.id || '');
+    if (!uid) return [];
+    const isMinePage = this.myReports || this.isApplicant;
     return unique.filter((r) => {
-      if (this.getApplicantId(r) === uid) return r.fileType === 'upload';
-      return !!uid && this.getReportOwnerId(r) === uid;
+      if (this.getApplicantId(r) === uid) {
+        // طلب المستخدم كمقدّم: «تقاريري» تعرض النهائي الموقّع من supervisor/admin فقط،
+        // وصفحة المسندة لا تعرضه أصلًا (مكانه «تقاريري»)
+        return isMinePage && r.fileType === 'upload' && this.isSupervisorReport(r);
+      }
+      if (isMinePage) return false;
+      // صفحة المسندة: منشآت المحكّم نفسه أو تقارير supervisor/admin على الطلب
+      return this.getReportOwnerId(r) === uid || this.isSupervisorReport(r);
     });
+  }
+
+  /** هل التقرير من إنشاء/رفع supervisor/admin؟ (uploaderRole أو دور المنشئ المُpopulate) */
+  private isSupervisorReport(report: Report): boolean {
+    const r: any = report;
+    const owner = this.extractReportOwner(report);
+    const values = [r.uploaderRole, r.ownerRole, owner?.role]
+      .map((v) => String(v || '').toLowerCase());
+    return values.some((v) => v === 'supervisor' || v === 'admin' || v === 'مشرف');
   }
 
   /* ============================================================
@@ -451,22 +470,16 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
     let request$: ReturnType<ReportsService['getAllReports']>;
     if (this.myReports) {
-      // «تقاريري»: تقارير المحكّم نفسه فقط (ما أنشأه أو رفعه)
-      request$ = this.reportsService.getReportsByUser(this.currentUser!.id, { page: 1, limit: 100 });
+      // «تقاريري» (محكّم كمقدّم): النهائي الموقّع من supervisor/admin على طلباته فقط
+      request$ = this.reportsService.getReportsByUser(this.currentUser!.id, { page: 1, limit: 100, scope: 'mine' });
     } else if (this.isJudge) {
-      // المحكّم: تقارير تطبيقاته من /reports (populate كامل) + تقاريره بصفته متقدمًا
-      request$ = forkJoin([
-        this.reportsService.getAllReports({ page: 1, limit: 100 }),
-        this.reportsService.getReportsByUser(this.currentUser!.id, { page: 1, limit: 100 }),
-      ]).pipe(
-        map(([assigned, own]) => ({
-          ...assigned,
-          data: [...(assigned.data || []), ...(own.data || [])],
-          total: (assigned.total || 0) + (own.total || 0),
-        }))
-      );
+      // التقارير المسندة: طلباته المسندة — ما أنشأه/رفعه هو + تقارير supervisor/admin عليها
+      request$ = this.reportsService.getAllReports({ page: 1, limit: 100, scope: 'assigned' });
+    } else if (this.isApplicant) {
+      // المتقدم («تقاريري»): النهائي الموقّع من supervisor/admin على طلباته فقط
+      request$ = this.reportsService.getAllReports({ page: 1, limit: 100, scope: 'mine' });
     } else {
-      // الإدارة/المشرف: كل التقارير — المتقدم: الباك يرجّع تقاريره هو فقط
+      // الإدارة/المشرف: كل التقارير
       request$ = this.reportsService.getAllReports({ page: 1, limit: 100 });
     }
 

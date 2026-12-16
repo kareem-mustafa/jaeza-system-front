@@ -59,6 +59,9 @@ export interface Report {
   /** دور صاحب التقرير: "supervisor" | "judge" — يُرجِعه الباك عند توفره */
   ownerRole?: string | null;
 
+  /** دور رافع التقرير في الباك (admin/supervisor/judge) — يُرجِعه الباك عند الرفع الموقّع */
+  uploaderRole?: string | null;
+
   createdAt?: string;
   updatedAt?: string;
 }
