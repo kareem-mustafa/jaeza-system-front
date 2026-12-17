@@ -1256,7 +1256,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   private buildEntryGroupFromModel(entry: any): FormGroup {
-    return this.fb.group({
+    const group = this.fb.group({
       _id: [entry._id || null],
       researchTitle: [entry.researchTitle || '', this.entryValidators('researchTitle')],
       researchUrl: [entry.researchUrl || '', this.entryValidators('researchUrl')],
@@ -1274,6 +1274,18 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       //    إلى "YYYY-MM-DD" بحيث يعرضه `<input type="date">` بشكل صحيح.
       publishDate: [toDateInputValue(entry.publishDate), this.entryValidators('publishDate')],
     });
+    // الربع مرتبط بتصنيف WoS: عند إيقاف التصنيف يُمسح الربع ويُخفى حقله
+    // فلا تُرسل قيمة ربع لبحث غير مصنف.
+    const wosCtrl = group.get('isWosIndexed');
+    const quartileCtrl = group.get('quartile');
+    wosCtrl?.valueChanges.subscribe((indexed) => {
+      if (indexed !== true) quartileCtrl?.setValue('', { emitEvent: false });
+      quartileCtrl?.updateValueAndValidity({ emitEvent: false });
+      this.cdr.markForCheck();
+    });
+    if (wosCtrl?.value !== true) quartileCtrl?.setValue('', { emitEvent: false });
+
+    return group;
   }
 
   private createEntryGroup(): FormGroup {
@@ -2332,7 +2344,7 @@ async submit(): Promise<void> {
       fd.append(`${prefix}[journalTitle]`, entry.journalTitle || '');
       fd.append(`${prefix}[journalUrl]`, entry.journalUrl || '');
       fd.append(`${prefix}[journal_ISSN]`, entry.journal_ISSN || '');
-      fd.append(`${prefix}[quartile]`, entry.quartile || '');
+      if (entry.isWosIndexed === true) fd.append(`${prefix}[quartile]`, entry.quartile || '');
       fd.append(`${prefix}[researcherRole]`, entry.researcherRole || '');
       fd.append(`${prefix}[isWosIndexed]`, String(!!entry.isWosIndexed));
       fd.append(`${prefix}[impactFactor]`, String(entry.impactFactor ?? 0));

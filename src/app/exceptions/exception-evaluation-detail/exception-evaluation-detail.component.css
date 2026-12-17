@@ -668,3 +668,11 @@
   .he-page .he-facts__list { grid-template-columns: 1fr; }
   .he-page .he-criterion-hint { font-size: 13px; }
 }
+
+/* كتلة الأبحاث أعلى الاستمارة: بطاقة لكل مجموعة بحثية فوق الأقسام */
+.exc-research-top {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 22px;
+}

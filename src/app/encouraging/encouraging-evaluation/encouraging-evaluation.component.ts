@@ -13,6 +13,8 @@ import { finalize, takeUntil } from 'rxjs/operators';
 
 import { EncouragingService } from '../services/encouraging.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { groupReferenceFiles } from '../../core/award-form/reference-file-groups';
+import { sortByConfig } from '../../core/award-form/config-order';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { FormRulesService } from '../../core/services/form-rules.service';
@@ -74,6 +76,26 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
+
+  /** تنزيل مرفق الطلب — نفس مسار صفحة التفاصيل. */
+  downloadJudgeFile(url?: string | null, name?: string): void {
+    if (!url) return;
+    this.fileService
+      .downloadAttachment({ url }, name || 'attachment')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => this.cdr.markForCheck(),
+        error: () => this.cdr.markForCheck(),
+      });
+  }
+
+
+  /** ملفات الطلب المرجعية مجمّعة بتسمية وعدّاد لكل بند. */
+  get referenceFileGroups(): Array<{ label: string; count: number; files: any[] }> {
+    const list: any[] = this.judgeAttachments;
+    return groupReferenceFiles(list, (file: any) => this.attachmentSecondary(file) || file.category || file.itemType || 'ملف');
+  }
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -97,12 +119,12 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
   judgingBusy = false;
   error: string | null = null;
 
-  groups: EncouragingEvaluationGroup[] = ENCOURAGING_EVALUATION_GROUPS.map((g) => ({
+  groups: EncouragingEvaluationGroup[] = sortByConfig('encouraging', ENCOURAGING_EVALUATION_GROUPS.map((g) => ({
     ...g,
     title: this.groupTitle(g.key, g.title),
     maxTotal: this.groupMaxTotal(g.key, g.maxTotal),
     criteria: g.criteria.map((c) => ({ ...c })),
-  }));
+  })));
 
   /** أهداف الملاحظات: كل بند في الأقسام الثلاثة. */
   readonly noteTargets: ReadonlyArray<{ groupKey: string; path: string }> = this.groups.flatMap(
@@ -636,6 +658,27 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
     return [];
   }
+  /**
+   * بيانات الطلب المرجعية للقسم كله: حصيلة بنوده مجمّعة بلا تكرار،
+   * تُعرض داخل صندوق القسم نفسه حتى لا يحتاج المحكّم مغادرة الصندوق.
+   */
+  sectionFacts(
+    group: { key: string; criteria: Array<{ path: string }> } | null | undefined,
+  ): Array<{ label: string; value: string }> {
+    if (!group) return [];
+    const out: Array<{ label: string; value: string }> = [];
+    const seen = new Set<string>();
+    for (const criterion of group.criteria) {
+      for (const fact of this.criterionDetails(group.key, criterion.path) || []) {
+        const id = `${fact.label}|${fact.value}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push(fact);
+      }
+    }
+    return out;
+  }
+
 
   /** تصنيف البيان الإضافي: عدد / اسم / بيان عام — لضبط شكل العرض والتسمية. */
   detailKind(label: string, value: string): 'count' | 'name' | 'info' {

@@ -30,6 +30,11 @@ export class AwardFileRowComponent {
   @Input() meta = '';
   /** تسمية صغيرة اختيارية فوق الاسم (مثل «ملف الإثبات»). */
   @Input() label = '';
+  /** ترتيب الملف بين ملفات البند نفسه (1-based) وعددها. */
+  @Input() position: number | null = null;
+  @Input() total: number | null = null;
+  /** عدد ملفات البند نفسه — يظهر بجانب التسمية القصيرة «× N». */
+  @Input() count: number | null = null;
   @Input() showDownload = true;
 
   @Output() preview = new EventEmitter<void>();
@@ -53,6 +58,41 @@ export class AwardFileRowComponent {
       decoded = url.split('/').pop() || '';
     }
     return decoded || 'ملف';
+  }
+
+  /** سطر التسمية أعلى الاسم، مثل «الملف الخاص بشهادة النشر». يُخفى إن لم تُمرَّر تسمية. */
+  get caption(): string {
+    const label = this.shortLabel;
+    if (!label) return '';
+    const count = Number(this.count ?? this.total ?? 1) || 1;
+    return `${label} × ${count}`;
+  }
+
+  /** تسمية قصيرة للبند: «جائزة عالمية» بدل الجملة الكاملة. */
+  private get shortLabel(): string {
+    const label = String(this.label || '').trim();
+    if (!label) return '';
+    const tier = label.match(/^(?:جائزة أو منحة أو براءة اختراع)\s+(.+)$/);
+    if (tier) return `جائزة ${tier[1]}`;
+    return label;
+  }
+
+  /**
+   * الاسم كما يُعرض: يُقصّ من المنتصف عند الطول، والامتداد (.png / .pdf) يبقى ظاهرًا دائمًا.
+   */
+  get displayName(): string {
+    let name = this.fileName;
+    const rawLabel = String(this.label || '').trim();
+    if (rawLabel && name.startsWith(rawLabel)) name = name.slice(rawLabel.length).trim();
+    if (!name) name = this.fileName;
+    const dot = name.lastIndexOf('.');
+    const hasExt = dot > 0 && name.length - dot <= 6;
+    const ext = hasExt ? name.slice(dot) : '';
+    const base = hasExt ? name.slice(0, dot) : name;
+    if (base.length <= 34) return name;
+    const head = base.slice(0, 20).trim();
+    const tail = base.slice(-10).trim();
+    return `${head}…${tail}${ext}`;
   }
 
   get busy(): boolean {

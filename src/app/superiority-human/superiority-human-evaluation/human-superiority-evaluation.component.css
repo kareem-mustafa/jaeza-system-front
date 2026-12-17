@@ -2014,3 +2014,91 @@
 .he-donut {
   display: none !important;
 }
+
+/* ═══ توحيد عرض صفحة التحكيم مع صفحة التفاصيل ═══ */
+/* الكلمات العربية تبقى كاملة: الالتفاف بين الكلمات فقط */
+.he-criterion-title,
+.he-criterion-hint,
+.he-fact__label,
+.he-notes-label,
+.he-attach-item__body strong,
+.he-attach-item__body small,
+.he-kv__value {
+  word-break: keep-all;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+/* الأرقام في أعمدتها، بخانات متساوية */
+.he-num,
+.he-score-input,
+.he-ratio,
+.he-section-head__score strong,
+.he-max-chip strong,
+.he-quantity-chip strong {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.he-criterion-title { line-height: 1.6; }
+.he-criterion-hint {
+  color: var(--muted, #64748b);
+  font-size: 0.8rem;
+  line-height: 1.75;
+  margin-top: 4px;
+}
+.he-column-head { font-weight: 700; letter-spacing: 0.01em; }
+
+/* حقل الملاحظات أوسع وأسهل في القراءة */
+.he-note-input {
+  min-height: 2.3rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.55rem;
+  line-height: 1.5;
+}
+
+/* صف المجموع واضح ومفصول */
+.he-section-foot {
+  border-top: 1px solid var(--border-light, #e6ebf2);
+  font-weight: 800;
+}
+.he-section-head__score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+/* مرفقات الطلب: قائمة مرتبة بنفس إيقاع البطاقات */
+.he-attach-list { display: grid; gap: 10px; }
+/* مرفقات الطلب: قائمة مرتبة بنفس إيقاع البطاقات */
+.he-attach-list { display: grid; gap: 10px; }
+
+/* شريحة نوع الملف داخل قائمة المرفقات، بنفس شريحة بطاقة الملف */
+.he-attach-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid #ecd9a0;
+  background: #fdf6e3;
+  color: #7c5200;
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.he-attach-item { align-items: center; gap: 10px; }
+.he-attach-item__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* مجموعات ملفات الطلب المرجعية */
+.he-attach-group { display: grid; gap: 8px; }
+.he-attach-group + .he-attach-group { margin-top: 6px; padding-top: 8px; border-top: 1px dashed #e6ebf2; }
+.he-attach-group__head {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #7c5200;
+}

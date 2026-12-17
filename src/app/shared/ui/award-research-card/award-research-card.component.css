@@ -10,26 +10,36 @@
   background: #ffffff;
   overflow: hidden;
   min-width: 0;
+  box-shadow: 0 1px 2px rgba(15, 29, 61, 0.04);
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
+.awr-card:hover {
+  border-color: #cfd9e6;
+  box-shadow: 0 6px 18px rgba(15, 29, 61, 0.07);
+}
+
+/* ── الرأس: الرقم والعنوان والمرجع ── */
 .awr-head {
   display: flex;
-  gap: 0.8rem;
-  padding: 0.85rem 1rem;
-  background: #f5f8fc;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem 0.7rem;
+  background: linear-gradient(180deg, #f7f9fc, #ffffff);
   border-inline-start: 3px solid #b98a1e;
 }
 
 .awr-index {
   flex: none;
-  align-self: flex-start;
-  padding: 0.15rem 0.6rem;
+  margin-top: 0.1rem;
+  padding: 0.1rem 0.55rem;
   border-radius: 0.5rem;
   background: #fdf6e3;
   border: 1px solid #ecd9a0;
   color: #7c5200;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.6;
 }
 
 .awr-head__main {
@@ -40,70 +50,147 @@
 .awr-title {
   margin: 0;
   color: #122033;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 800;
-  line-height: 1.6;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
 .awr-meta {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0.25rem 0 0;
-  color: #64748b;
-  font-size: 0.82rem;
+  gap: 0.3rem 0.55rem;
+  margin: 0.3rem 0 0;
+  color: #5b6b80;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
-.awr-meta i {
+.awr-meta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.awr-meta__item i {
   color: #b98a1e;
+  font-size: 0.78rem;
 }
 
+.awr-meta__text {
+  overflow-wrap: anywhere;
+}
+
+.awr-meta__sep {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: #c9d3e0;
+}
+
+/* ── الشرائح: حالة ثم قياس، مفصولتان بخط رفيع ── */
 .awr-chips {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+  padding: 0.55rem 1rem 0.15rem;
+}
+
+.awr-chipset {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin-top: 0.5rem;
+  min-width: 0;
+}
+
+.awr-chipset--metrics {
+  padding-inline-start: 0.9rem;
+  border-inline-start: 1px solid #e3e8ef;
 }
 
 .awr-chip {
-  padding: 0.12rem 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.6rem;
   border-radius: 999px;
   border: 1px solid #dfe5ee;
   background: #ffffff;
   color: #14324b;
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.7;
   white-space: nowrap;
 }
 
-.awr-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
+.awr-chip--index {
+  border-color: #d8e3ef;
+  background: #ffffff;
+  color: #14324b;
 }
 
-.awr-block {
-  border: 1px solid #dfe5ee;
+.awr-chip--neutral {
+  border-color: #e6ebf2;
+  background: #ffffff;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.awr-chip--quartile {
+  border-color: #ecd9a0;
+  background: #fdf6e3;
+  color: #7c5200;
+  letter-spacing: 0.02em;
+}
+
+.awr-chip--role {
+  border-color: #14324b;
+  background: #14324b;
+  color: #ffffff;
+}
+
+.awr-chip--impact,
+.awr-chip--band,
+.awr-chip--score {
+  border-color: #d8e3ef;
+  background: #eef3f9;
+  color: #14324b;
+}
+
+/* ── لوحتا التفاصيل: البحث ثم المجلة ── */
+.awr-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.7rem;
+  padding: 0.75rem 1rem 0.85rem;
+}
+
+.awr-panel {
+  border: 1px solid #e3e8ef;
   border-radius: 0.8rem;
-  padding: 0.7rem 0.9rem;
+  padding: 0.65rem 0.85rem 0.45rem;
   background: #fbfcfe;
   min-width: 0;
 }
 
-.awr-block__title {
+.awr-panel__title {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  margin: 0 0 0.55rem;
+  gap: 0.4rem;
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid #e9eef5;
   color: #14324b;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 800;
 }
 
-.awr-block__title i {
+.awr-panel__title i {
   color: #b98a1e;
+  font-size: 0.78rem;
 }
 
 .awr-fields {
@@ -112,10 +199,11 @@
 
 .awr-field {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.4rem 1.2rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px dashed #e3e8ef;
+  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+  padding: 0.32rem 0;
+  border-bottom: 1px dashed #e9eef5;
   font-size: 0.8rem;
 }
 
@@ -126,10 +214,12 @@
 .awr-field dt {
   color: #64748b;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .awr-field dd {
   margin: 0;
+  text-align: start;
   color: #122033;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -150,20 +240,47 @@
   text-decoration: underline;
 }
 
+/* ── التذييل: ملفات الإثبات ثم الحذف ── */
 .awr-foot {
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 0.6rem 0.8rem;
-  padding: 0.6rem 1rem 0.85rem;
+  padding: 0.65rem 1rem 0.8rem;
   border-top: 1px dashed #e3e8ef;
+  background: #fcfdfe;
 }
 
 .awr-files {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-  gap: 0.6rem;
-  flex: 1 1 16rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.awr-files__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.awr-files__label i {
+  color: #b98a1e;
+}
+
+.awr-files__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.awr-files__grid > * {
+  flex: 0 1 18rem;
   min-width: 0;
 }
 

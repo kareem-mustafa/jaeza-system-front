@@ -84,6 +84,49 @@
     <div class="he-content-grid">
       <form class="he-form-column" [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
+        <!-- ═════════ تقييم الأبحاث — أول ما يراه المحكّم ═════════ -->
+        <section class="he-section-card he-section-card--research" *ngIf="bGroup && getJournals().length > 0">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+              <div>
+                <h2>{{ bGroup.title }}</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد الأبحاث: {{ getJournals().length }}</span>
+                  <span class="he-count-chip">الباحث: {{ getApplicantName() }}</span>
+                  <span class="he-count-chip" *ngIf="application.referenceCode">رقم الطلب: {{ application.referenceCode }}</span>
+                  <span class="he-count-chip">يدخل المحكّم درجة كل بحث ودرجة دوره — ولا يُدخل مجموع القسم بيده</span>
+                </p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ {{ bGroup.maxTotal }}</small></strong>
+              <div class="he-section-track" aria-hidden="true">
+                <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="he-research-block">
+            <app-research-evaluation
+              [entries]="researchEntriesForEval"
+              [evaluations]="researchEvaluations"
+              [mode]="researchEvaluationMode"
+              [scoreModel]="researchScoreModel"
+              [showSpecialized]="false"
+              [maxPerResearch]="researchMaxPerItem"
+              [scoreMax]="researchScoreMax"
+              [disabled]="!canEdit || saving"
+              (evaluationsChange)="onResearchEvaluationsChange($event)">
+            </app-research-evaluation>
+          </div>
+
+          <div class="he-section-foot">
+            <span>إجمالي القسم ب</span>
+            <strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong>
+          </div>
+        </section>
+
         <!-- قالب صف معيار + درجة + ملاحظات -->
         <ng-template #criterionRowTpl let-criterion let-g="group">
           <div class="he-criterion-row" [formGroup]="sectionForm(g.key)">
@@ -187,67 +230,28 @@
           </div>
           <p class="he-empty-note" *ngIf="!aGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
 
-          <div class="he-section-foot">
+                    <div class="he-facts he-facts--section" *ngIf="sectionFacts(aGroup).length > 0">
+            <div class="he-facts__head">
+              <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+              <span class="he-facts__title">بيانات الطلب المرجعية</span>
+              <span class="he-facts__hint">حصيلة بنود القسم من الطلب — تُستخدم لتقدير الدرجات</span>
+              <span class="he-facts__count">{{ sectionFacts(aGroup).length }}</span>
+            </div>
+            <div class="he-facts__list" role="list">
+              <span class="he-fact" role="listitem" *ngFor="let d of sectionFacts(aGroup)">
+                <span class="he-fact__label">{{ d.label }}</span>
+                <b class="he-fact__value he-num">{{ d.value }}</b>
+              </span>
+            </div>
+          </div>
+
+<div class="he-section-foot">
             <span>إجمالي القسم أ</span>
             <strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal }}</strong>
           </div>
         </section>
 
         <!-- ═════════ القسم ب ═════════ -->
-        <section class="he-section-card he-section-card--b" *ngIf="bGroup">
-          <div class="he-section-head">
-            <div class="he-section-head__title">
-              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-microscope"></i></span>
-              <div>
-                <h2>{{ bGroup.title }}</h2>
-                <p class="he-section-sub">
-                  <span class="he-count-chip">عدد البنود: {{ bGroup.criteria.length }}</span>
-                </p>
-              </div>
-            </div>
-            <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ {{ bGroup.maxTotal }}</small></strong>
-              <div class="he-section-track" aria-hidden="true">
-                <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- اختلاف التفوق: جدول تقييم الأبحاث الدولية -->
-          <div class="he-research-block" *ngIf="getJournals().length > 0">
-            <div class="he-research-block__head">
-              <span><i class="fa-solid fa-book-open" aria-hidden="true"></i> تقييم الأبحاث الدولية</span>
-              <span class="he-count-chip">{{ getJournals().length }} بحث</span>
-            </div>
-            <app-research-evaluation
-              [entries]="researchEntriesForEval"
-              [evaluations]="researchEvaluations"
-              [mode]="researchEvaluationMode"
-              [scoreModel]="researchScoreModel"
-              [showSpecialized]="false"
-              [maxPerResearch]="researchMaxPerItem"
-              [scoreMax]="researchScoreMax"
-              [disabled]="!canEdit || saving"
-              (evaluationsChange)="onResearchEvaluationsChange($event)">
-            </app-research-evaluation>
-          </div>
-
-          <div class="he-column-head" aria-hidden="true">
-            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
-          </div>
-
-          <div>
-            <ng-container *ngFor="let criterion of bGroup.criteria">
-              <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: bGroup }"></ng-container>
-            </ng-container>
-          </div>
-          <p class="he-empty-note" *ngIf="!bGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
-
-          <div class="he-section-foot">
-            <span>إجمالي القسم ب</span>
-            <strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong>
-          </div>
-        </section>
 
         <!-- ═════════ القسم ج ═════════ -->
         <section class="he-section-card he-section-card--c" *ngIf="cGroup">
@@ -280,7 +284,22 @@
           </div>
           <p class="he-empty-note" *ngIf="!cGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
 
-          <div class="he-section-foot">
+                    <div class="he-facts he-facts--section" *ngIf="sectionFacts(cGroup).length > 0">
+            <div class="he-facts__head">
+              <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+              <span class="he-facts__title">بيانات الطلب المرجعية</span>
+              <span class="he-facts__hint">حصيلة بنود القسم من الطلب — تُستخدم لتقدير الدرجات</span>
+              <span class="he-facts__count">{{ sectionFacts(cGroup).length }}</span>
+            </div>
+            <div class="he-facts__list" role="list">
+              <span class="he-fact" role="listitem" *ngFor="let d of sectionFacts(cGroup)">
+                <span class="he-fact__label">{{ d.label }}</span>
+                <b class="he-fact__value he-num">{{ d.value }}</b>
+              </span>
+            </div>
+          </div>
+
+<div class="he-section-foot">
             <span>إجمالي القسم ج</span>
             <strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal }}</strong>
           </div>
@@ -334,7 +353,7 @@
         <div class="he-card he-attach-card" *ngIf="judgeAttachments.length > 0">
           <h3 class="he-attach-head">
             <span>
-              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> ملفات الطلب المرجعية
               <span class="he-attach-count">{{ judgeAttachments.length }}</span>
             </span>
             <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
@@ -343,19 +362,31 @@
             </button>
           </h3>
           <div class="he-attach-list" *ngIf="attachmentsOpen">
-            <div class="he-attach-item" *ngFor="let f of judgeAttachments; trackBy: trackByFile">
-              <i class="fa-solid he-attach-item__icon"
-                [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
-              <div class="he-attach-item__body">
-                <strong>{{ attachmentPrimary(f) }}</strong>
-                <small>{{ attachmentSecondary(f) }}</small>
+            <div class="he-attach-group" *ngFor="let group of referenceFileGroups">
+              <p class="he-attach-group__head">
+                {{ group.label }} <span class="he-attach-count">{{ group.count }}</span>
+              </p>
+              <div class="he-attach-item" *ngFor="let f of group.files; trackBy: trackByFile">
+                <i class="fa-solid he-attach-item__icon"
+                  [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
+                <div class="he-attach-item__body">
+                  <strong>{{ attachmentPrimary(f) }}</strong>
+                  <small>{{ attachmentSecondary(f) }}</small>
+                  <span class="he-attach-type">{{ isImageFile(f.url) ? 'صورة' : 'PDF' }}</span>
+                </div>
+                <button type="button" class="he-btn he-btn--primary he-btn--sm"
+                  (click)="viewFile(f.url, attachmentPrimary(f))"
+                  [disabled]="isFileLoading(f.url)" [title]="'معاينة الملف: ' + attachmentPrimary(f)" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
+                  <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
+                  <span>معاينة</span>
+                </button>
+                <button type="button" class="he-btn he-btn--outline he-btn--sm"
+                  (click)="downloadJudgeFile(f.url, attachmentPrimary(f))"
+                  [title]="'تحميل الملف: ' + attachmentPrimary(f)">
+                  <i class="fa-solid fa-download" aria-hidden="true"></i>
+                  <span>تحميل</span>
+                </button>
               </div>
-              <button type="button" class="he-btn he-btn--outline he-btn--sm"
-                (click)="viewFile(f.url, attachmentPrimary(f))"
-                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + attachmentPrimary(f)" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
-                  aria-hidden="true"></i>
-              </button>
             </div>
           </div>
         </div>

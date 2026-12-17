@@ -13,6 +13,8 @@ import { finalize, takeUntil } from 'rxjs/operators';
 
 import { HumanAppreciationService } from '../services/appreciation-human.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { groupReferenceFiles } from '../../core/award-form/reference-file-groups';
+import { sortByConfig } from '../../core/award-form/config-order';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { FormRulesService } from '../../core/services/form-rules.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -57,6 +59,26 @@ const COUNCIL_SCORE_GROUP = 'councilApprovedResearchScore';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
+
+  /** تنزيل مرفق الطلب — نفس مسار صفحة التفاصيل. */
+  downloadJudgeFile(url?: string | null, name?: string): void {
+    if (!url) return;
+    this.fileService
+      .downloadAttachment({ url }, name || 'attachment')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => this.cdr.markForCheck(),
+        error: () => this.cdr.markForCheck(),
+      });
+  }
+
+
+  /** ملفات الطلب المرجعية مجمّعة بتسمية وعدّاد لكل بند. */
+  get referenceFileGroups(): Array<{ label: string; count: number; files: any[] }> {
+    const list: any[] = this.getAttachments();
+    return groupReferenceFiles(list, (file: any) => file.type || file.category || file.itemType || 'ملف');
+  }
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -80,10 +102,10 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   judgingBusy = false;
   error: string | null = null;
 
-  groups: HumanEvaluationGroup[] = HUMAN_EVALUATION_GROUPS.map((g) => ({
+  groups: HumanEvaluationGroup[] = sortByConfig('appreciationHuman', HUMAN_EVALUATION_GROUPS.map((g) => ({
     ...g,
     criteria: g.criteria.map((c) => ({ ...c })),
-  }));
+  })));
 
   actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
 
@@ -483,6 +505,27 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
     return [];
   }
+  /**
+   * بيانات الطلب المرجعية للقسم كله: حصيلة بنوده مجمّعة بلا تكرار،
+   * تُعرض داخل صندوق القسم نفسه حتى لا يحتاج المحكّم مغادرة الصندوق.
+   */
+  sectionFacts(
+    group: { key: string; criteria: Array<{ path: string }> } | null | undefined,
+  ): Array<{ label: string; value: string }> {
+    if (!group) return [];
+    const out: Array<{ label: string; value: string }> = [];
+    const seen = new Set<string>();
+    for (const criterion of group.criteria) {
+      for (const fact of this.criterionDetails(group.key, criterion.path) || []) {
+        const id = `${fact.label}|${fact.value}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push(fact);
+      }
+    }
+    return out;
+  }
+
 
   /** تصنيف البيان الإضافي: عدد / اسم / بيان عام — لضبط شكل العرض والتسمية. */
   detailKind(label: string, value: string): 'count' | 'name' | 'info' {

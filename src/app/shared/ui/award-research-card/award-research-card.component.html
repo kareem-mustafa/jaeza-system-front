@@ -3,63 +3,88 @@
     <span class="awr-index hd-num">{{ index + 1 }}</span>
     <div class="awr-head__main">
       <h4 class="awr-title">{{ title }}</h4>
-      <p class="awr-meta">
-        <span *ngIf="journalTitle">
-          <i class="fa-solid fa-book" aria-hidden="true"></i> {{ journalTitle }}
+      <p class="awr-meta" *ngIf="journalTitle || yearLabel">
+        <span class="awr-meta__item" *ngIf="journalTitle">
+          <i class="fa-solid fa-book" aria-hidden="true"></i>
+          <span class="awr-meta__text">{{ journalTitle }}</span>
         </span>
-        <span *ngIf="yearLabel">
-          <i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ yearLabel }}
+        <span class="awr-meta__sep" *ngIf="journalTitle && yearLabel" aria-hidden="true"></span>
+        <span class="awr-meta__item" *ngIf="yearLabel">
+          <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+          <span class="hd-num">{{ yearLabel }}</span>
         </span>
       </p>
-      <div class="awr-chips" *ngIf="chips.length > 0">
-        <span class="awr-chip" *ngFor="let chip of chips">{{ chip }}</span>
-      </div>
     </div>
   </header>
 
-  <div class="awr-grid" *ngIf="hasResearchDetails || hasJournalDetails">
-    <section class="awr-block" *ngIf="hasResearchDetails">
-      <h5 class="awr-block__title">
-        <i class="fa-solid fa-file-lines" aria-hidden="true"></i> بيانات البحث
+  <div class="awr-chips" *ngIf="hasChips">
+    <div class="awr-chipset" *ngIf="statusChips.length > 0">
+      <span
+        class="awr-chip"
+        *ngFor="let chip of statusChips"
+        [ngClass]="'awr-chip--' + chip.tone"
+        [attr.dir]="chip.ltr ? 'ltr' : null"
+        >{{ chip.text }}</span
+      >
+    </div>
+    <div class="awr-chipset awr-chipset--metrics" *ngIf="metricChips.length > 0">
+      <span
+        class="awr-chip"
+        *ngFor="let chip of metricChips"
+        [ngClass]="'awr-chip--' + chip.tone"
+        [attr.dir]="chip.ltr ? 'ltr' : null"
+        >{{ chip.text }}</span
+      >
+    </div>
+  </div>
+
+  <div class="awr-panels" *ngIf="hasResearchDetails || hasJournalDetails">
+    <section class="awr-panel" *ngIf="hasResearchDetails">
+      <h5 class="awr-panel__title">
+        <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+        <span>بيانات البحث</span>
       </h5>
       <dl class="awr-fields">
         <div class="awr-field" *ngIf="dateLabel">
           <dt>تاريخ النشر</dt>
-          <dd dir="ltr" class="hd-num">{{ dateLabel }}</dd>
+          <dd><span class="hd-num">{{ dateLabel }}</span></dd>
         </div>
         <div class="awr-field" *ngIf="pagesLabel">
           <dt>الصفحات</dt>
-          <dd dir="ltr" class="hd-num">{{ pagesLabel }}</dd>
+          <dd><span dir="ltr" class="hd-num">{{ pagesLabel }}</span></dd>
         </div>
         <div class="awr-field" *ngIf="researchUrl">
           <dt>رابط البحث</dt>
           <dd>
             <a class="awr-link" [href]="researchUrl" target="_blank" rel="noopener noreferrer" [title]="researchUrl">
-              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> فتح الرابط
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+              <span>فتح الرابط</span>
             </a>
           </dd>
         </div>
       </dl>
     </section>
 
-    <section class="awr-block" *ngIf="hasJournalDetails">
-      <h5 class="awr-block__title">
-        <i class="fa-solid fa-book-open" aria-hidden="true"></i> بيانات المجلة
+    <section class="awr-panel" *ngIf="hasJournalDetails">
+      <h5 class="awr-panel__title">
+        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+        <span>بيانات المجلة</span>
       </h5>
       <dl class="awr-fields">
         <div class="awr-field" *ngIf="issn">
           <dt>ISSN</dt>
-          <dd dir="ltr" class="hd-num">{{ issn }}</dd>
+          <dd><span dir="ltr" class="hd-num">{{ issn }}</span></dd>
         </div>
         <div class="awr-field" *ngIf="doi">
           <dt>DOI</dt>
-          <dd dir="ltr" class="hd-num">{{ doi }}</dd>
+          <dd><span dir="ltr" class="hd-num">{{ doi }}</span></dd>
         </div>
         <div class="awr-field" *ngIf="journalUrl">
           <dt>رابط المجلة</dt>
           <dd>
             <a class="awr-link" [href]="journalUrl" target="_blank" rel="noopener noreferrer" [title]="journalUrl">
-              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> فتح الرابط
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+              <span>فتح الرابط</span>
             </a>
           </dd>
         </div>
@@ -69,12 +94,18 @@
 
   <footer class="awr-foot" *ngIf="attachments.length > 0 || canDelete">
     <div class="awr-files" *ngIf="attachments.length > 0">
-      <app-award-file-row
-        *ngFor="let att of attachments; trackBy: trackAttachment"
-        [file]="att"
-        (preview)="previewFile.emit(att)"
-        (download)="downloadFile.emit(att)"
-      ></app-award-file-row>
+      <span class="awr-files__label">
+        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+        <span>ملفات الإثبات</span>
+      </span>
+      <div class="awr-files__grid">
+        <app-award-file-row
+          *ngFor="let att of attachments; trackBy: trackAttachment"
+          [file]="att"
+          (preview)="previewFile.emit(att)"
+          (download)="downloadFile.emit(att)"
+        ></app-award-file-row>
+      </div>
     </div>
     <button
       *ngIf="canDelete"

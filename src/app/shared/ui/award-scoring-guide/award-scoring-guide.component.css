@@ -1,3 +1,8 @@
+/* ============================================================================
+   طريقة احتساب الدرجات — جدول بثلاثة أعمدة (البند / الحد الأقصى / متوسط المحكّمين)
+   الأرقام كلها من award-scoring.config والمتوسطات من السيرفر.
+   ========================================================================== */
+
 :host {
   display: block;
 }
@@ -11,7 +16,6 @@
   --g-surface: var(--ds-surface, #ffffff);
   --g-sunken: var(--ds-surface-sunken, #f8fafc);
   --g-radius: var(--hd-radius, 14px);
-  --g-radius-sm: var(--hd-radius-sm, 8px);
   background: var(--g-surface);
   border: 1px solid var(--g-line);
   border-radius: var(--g-radius-lg, 20px);
@@ -29,272 +33,308 @@
 .guide-body {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-gap-4, 16px);
-  padding: var(--hd-gap-4, 16px);
+  gap: var(--hd-gap-3, 12px);
+  padding: var(--hd-gap-3, 12px);
 }
 
-/* بطاقات الجداول */
-.guide-table-card {
+/* ── بطاقة كل قسم ── */
+.guide-block {
   border: 1px solid var(--g-line);
   border-radius: var(--g-radius);
   background: var(--g-surface);
   overflow: hidden;
 }
 
-.guide-table-card__head {
-  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
+.guide-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-gap-2, 8px);
+  flex-wrap: wrap;
+  padding: 10px var(--hd-gap-3, 12px);
+  background: linear-gradient(180deg, var(--g-sunken), var(--g-surface));
   border-bottom: 1px solid var(--g-line);
 }
 
-.guide-table-card__head h3 {
+.guide-block__title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 700;
   color: var(--g-ink);
 }
 
-.guide-table-card__head .hd-muted {
-  margin: var(--hd-gap-1, 4px) 0 0;
-  font-size: 0.82rem;
+.guide-block__max {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #7c5200;
+  background: #fdf6e3;
+  border: 1px solid #ecd9a0;
+  white-space: nowrap;
 }
 
-.guide-table-wrap {
+.guide-block__note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--g-muted);
+}
+
+.guide-block__table {
   overflow-x: auto;
-  padding: var(--hd-gap-2, 8px) var(--hd-gap-3, 12px) var(--hd-gap-3, 12px);
 }
 
-.guide-table-wrap .hd-table {
+/* ── الجدول ── */
+.guide-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.86rem;
-  color: var(--g-ink);
+  table-layout: auto;
 }
 
-.guide-table-wrap .hd-table th,
-.guide-table-wrap .hd-table td {
-  padding: var(--hd-gap-2, 8px) var(--hd-gap-3, 12px);
-  text-align: center;
+.guide-table thead th {
+  padding: 8px var(--hd-gap-3, 12px);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--g-muted);
+  text-align: start;
+  background: var(--g-surface);
   border-bottom: 1px solid var(--g-line);
   white-space: nowrap;
 }
 
-.guide-table-wrap .hd-table th {
+.guide-table__th-num {
+  text-align: center !important;
+  width: 7.5rem;
+}
+
+.guide-table tbody td {
+  padding: 11px var(--hd-gap-3, 12px);
+  border-bottom: 1px solid var(--g-line);
+  vertical-align: top;
+}
+
+.guide-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.guide-table tbody tr:hover td {
   background: var(--g-sunken);
+}
+
+.guide-table__label {
+  display: block;
+  font-weight: 700;
+  color: var(--g-ink);
+  line-height: 1.6;
+}
+
+.guide-table__note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.74rem;
   color: var(--g-muted);
-  font-size: 0.8rem;
-  font-weight: 600;
+  line-height: 1.5;
 }
 
-.guide-table-wrap .hd-table tbody tr:nth-child(even) {
-  background: var(--g-sunken);
+.guide-table__num {
+  text-align: center;
+  width: 7.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--g-ink);
+  white-space: nowrap;
 }
 
-.guide-intl-table th[colspan] {
-  border-inline-end: 1px solid var(--g-line);
+.guide-table__avg {
+  display: block;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
 }
 
-/* بطاقة كل قسم */
-.guide-section {
-  border: 1px solid var(--g-line);
-  border-radius: var(--g-radius);
-  background: var(--g-surface);
+.guide-table__empty {
+  color: #b6c0cf;
+  font-weight: 400;
+}
+
+/* شريط النسبة داخل خلية المتوسط */
+.guide-table__bar {
+  display: block;
+  margin: 3px auto 0;
+  width: 54px;
+  height: 4px;
+  border-radius: 999px;
+  background: #e8eef6;
   overflow: hidden;
 }
 
-.guide-section__head {
+.guide-table__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--g-gold), #c99a2e);
+}
+
+/* شرائح قواعد الدرجات */
+.guide-rules {
   display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px dashed #e6ecf4;
+}
+
+.guide-rule {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hd-gap-3, 12px);
-  flex-wrap: wrap;
-  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
+  gap: 5px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
   background: var(--g-sunken);
-  border-bottom: 1px solid var(--g-line);
-}
-
-.guide-section__title {
-  margin: 0;
-  font-size: clamp(1.05rem, 0.9rem + 0.5vw, 1.35rem);
-  font-weight: 700;
-  color: var(--g-navy);
-}
-
-.guide-section__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hd-gap-4, 16px);
-  padding: var(--hd-gap-4, 16px);
-}
-
-.guide-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hd-gap-2, 8px);
-  padding: var(--hd-gap-3, 12px);
   border: 1px solid var(--g-line);
-  border-radius: var(--g-radius);
-  background: var(--g-surface);
-  transition: box-shadow 0.15s ease;
-}
-
-.guide-item:hover {
-  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
-}
-
-.guide-item__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--hd-gap-3, 12px);
-  flex-wrap: wrap;
-}
-
-.guide-item__title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--g-ink);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.guide-item__note {
-  margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   color: var(--g-muted);
   line-height: 1.6;
 }
 
-/* قواعد البند: شبكة تعريف بعمودين */
-.guide-rules {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--hd-gap-2, 8px) var(--hd-gap-4, 16px);
-}
-
-.guide-rule {
-  display: flex;
-  align-items: baseline;
-  gap: var(--hd-gap-2, 8px);
-  font-size: 0.86rem;
-  color: var(--g-ink);
-  min-width: 0;
+.guide-rule__points {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5em;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fdf6e3;
+  color: #7c5200;
+  border: 1px solid #ecd9a0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .guide-rule__label {
-  flex: 0 1 auto;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
+  white-space: nowrap;
 }
 
-.guide-rule__leader {
-  flex: 1 1 auto;
-  min-width: var(--hd-gap-3, 12px);
-  border-bottom: 1px dotted var(--g-line);
-  transform: translateY(-0.2em);
-}
-
-.guide-rule__points {
-  flex: 0 0 auto;
-  font-weight: 700;
-  color: var(--g-navy);
-  font-variant-numeric: tabular-nums;
-}
-
-.guide-item__avg {
-  width: fit-content;
-  min-width: min(100%, 220px);
+/* صف المجموع */
+.guide-table tfoot .guide-table__total td {
+  padding: 8px var(--hd-gap-3, 12px);
   background: var(--g-sunken);
-  border: 1px solid var(--g-line);
-  border-radius: var(--g-radius-sm);
-  padding: var(--hd-gap-2, 8px) var(--hd-gap-3, 12px);
-}
-
-.guide-section__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
-  border-top: 1px solid var(--g-line);
-  font-size: 0.95rem;
   font-weight: 700;
-  color: var(--g-navy);
+  color: var(--g-ink);
+  border-top: 1px solid var(--g-line);
 }
 
-.guide-section__foot strong {
-  color: var(--g-navy);
-  font-variant-numeric: tabular-nums;
+/* الجداول المرجعية */
+.guide-table--ref tbody td {
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
+.guide-block--ref .guide-table__item {
+  font-weight: 600;
+  color: var(--g-ink);
+}
+
+/* المجموع الكلي */
 .guide-total {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--hd-gap-3, 12px) var(--hd-gap-4, 16px);
-  border: 1px solid var(--g-line);
+  gap: var(--hd-gap-2, 8px);
+  padding: 10px var(--hd-gap-3, 12px);
   border-radius: var(--g-radius);
-  background: var(--g-sunken);
-  font-size: 1rem;
+  background: var(--g-navy);
+  color: #f7f3e8;
   font-weight: 700;
-  color: var(--g-navy);
 }
 
 .guide-total strong {
-  color: var(--g-gold);
-  font-size: 1.35rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 1.1rem;
+  color: #f0d79a;
 }
 
-.hd-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--hd-gap-1, 4px);
-  padding: 2px var(--hd-gap-2, 8px);
-  border-radius: var(--g-radius-sm);
-  border: 1px solid var(--g-line);
-  background: var(--g-surface);
-  color: var(--g-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+/* ── الشاشات الضيقة: الجدول يصبح بطاقات بند ── */
+@media (max-width: 720px) {
+  .guide-table thead {
+    display: none;
+  }
+
+  .guide-table,
+  .guide-table tbody,
+  .guide-table tr,
+  .guide-table td,
+  .guide-table tfoot,
+  .guide-table tfoot tr {
+    display: block;
+    width: 100%;
+  }
+
+  .guide-table tbody tr {
+    border-bottom: 1px solid var(--g-line);
+    padding: 8px 0;
+  }
+
+  .guide-table tbody td {
+    border: none;
+    padding: 2px var(--hd-gap-3, 12px);
+  }
+
+  .guide-table__num {
+    text-align: start;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .guide-table__num::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    color: var(--g-muted);
+    font-weight: 600;
+  }
+
+  .guide-table__bar {
+    margin: 0;
+  }
 }
 
-.hd-muted {
-  color: var(--g-muted);
-}
-
-.hd-num {
-  font-variant-numeric: tabular-nums;
-}
-
-.hd-kv {
+/* ── رأس القسم: سطر واحد، وشريحة المجموع كبسولة صغيرة كباقي الشرائح ── */
+.guide-panel .hd-sec-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hd-gap-3, 12px);
+  gap: var(--hd-gap-2, 8px);
+  flex-wrap: nowrap;
+  padding: 10px var(--hd-gap-3, 12px);
+  border-bottom: 1px solid var(--g-line);
+  margin-bottom: 0;
 }
 
-.hd-kv__k {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--g-muted);
+.guide-panel .hd-sec-head__text {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-.hd-kv__v {
-  font-size: 0.95rem;
-  color: var(--g-ink);
+.guide-panel .hd-sec-head__hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide-panel .guide-head__total {
+  position: static;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: #f4f7fb;
+  color: #14324b;
+  border: 1px solid #d7dfea;
+  font-size: 0.78rem;
   font-weight: 700;
-}
-
-@media (max-width: 640px) {
-  .guide-body {
-    padding: var(--hd-gap-3, 12px);
-  }
-  .guide-rules {
-    grid-template-columns: 1fr;
-  }
-  .guide-table-wrap {
-    overflow-x: auto;
-  }
+  white-space: nowrap;
+  line-height: 1;
 }

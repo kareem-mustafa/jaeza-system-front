@@ -1,4 +1,21 @@
 import { awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
+import { sortActivityGroupsByConfig } from '../../core/award-form/config-order';
+import { fileCardCount } from '../../core/award-form/file-card-count';
+import { fileCardsFor, ItemFileCard } from '../../core/award-form/item-file-cards';
+
+const GROUP_ITEM_FOR_ORDER: Readonly<Record<string, string>> = {
+  agp: 'awardsGrantsPatents', bodies: 'scientificBodyMembership', conferences: 'conferenceParticipation',
+  thesis: 'thesisSupervision', works: 'publishedWorks', review: 'reviewActivities', funded: 'fundedResearch',
+  community: 'communityActivities', positions: 'communityActivities',
+  awardsGrantsPatents: 'awardsGrantsPatents', scientificBodyMembership: 'scientificBodyMembership',
+  conferenceParticipation: 'conferenceParticipation', thesisSupervision: 'thesisSupervision',
+  publishedWorks: 'publishedWorks', reviewActivities: 'reviewActivities', fundedResearch: 'fundedResearch',
+  communityActivities: 'communityActivities', administrativePositions: 'communityActivities',
+};
+
+
+import { activityRowScoreLabel } from '../../core/award-form/activity-row-score';
+import { guideAverageOf, guideItemKeysOf } from '../../core/award-form/award-guide.map';
 import { awardHintLabel, awardHintMax, awardHintSection, awardHintSections, awardHintTableLines, awardHintText, awardHintsOf } from '../../core/award-form/award-hints.config';
 ﻿import {
   Component,
@@ -80,7 +97,9 @@ interface ActivityFieldView {
   label: string;
   active: boolean;
   count: number | null;
-  attachments: ActivityAttachment[];
+  attachments: ActivityAttachment[];  /** بطاقة لكل بند فرعي مفعّل وله ملف، بعدده وتسميته. */
+  fileCards: ItemFileCard[];
+
 }
 
 interface ActivityGroupView {
@@ -135,6 +154,12 @@ import { AwardResearchGroup } from '../../shared/ui/award-research-card/award-re
 export class HumanSuperiorityApplicationDetailsComponent
   implements OnInit, OnDestroy
 {
+  /** عدد البطاقة = عدد البند نفسه (شارة الصف)، وإلا عدد الملفات. */
+  readonly fileCardCount = fileCardCount;
+
+  /** مفتاح الجائزة في المصدر المشترك للدرجات. */
+  readonly awardKind = 'superiorityHuman' as const;
+
   /** تنقية عناوين الأقسام من حروف التقسيم والدرجات — للعرض فقط. */
   readonly cleanAwardSectionTitle = cleanAwardSectionTitle;
 
@@ -154,6 +179,48 @@ export class HumanSuperiorityApplicationDetailsComponent
     'ب- الأنشطة العلمية والإدارية والمجتمعية (45 درجة)';
 
   // ─────────────────────────────── DI ───────────────────────────────
+
+  /**
+   * سطر درجة القسم أعلى عنوانه — الرقم من إعدادات الاستمارة الرسمية فقط
+   * (award-hints.data المولّد من config/awardHints في الخادم). بلا حد أقصى
+   * معرَّف للقسم لا يُعرض أي سطر، ولا تُكتب أي درجة يدويًا في القالب.
+   */
+  sectionScoreHint(...sectionKeys: string[]): string {
+    const sections = awardHintSections('superiorityHuman');
+    const maxes = sectionKeys
+      .map((key) => sections.find((section) => section.key === key)?.max)
+      .filter((max): max is number => typeof max === 'number' && max > 0);
+    if (maxes.length === 0) return '';
+    const total = maxes.reduce((sum, max) => sum + max, 0);
+    const unit = total >= 3 && total <= 10 ? 'درجات' : 'درجة';
+    return `بحد أقصى ${total} ${unit}`;
+  }
+
+
+  /** درجة الصف بجانب عدّاده — من award-scoring.config عبر الحساب المشترك. */
+  rowScoreLabel(groupKey: string, field: any): string {
+    const group = (this.activityGroups || []).find((entry: any) => entry?.key === groupKey);
+    const rowIndex = group ? (group.fields || []).indexOf(field) : -1;
+    if (rowIndex < 0) return '';
+    return activityRowScoreLabel('superiorityHuman', groupKey, rowIndex);
+  }
+
+
+  /** نص حالة الفراغ: صياغة خاصة بكل نوع مجموعة بدل رسالة عامة. */
+  emptyGroupText(group: any): string {
+    const key = String(group?.key || '');
+    if (key === 'council' || key === 'international' || key === 'research') {
+      return 'لا توجد أبحاث في هذه المجموعة.';
+    }
+    if (key === 'community') return 'لا توجد أنشطة مجتمعية في هذه المجموعة.';
+    if (key === 'positions') return 'لا توجد مناصب إدارية في هذه المجموعة.';
+    if (key === 'agp' || key === 'bodies' || key === 'conferences' || key === 'thesis'
+      || key === 'works' || key === 'review' || key === 'funded') {
+      return 'لا توجد بنود في هذه المجموعة.';
+    }
+    return 'لا توجد بنود في هذه المجموعة.';
+  }
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(SuperiorityHumanService);
@@ -326,7 +393,7 @@ export class HumanSuperiorityApplicationDetailsComponent
         takeUntil(this.destroy$),
         switchMap((bundle) => {
           this.application = bundle.app;
-          this.activityGroups = this.buildActivityGroups();
+          this.activityGroups = sortActivityGroupsByConfig('superiorityHuman', this.buildActivityGroups(), (groupKey) => GROUP_ITEM_FOR_ORDER[groupKey]);
 
           const mine$ = this.canEvaluate
             ? this.service.getMyEvaluation(appId).pipe(catchError(() => of(null)))
@@ -734,7 +801,7 @@ export class HumanSuperiorityApplicationDetailsComponent
       .subscribe({
         next: (app) => {
           this.application = app;
-          this.activityGroups = this.buildActivityGroups();
+          this.activityGroups = sortActivityGroupsByConfig('superiorityHuman', this.buildActivityGroups(), (groupKey) => GROUP_ITEM_FOR_ORDER[groupKey]);
           this.loadMyEvaluation();
           if (this.canSeeReports) {
             this.loadApplicationReports();
@@ -2461,35 +2528,42 @@ private loadApplicationReports(): void {
     const groups: ActivityGroupView[] = [];
 
     const agp = sa.awardsGrantsPatents;
-    const agpLevels: Array<[string, string]> = [
-      ['isGlobal', 'عالمية'],
-      ['isRegional', 'إقليمية'],
-      ['isLocal', 'محلية'],
+    const agpTiers: Array<[string, string]> = [
+      ['isGlobal', 'جائزة أو منحة أو براءة اختراع عالمية'],
+      ['isRegional', 'جائزة أو منحة أو براءة اختراع إقليمية'],
+      ['isLocal', 'جائزة أو منحة أو براءة اختراع محلية'],
     ];
-    const agpItems: Array<[string, string]> = [
-      ['award', 'جائزة'],
-      ['grants', 'منحة'],
-      ['patents', 'براءة'],
-    ];
+    const agpParts = ['award', 'grants', 'patents'];
     const agpFields: ActivityFieldView[] = [];
-    for (const [levelPath, levelLabel] of agpLevels) {
+    for (const [levelPath, levelLabel] of agpTiers) {
       const holder = (agp as any)?.[levelPath];
       if (!holder) continue;
-      for (const [itemPath, itemLabel] of agpItems) {
-        const field = this.toActivityField(
-          `agp.${levelPath}.${itemPath}`,
-          `${itemLabel} ${levelLabel}`,
-          holder[itemPath],
-        );
-        if (field) agpFields.push(field);
+      const active = agpParts.some((part) => !!holder?.[part]?.active);
+      const count = agpParts.reduce(
+        (sum, part) => sum + (Number(holder?.[part]?.count) || 0),
+        0,
+      );
+      const files = agpParts.map((part) => holder?.[part]?.file).filter(Boolean) as string[];
+      const file = files[0] || null;
+      if (!active && !count && !file) continue;
+      const attachments: ActivityAttachment[] = [];
+      for (const part of agpParts) {
+        for (const att of this.getEntryAttachments(holder?.[part])) {
+          if (!attachments.some((a) => a.url === att.url)) attachments.push(att);
+        }
       }
+      agpFields.push({
+        key: `agp.${levelPath}`,
+        label: levelLabel,
+        active,
+        count,
+        attachments,
+        fileCards: fileCardsFor(levelLabel, holder),
+      });
     }
     if (agpFields.length) {
-      groups.push({
-        key: 'agp',
-        title: 'ب-1 الجوائز والمنح وبراءات الاختراع',
-        fields: agpFields,
-      });
+      const agpTitle = 'الجوائز والمنح وبراءات الاختراع';
+      groups.push({ key: 'agp', title: agpTitle, fields: agpFields });
     }
 
     const simpleGroups: Array<[string, string, Array<[string, string]>]> = [
@@ -2595,6 +2669,11 @@ private loadApplicationReports(): void {
             attachments: proofUrl
               ? [{ url: proofUrl, name: this.fileNameFromUrl(proofUrl) }]
               : [],
+            fileCards: fileCardsFor(
+              String(entry?.title || '').trim() ||
+                `تحقيق أو ترجمة كتاب رقم ${index + 1}`,
+              entry,
+            ),
           };
         },
       );
@@ -2620,6 +2699,7 @@ private loadApplicationReports(): void {
       active: !!item.active,
       count: typeof item.count === 'number' ? item.count : null,
       attachments: this.getEntryAttachments(item),
+      fileCards: fileCardsFor(label, item),
     };
   }
 
@@ -2803,7 +2883,7 @@ private loadApplicationReports(): void {
         count: this.activeActivityItemsCount,
       });
     }
-    if (this.getCommunityActivities().length > 0) {
+    if (true) {
       links.push({
         id: 'sec-community',
         label: 'الأنشطة المجتمعية',
@@ -2811,7 +2891,7 @@ private loadApplicationReports(): void {
         count: this.getCommunityActivities().length,
       });
     }
-    if (this.getAdministrativePositions().length > 0) {
+    if (true) {
       links.push({
         id: 'sec-positions',
         label: 'المناصب الإدارية',
@@ -3152,88 +3232,40 @@ cleanLabel(label: string | null | undefined): string {
   }
 
   /** متوسطات المحكمين بمفاتيح بنود دليل الدرجات (للعرض داخل بطاقات البنود لكل الأدوار). */
+  /** متوسطات المحكّمين من السيرفر فقط (summary.scoreAverages) — بلا أي جمع في الواجهة. */
   get scoringAverageByItem(): Record<string, number | string> {
-    if (!this.canViewScoringAverages) return {};
+    if (!this.averagesVisible) return {};
+    const source = (this.evaluationSummary as any)?.scoreAverages || null;
     const map: Record<string, number | string> = {};
-    const rows: any[] =
-      typeof (this as any).summaryRows === 'function'
-        ? (this as any).summaryRows()
-        : (this as any).summaryRows || [];
-    for (const row of rows) {
-      let v = this.getRowAverage(row);
-      if (v === '—') v = this.getAverageJudgeScore(row.key);
-      if (v !== '—') {
-        map[row.key] = v;
-        const short = row.key.split('.').pop() || row.key;
-        const variants = [
-          short,
-          short.replace(/Score$/, ''),
-          short.replace(/\.total$/, ''),
-          short.replace(/\.total$/, '').replace(/Score$/, ''),
-        ];
-        for (const cand of variants) {
-          if (!(cand in map)) map[cand] = v;
-        }
-        if (short.startsWith('internationalResearchEvaluation')) {
-          map['internationalResearchEvaluation'] = v;
-        }
-        if (short === 'councilApprovedResearchScore') {
-          map['councilApprovedResearch'] = v;
-        }
-      }
-    }
-    const fin = this.getAverageJudgeScore('finalScore');
-    if (fin !== '—') map['__final'] = fin;
+    guideItemKeysOf(this.awardKind).forEach((key) => {
+      const value = guideAverageOf(this.awardKind, key, source);
+      if (value !== null) map[key] = value;
+    });
     return map;
   }
 
+  /** متوسطات أقسام دليل الدرجات كما يحسبها السيرفر (summary.sectionAverages). */
+  get scoringSectionAverages(): Record<string, number | string> {
+    if (!this.averagesVisible) return {};
+    return ((this.evaluationSummary as any)?.sectionAverages || {}) as Record<string, number | string>;
+  }
+
+  /** عمود المتوسطات يظهر بعد انتهاء الطلب فقط، للأدوار الثلاثة. */
+  get averagesVisible(): boolean {
+    return String((this.application as any)?.status || '') === 'finished';
+  }
+
+  /** متوسط بند من السيرفر فقط — قراءة، بلا جمع ولا حساب. */
   getAverageJudgeScore(key?: string | null): number | string {
-    if (!key || !this.evaluations || this.evaluations.length === 0) return '—';
-
-    let sum = 0;
-    let count = 0;
-
-    for (const ev of this.evaluations) {
-      const status = ev.statusOfJudgment;
-      if (status === 'مرفوض' || status === 'مستبدل') continue;
-
-      const scores = ev.evaluation;
-      if (!scores) continue;
-
-      let current: any = scores;
-      let valid = true;
-
-      for (const part of key.split('.')) {
-        if (current === undefined || current === null) {
-          valid = false;
-          break;
-        }
-        current = current[part];
-      }
-
-      if (valid && typeof current === 'number') {
-        sum += current;
-        count++;
-      }
+    if (!key || !this.averagesVisible) return '—';
+    const averages = (this.evaluationSummary as any)?.scoreAverages;
+    if (!averages) return '—';
+    let current: any = averages;
+    for (const part of key.split('.')) {
+      if (current === null || typeof current !== 'object') return '—';
+      current = current[part];
     }
-
-    if (count > 0) return this.round2(sum / count);
-
-    // متوسطات البنود متاحة للمحكّم والمتقدّم بعد انتهاء الطلب فقط،
-    // وتُعرض في قسم «طريقة احتساب الدرجات» وحده.
-    const avgs = (this.evaluationSummary as any)?.scoreAverages;
-    if (avgs && key) {
-      let cur: any = avgs;
-      for (const part of key.split('.')) {
-        if (cur === null || typeof cur !== 'object') {
-          cur = undefined;
-          break;
-        }
-        cur = cur[part];
-      }
-      if (typeof cur === 'number' && Number.isFinite(cur)) return this.round2(cur);
-    }
-    return '—';
+    return typeof current === 'number' && Number.isFinite(current) ? this.round2(current) : '—';
   }
 
   // ─────────────────────────────── Summary table ───────────────────

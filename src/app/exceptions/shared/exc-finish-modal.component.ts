@@ -29,6 +29,8 @@ export class ExcFinishModalComponent implements OnChanges {
   @Input() currentStatusLabel = 'بدأ التحكيم';
   @Input() verdictOptions: SearchableSelectOption[] = [];
   @Input() initialVerdict: string | null = null;
+  /** هل يُطلب سبب الإنهاء؟ صفحات التعديلات الاستثنائية تُدخله بلا سبب. */
+  @Input() showReason = true;
 
   @Output() close = new EventEmitter<void>();
   @Output() confirmed = new EventEmitter<ExcFinishConfirm>();
@@ -52,10 +54,11 @@ export class ExcFinishModalComponent implements OnChanges {
   }
 
   confirm(): void {
-    if (this.busy || !this.verdict || !this.reason.trim()) return;
+    if (this.busy || !this.verdict) return;
+    if (this.showReason && !this.reason.trim()) return;
     this.confirmed.emit({
       verdict: this.verdict,
-      reason: this.reason.trim() ? this.reason.trim() : null,
+      reason: this.showReason && this.reason.trim() ? this.reason.trim() : null,
     });
   }
 

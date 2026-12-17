@@ -1,14 +1,14 @@
 <article class="awf-card">
   <div class="awf-head">
+    <span class="awf-text">
+      <span class="awf-label" *ngIf="caption">{{ caption }}</span>
+      <span class="awf-name" [title]="fileName">{{ displayName }}</span>
+      <span class="awf-meta" *ngIf="meta">{{ meta }}</span>
+      <span class="awf-chip">{{ typeLabel }}</span>
+    </span>
     <span class="awf-icon" aria-hidden="true">
       <i class="fa-solid" [ngClass]="icon"></i>
     </span>
-    <span class="awf-text">
-      <span class="awf-label" *ngIf="label">{{ label }}</span>
-      <span class="awf-name" dir="ltr" [title]="fileName">{{ fileName }}</span>
-      <span class="awf-meta" *ngIf="meta">{{ meta }}</span>
-    </span>
-    <span class="awf-chip">{{ typeLabel }}</span>
   </div>
   <div class="awf-actions">
     <button

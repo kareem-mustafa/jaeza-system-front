@@ -4034,7 +4034,7 @@ textarea.hd-input {
   box-shadow: 0 6px 16px rgba(15, 29, 61, 0.07);
 }
 .hd-stat:nth-child(2) { --hd-accent: #10b981; --hd-dark: #047857; }
-.hd-stat:nth-child(3) { --hd-accent: #8b5cf6; --hd-dark: #5b21b6; }
+.hd-stat:nth-child(3) { --hd-accent: #33587d; --hd-dark: #1f4168; }
 .hd-stat:nth-child(4) { --hd-accent: #f97316; --hd-dark: #c2410c; }
 .hd-stat:nth-child(5) { --hd-accent: #06b6d4; --hd-dark: #0e7490; }
 .hd-stat__label {
@@ -4099,7 +4099,7 @@ textarea.hd-input {
 .hd-content #sec-judges { --hd-accent: #f97316; }
 .hd-content #sec-reports { --hd-accent: #06b6d4; }
 .hd-content #sec-research { --hd-accent: #10b981; }
-.hd-content #sec-activity { --hd-accent: #8b5cf6; }
+.hd-content #sec-activity { --hd-accent: #b98a1e; }
 .hd-content #sec-community { --hd-accent: #06b6d4; }
 .hd-content #sec-positions { --hd-accent: #f97316; }
 .hd-content #sec-summary { --hd-accent: #f0c45a; }
@@ -4255,9 +4255,9 @@ textarea.hd-input {
   background: #fff;
 }
 .hd-content .hd-cat-head__icon {
-  background: color-mix(in srgb, #8b5cf6 14%, #fff);
-  color: #5b21b6;
-  border: 1px solid color-mix(in srgb, #8b5cf6 32%, #fff);
+  background: #eef3f9;
+  color: #14324b;
+  border: 1px solid #d8e3ef;
   border-radius: 12px;
 }
 .hd-content .hd-cat-row { border-radius: 12px; }
@@ -4725,22 +4725,50 @@ textarea.hd-input {
   gap: var(--hd-gap-2);
 }
 
+.hd-file-group + .hd-file-group {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--c-border-soft, #e3e8ef);
+}
+
 .hd-file-group__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hd-gap-2);
+  flex-wrap: wrap;
+  gap: 0.4rem 0.55rem;
+}
+
+.hd-file-group__head .hd-badge--gold {
+  margin-inline-start: auto;
 }
 
 .hd-file-group__label {
-  font-size: 0.9rem;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.7;
   color: var(--ud-ink);
+}
+
+.hd-file-group__label::before {
+  content: "";
+  flex: none;
+  width: 0.25rem;
+  height: 1.05em;
+  border-radius: 999px;
+  background: #b98a1e;
 }
 
 .hd-file-group__count {
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.05rem 0.6rem;
+  border: 1px solid #d8e3ef;
+  background: #eef3f9;
+  color: #14324b;
 }
 
 /* الأزرار */

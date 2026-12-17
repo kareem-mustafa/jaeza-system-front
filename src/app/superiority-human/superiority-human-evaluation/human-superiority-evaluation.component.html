@@ -276,6 +276,8 @@
                 <h2>النشر العلمي (55 درجة)</h2>
                 <p class="he-section-sub">
                   <span class="he-count-chip">عدد الأبحاث: {{ councilResearchRows.length + internationalResearchRows.length }}</span>
+                  <span class="he-count-chip">الباحث: {{ getApplicantName() }}</span>
+                  <span class="he-count-chip" *ngIf="application.referenceCode">رقم الطلب: {{ application.referenceCode }}</span>
                   <span class="he-count-chip">أ-1 المجلس الأعلى: {{ councilResearchRows.length }} / {{ MAX_COUNCIL_RESEARCHES }}</span>
                   <span class="he-count-chip">أ-2 دولي: {{ internationalResearchRows.length }} / {{ MAX_INTERNATIONAL_RESEARCHES }}</span>
                 </p>
@@ -347,7 +349,22 @@
             </ng-container>
           </ng-container>
 
-          <div class="he-section-foot">
+                    <div class="he-facts he-facts--section" *ngIf="sectionFactsOfGroups(activityGroups).length > 0">
+            <div class="he-facts__head">
+              <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+              <span class="he-facts__title">بيانات الطلب المرجعية</span>
+              <span class="he-facts__hint">حصيلة بنود القسم من الطلب — تُستخدم لتقدير الدرجات</span>
+              <span class="he-facts__count">{{ sectionFactsOfGroups(activityGroups).length }}</span>
+            </div>
+            <div class="he-facts__list" role="list">
+              <span class="he-fact" role="listitem" *ngFor="let d of sectionFactsOfGroups(activityGroups)">
+                <span class="he-fact__label">{{ d.label }}</span>
+                <b class="he-fact__value he-num">{{ d.value }}</b>
+              </span>
+            </div>
+          </div>
+
+<div class="he-section-foot">
             <span>ب-1…ب-5 الأنشطة العلمية (5 بنود × 7 درجات)</span>
             <strong class="he-num">{{ sectionBScientificTotal }} / 35</strong>
           </div>
@@ -399,7 +416,7 @@
         <div class="he-card he-attach-card" *ngIf="getAttachments().length > 0">
           <h3 class="he-attach-head">
             <span>
-              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> ملفات الطلب المرجعية
               <span class="he-attach-count">{{ getAttachments().length }}</span>
             </span>
             <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
@@ -408,18 +425,31 @@
             </button>
           </h3>
           <div class="he-attach-list" *ngIf="attachmentsOpen">
-            <div class="he-attach-item" *ngFor="let f of getAttachments(); trackBy: trackByFile">
-              <i class="fa-solid he-attach-item__icon"
-                [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
-              <div class="he-attach-item__body">
-                <strong>{{ f.name }}</strong>
-                <small>{{ f.type }}</small>
+            <div class="he-attach-group" *ngFor="let group of referenceFileGroups">
+              <p class="he-attach-group__head">
+                {{ group.label }} <span class="he-attach-count">{{ group.count }}</span>
+              </p>
+              <div class="he-attach-item" *ngFor="let f of group.files; trackBy: trackByFile">
+                <i class="fa-solid he-attach-item__icon"
+                  [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
+                <div class="he-attach-item__body">
+                  <strong>{{ f.name }}</strong>
+                  <small>{{ f.type }}</small>
+                  <span class="he-attach-type">{{ isImageFile(f.url) ? 'صورة' : 'PDF' }}</span>
+                </div>
+                <button type="button" class="he-btn he-btn--primary he-btn--sm"
+                  (click)="viewFile(f.url, f.name)"
+                  [disabled]="isFileLoading(f.url)" [title]="'معاينة الملف: ' + f.name" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
+                  <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
+                  <span>معاينة</span>
+                </button>
+                <button type="button" class="he-btn he-btn--outline he-btn--sm"
+                  (click)="downloadJudgeFile(f.url, f.name)"
+                  [title]="'تحميل الملف: ' + f.name">
+                  <i class="fa-solid fa-download" aria-hidden="true"></i>
+                  <span>تحميل</span>
+                </button>
               </div>
-              <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="viewFile(f.url, f.name)"
-                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + f.name" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
-                  aria-hidden="true"></i>
-              </button>
             </div>
           </div>
         </div>

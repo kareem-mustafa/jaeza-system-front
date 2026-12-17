@@ -1,3 +1,4 @@
+import { ItemFileCard } from '../../core/award-form/item-file-cards';
 import { awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
 /* ============================================================
    Superiority - Model (مطابق 100% لوثائق Apidog: superiority/general-app)
@@ -441,6 +442,8 @@ export interface SuperiorityActivityField {
   active: boolean;
   count: number | null;
   file: string | null;
+  /** بطاقة لكل بند فرعي مفعّل وله ملف، بعدده وتسميته. */
+  fileCards: ItemFileCard[];
 }
 
 export interface SuperiorityActivityGroup {

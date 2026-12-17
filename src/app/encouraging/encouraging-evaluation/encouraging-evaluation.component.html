@@ -84,6 +84,119 @@
     <div class="he-content-grid">
       <form class="he-form-column" [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
+        <!-- ═════════ تقييم الأبحاث — أول ما يراه المحكّم ═════════ -->
+        <section class="he-section-card he-section-card--research" *ngIf="bGroup">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+              <div>
+                <h2>{{ bGroup.title }}</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد الأبحاث: {{ researchScoreControls().length }}</span>
+                  <span class="he-count-chip">الباحث: {{ getApplicantName() }}</span>
+                  <span class="he-count-chip" *ngIf="application.referenceCode">رقم الطلب: {{ application.referenceCode }}</span>
+                  <span class="he-count-chip">يدخل المحكّم درجة كل بحث ودرجة دوره — ولا يُدخل مجموع القسم بيده</span>
+                </p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ {{ bGroup.maxTotal }}</small></strong>
+              <div class="he-section-track" aria-hidden="true">
+                <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
+              </div>
+            </div>
+          </div>
+
+<div class="he-research-table-wrap">
+            <div class="he-research-table-head">
+              <h3>درجات الأبحاث لكل بحث</h3>
+              <button type="button" class="he-btn he-btn--outline he-btn--sm"
+                (click)="addResearchRow()" [disabled]="!canAddResearchRow"
+                title="إضافة بحث (بحد أقصى 5 أبحاث)" [appDisabledReason]="!canAddResearchRow ? 'بلغت الحد الأقصى من الإدخالات المسموح بها' : ''">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> إضافة بحث
+              </button>
+            </div>
+            <div class="he-table-scroll">
+              <table class="he-research-table">
+                <thead>
+                  <tr>
+                    <th>البحث</th>
+                    <th>المجلة</th>
+                    <th>الربع</th>
+                    <th>درجة الربع</th>
+                    <th>دور الباحث</th>
+                    <th>درجة الدور</th>
+                    <th>إجمالي درجة البحث</th>
+                    <th *ngIf="canEdit">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let rowGroup of researchScoreControls(); let idx = index; trackBy: trackByResearchRow"
+                    [formGroup]="researchScoreGroup(idx)">
+                    <td>
+                      <span *ngIf="researchEntryAt(idx) as entry; else manualEntry">
+                        {{ entry.researchTitle || ('بحث ' + (idx + 1)) }}
+                      </span>
+                      <ng-template #manualEntry>بحث {{ idx + 1 }}</ng-template>
+                    </td>
+                    <td>
+                      <span *ngIf="researchEntryAt(idx) as entry">{{ entry.journalTitle || '—' }}</span>
+                    </td>
+                    <td>
+                      <span class="he-max-chip" *ngIf="researchEntryAt(idx) as entry">
+                        {{ entry.quartile ? entry.quartile.toUpperCase() : '—' }}
+                      </span>
+                    </td>
+                    <td>
+                      <input class="he-score-input he-score-input--sm" type="text" inputmode="decimal"
+                        formControlName="researchScore" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'درجة الربع للبحث ' + (idx + 1)"
+                        (input)="onResearchScoreInput(idx, 'researchScore', $event)"
+                        (blur)="onResearchScoreBlur(idx, 'researchScore', $event)" />
+                      <span class="he-field-error" *ngIf="researchRowError(idx, 'researchScore')">
+                        {{ researchRowError(idx, 'researchScore') }}
+                      </span>
+                    </td>
+                    <td>
+                      <span *ngIf="researchEntryAt(idx) as entry">
+                        {{ entry.researcherRole || '—' }}
+                      </span>
+                    </td>
+                    <td>
+                      <input class="he-score-input he-score-input--sm" type="text" inputmode="decimal"
+                        formControlName="researcherRoleScore" [disabled]="!canEdit || saving"
+                        [attr.aria-label]="'درجة دور الباحث للبحث ' + (idx + 1)"
+                        (input)="onResearchScoreInput(idx, 'researcherRoleScore', $event)"
+                        (blur)="onResearchScoreBlur(idx, 'researcherRoleScore', $event)" />
+                      <span class="he-field-error" *ngIf="researchRowError(idx, 'researcherRoleScore')">
+                        {{ researchRowError(idx, 'researcherRoleScore') }}
+                      </span>
+                    </td>
+                    <td><strong class="he-num">{{ researchRowTotal(idx) }}</strong></td>
+                    <td *ngIf="canEdit">
+                      <button type="button" class="he-btn he-btn--ghost he-btn--sm"
+                        (click)="removeResearchRow(idx)" [attr.aria-label]="'حذف البحث ' + (idx + 1)">
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr *ngIf="!researchScoreControls().length">
+                    <td colspan="8">لا توجد أبحاث — أضيفوا بحثًا أو أكملوا درجتَي القسم ب أعلاه.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="he-empty-note">
+              الحد الأقصى 5 أبحاث — 25 درجة للربع و10 للدور (إجمالي درجة البحث = درجة الربع + درجة دور الباحث).
+            </p>
+          </div>
+
+          <div class="he-section-foot">
+            <span>إجمالي القسم ب</span>
+            <strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong>
+          </div>
+        </section>
+
         <!-- قالب صف معيار + درجة + ملاحظات -->
         <ng-template #criterionRowTpl let-criterion let-g="group">
           <div class="he-criterion-row" [formGroup]="sectionForm(g.key)">
@@ -187,133 +300,29 @@
           </div>
           <p class="he-empty-note" *ngIf="!aGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
 
-          <div class="he-section-foot">
+                    <div class="he-facts he-facts--section" *ngIf="sectionFacts(aGroup).length > 0">
+            <div class="he-facts__head">
+              <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+              <span class="he-facts__title">بيانات الطلب المرجعية</span>
+              <span class="he-facts__hint">حصيلة بنود القسم من الطلب — تُستخدم لتقدير الدرجات</span>
+              <span class="he-facts__count">{{ sectionFacts(aGroup).length }}</span>
+            </div>
+            <div class="he-facts__list" role="list">
+              <span class="he-fact" role="listitem" *ngFor="let d of sectionFacts(aGroup)">
+                <span class="he-fact__label">{{ d.label }}</span>
+                <b class="he-fact__value he-num">{{ d.value }}</b>
+              </span>
+            </div>
+          </div>
+
+<div class="he-section-foot">
             <span>إجمالي القسم أ</span>
             <strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal }}</strong>
           </div>
         </section>
 
         <!-- ═════════ القسم ب ═════════ -->
-        <section class="he-section-card he-section-card--b" *ngIf="bGroup">
-          <div class="he-section-head">
-            <div class="he-section-head__title">
-              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book"></i></span>
-              <div>
-                <h2>{{ bGroup.title }}</h2>
-                <p class="he-section-sub">
-                  <span class="he-count-chip">عدد البنود: {{ bGroup.criteria.length }}</span>
-                </p>
-              </div>
-            </div>
-            <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ {{ bGroup.maxTotal }}</small></strong>
-              <div class="he-section-track" aria-hidden="true">
-                <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
-              </div>
-            </div>
-          </div>
-
-          <div class="he-column-head" aria-hidden="true">
-            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
-          </div>
-
-          <div>
-            <ng-container *ngFor="let criterion of bGroup.criteria">
-              <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: bGroup }"></ng-container>
-            </ng-container>
-          </div>
-          <p class="he-empty-note" *ngIf="!bGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
-
-          <!-- جدول الأبحاث لكل بحث -->
-          <div class="he-research-table-wrap">
-            <div class="he-research-table-head">
-              <h3>درجات الأبحاث لكل بحث</h3>
-              <button type="button" class="he-btn he-btn--outline he-btn--sm"
-                (click)="addResearchRow()" [disabled]="!canAddResearchRow"
-                title="إضافة بحث (بحد أقصى 5 أبحاث)" [appDisabledReason]="!canAddResearchRow ? 'بلغت الحد الأقصى من الإدخالات المسموح بها' : ''">
-                <i class="fa-solid fa-plus" aria-hidden="true"></i> إضافة بحث
-              </button>
-            </div>
-            <div class="he-table-scroll">
-              <table class="he-research-table">
-                <thead>
-                  <tr>
-                    <th>البحث</th>
-                    <th>المجلة</th>
-                    <th>الربع</th>
-                    <th>درجة الربع</th>
-                    <th>دور الباحث</th>
-                    <th>درجة الدور</th>
-                    <th>إجمالي درجة البحث</th>
-                    <th *ngIf="canEdit">إجراء</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let rowGroup of researchScoreControls(); let idx = index; trackBy: trackByResearchRow"
-                    [formGroup]="researchScoreGroup(idx)">
-                    <td>
-                      <span *ngIf="researchEntryAt(idx) as entry; else manualEntry">
-                        {{ entry.researchTitle || ('بحث ' + (idx + 1)) }}
-                      </span>
-                      <ng-template #manualEntry>بحث {{ idx + 1 }}</ng-template>
-                    </td>
-                    <td>
-                      <span *ngIf="researchEntryAt(idx) as entry">{{ entry.journalTitle || '—' }}</span>
-                    </td>
-                    <td>
-                      <span class="he-max-chip" *ngIf="researchEntryAt(idx) as entry">
-                        {{ entry.quartile ? entry.quartile.toUpperCase() : '—' }}
-                      </span>
-                    </td>
-                    <td>
-                      <input class="he-score-input he-score-input--sm" type="text" inputmode="decimal"
-                        formControlName="researchScore" [disabled]="!canEdit || saving"
-                        [attr.aria-label]="'درجة الربع للبحث ' + (idx + 1)"
-                        (input)="onResearchScoreInput(idx, 'researchScore', $event)"
-                        (blur)="onResearchScoreBlur(idx, 'researchScore', $event)" />
-                      <span class="he-field-error" *ngIf="researchRowError(idx, 'researchScore')">
-                        {{ researchRowError(idx, 'researchScore') }}
-                      </span>
-                    </td>
-                    <td>
-                      <span *ngIf="researchEntryAt(idx) as entry">
-                        {{ entry.researcherRole || '—' }}
-                      </span>
-                    </td>
-                    <td>
-                      <input class="he-score-input he-score-input--sm" type="text" inputmode="decimal"
-                        formControlName="researcherRoleScore" [disabled]="!canEdit || saving"
-                        [attr.aria-label]="'درجة دور الباحث للبحث ' + (idx + 1)"
-                        (input)="onResearchScoreInput(idx, 'researcherRoleScore', $event)"
-                        (blur)="onResearchScoreBlur(idx, 'researcherRoleScore', $event)" />
-                      <span class="he-field-error" *ngIf="researchRowError(idx, 'researcherRoleScore')">
-                        {{ researchRowError(idx, 'researcherRoleScore') }}
-                      </span>
-                    </td>
-                    <td><strong class="he-num">{{ researchRowTotal(idx) }}</strong></td>
-                    <td *ngIf="canEdit">
-                      <button type="button" class="he-btn he-btn--ghost he-btn--sm"
-                        (click)="removeResearchRow(idx)" [attr.aria-label]="'حذف البحث ' + (idx + 1)">
-                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                      </button>
-                    </td>
-                  </tr>
-                  <tr *ngIf="!researchScoreControls().length">
-                    <td colspan="8">لا توجد أبحاث — أضيفوا بحثًا أو أكملوا درجتَي القسم ب أعلاه.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="he-empty-note">
-              الحد الأقصى 5 أبحاث — 25 درجة للربع و10 للدور (إجمالي درجة البحث = درجة الربع + درجة دور الباحث).
-            </p>
-          </div>
-
-          <div class="he-section-foot">
-            <span>إجمالي القسم ب</span>
-            <strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong>
-          </div>
-        </section>
+        
 
         <!-- ═════════ القسم ج ═════════ -->
         <section class="he-section-card he-section-card--c" *ngIf="cGroup">
@@ -346,7 +355,22 @@
           </div>
           <p class="he-empty-note" *ngIf="!cGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
 
-          <div class="he-section-foot">
+                    <div class="he-facts he-facts--section" *ngIf="sectionFacts(cGroup).length > 0">
+            <div class="he-facts__head">
+              <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+              <span class="he-facts__title">بيانات الطلب المرجعية</span>
+              <span class="he-facts__hint">حصيلة بنود القسم من الطلب — تُستخدم لتقدير الدرجات</span>
+              <span class="he-facts__count">{{ sectionFacts(cGroup).length }}</span>
+            </div>
+            <div class="he-facts__list" role="list">
+              <span class="he-fact" role="listitem" *ngFor="let d of sectionFacts(cGroup)">
+                <span class="he-fact__label">{{ d.label }}</span>
+                <b class="he-fact__value he-num">{{ d.value }}</b>
+              </span>
+            </div>
+          </div>
+
+<div class="he-section-foot">
             <span>إجمالي القسم ج</span>
             <strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal }}</strong>
           </div>
@@ -400,7 +424,7 @@
         <div class="he-card he-attach-card" *ngIf="judgeAttachments.length > 0">
           <h3 class="he-attach-head">
             <span>
-              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> ملفات الطلب المرجعية
               <span class="he-attach-count">{{ judgeAttachments.length }}</span>
             </span>
             <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
@@ -409,19 +433,31 @@
             </button>
           </h3>
           <div class="he-attach-list" *ngIf="attachmentsOpen">
-            <div class="he-attach-item" *ngFor="let f of judgeAttachments; trackBy: trackByFile">
-              <i class="fa-solid he-attach-item__icon"
-                [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
-              <div class="he-attach-item__body">
-                <strong>{{ attachmentPrimary(f) }}</strong>
-                <small>{{ attachmentSecondary(f) }}</small>
+            <div class="he-attach-group" *ngFor="let group of referenceFileGroups">
+              <p class="he-attach-group__head">
+                {{ group.label }} <span class="he-attach-count">{{ group.count }}</span>
+              </p>
+              <div class="he-attach-item" *ngFor="let f of group.files; trackBy: trackByFile">
+                <i class="fa-solid he-attach-item__icon"
+                  [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
+                <div class="he-attach-item__body">
+                  <strong>{{ attachmentPrimary(f) }}</strong>
+                  <small>{{ attachmentSecondary(f) }}</small>
+                  <span class="he-attach-type">{{ isImageFile(f.url) ? 'صورة' : 'PDF' }}</span>
+                </div>
+                <button type="button" class="he-btn he-btn--primary he-btn--sm"
+                  (click)="viewFile(f.url, attachmentPrimary(f))"
+                  [disabled]="isFileLoading(f.url)" [title]="'معاينة الملف: ' + attachmentPrimary(f)" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
+                  <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
+                  <span>معاينة</span>
+                </button>
+                <button type="button" class="he-btn he-btn--outline he-btn--sm"
+                  (click)="downloadJudgeFile(f.url, attachmentPrimary(f))"
+                  [title]="'تحميل الملف: ' + attachmentPrimary(f)">
+                  <i class="fa-solid fa-download" aria-hidden="true"></i>
+                  <span>تحميل</span>
+                </button>
               </div>
-              <button type="button" class="he-btn he-btn--outline he-btn--sm"
-                (click)="viewFile(f.url, attachmentPrimary(f))"
-                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + attachmentPrimary(f)" [appDisabledReason]="isFileLoading(f.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''">
-                <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
-                  aria-hidden="true"></i>
-              </button>
             </div>
           </div>
         </div>

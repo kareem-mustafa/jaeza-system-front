@@ -814,9 +814,10 @@
       </div>
 
       <!-- ── طريقة احتساب الدرجات ── -->
-      <app-award-scoring-guide kind="appreciationHuman" sectionId="sec-scoring" heading="طريقة احتساب الدرجات" [averageByKey]="scoringAverageByItem"></app-award-scoring-guide>
+      <app-award-scoring-guide kind="appreciationHuman" sectionId="sec-scoring" heading="طريقة احتساب الدرجات" [averageByKey]="scoringAverageByItem" [sectionAverageByKey]="scoringSectionAverages" [showAverages]="averagesVisible"></app-award-scoring-guide>
 
 <section class="hd-panel" id="sec-research">
+        <p class="hd-sec-score" *ngIf="sectionScoreHint('publishing') as scoreLine">{{ scoreLine }}</p>
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           <div class="hd-sec-head__text">
@@ -834,18 +835,16 @@
             <div class="hd-metric">
               <span class="hd-metric__icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span>
               <div class="hd-metric__text">
-                <span class="hd-metric__label">مؤشر هيرش (H-index)</span>
+                <span class="hd-metric__label">مؤشر هيرش <span class="hd-ltr" dir="ltr">(H-index)</span></span>
                 <span class="hd-metric__value hd-num">{{ getHIndex() }}</span>
               </div>
-              <app-award-file-row *ngIf="hIndexProofFile() as metricFile" [file]="metricFile" [loading]="isFileLoading(metricFile)" (preview)="viewFile(metricFile, fileNameFromUrl(metricFile))" (download)="downloadFile(metricFile, fileNameFromUrl(metricFile))"></app-award-file-row>
             </div>
             <div class="hd-metric">
               <span class="hd-metric__icon"><i class="fa-solid fa-quote-right" aria-hidden="true"></i></span>
               <div class="hd-metric__text">
-                <span class="hd-metric__label">مجموع الاستشهادات (Citations)</span>
+                <span class="hd-metric__label">مجموع الاستشهادات <span class="hd-ltr" dir="ltr">(Citations)</span></span>
                 <span class="hd-metric__value hd-num">{{ getCitations() }}</span>
               </div>
-              <app-award-file-row *ngIf="citationsProofFile() as metricFile" [file]="metricFile" [loading]="isFileLoading(metricFile)" (preview)="viewFile(metricFile, fileNameFromUrl(metricFile))" (download)="downloadFile(metricFile, fileNameFromUrl(metricFile))"></app-award-file-row>
             </div>
             <app-award-file-row *ngIf="sharedPublishingProofFile() as proofFile" label="ملف الإثبات" [file]="proofFile" [loading]="isFileLoading(proofFile)" (preview)="viewFile(proofFile, fileNameFromUrl(proofFile))" (download)="downloadFile(proofFile, fileNameFromUrl(proofFile))"></app-award-file-row>
           </div>
@@ -882,6 +881,7 @@
         id="sec-activity"
         *ngIf="activityGroups.length > 0 || getPublishedWorks().length > 0"
       >
+        <p class="hd-sec-score" *ngIf="sectionScoreHint('scientificActivity') as scoreLine">{{ scoreLine }}</p>
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
             ><i class="fa-solid fa-flask" aria-hidden="true"></i
@@ -969,6 +969,7 @@
                     <div class="hd-cat-row__body">
                       <span class="hd-cat-row__title">
                         {{ field.label }}
+                        <span class="hd-cat-row__score hd-num" *ngIf="group.key">{{ rowScoreLabel(group.key, field) }}</span>
                         <span
                           class="hd-cat-row__count hd-num"
                           *ngIf="field.active && field.count !== null"
@@ -982,19 +983,19 @@
                       </span>
                       <span
                         class="hd-inline-files"
-                        *ngIf="field.attachments.length > 0"
+                        *ngIf="field.fileCards.length > 0"
                       >
                         <app-award-file-row *ngFor="
-                            let file of field.attachments;
+                            let card of field.fileCards;
                             trackBy: trackByIndex
-                          " [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
+                          " [label]="card.label" [file]="{ url: card.url, name: fileNameFromUrl(card.url) }" [count]="card.count" [loading]="isFileLoading(card.url)" (preview)="viewFile(card.url, fileNameFromUrl(card.url))" (download)="downloadFile(card.url, fileNameFromUrl(card.url))"></app-award-file-row>
                       </span>
                     </div>
                   </div>
                 </div>
               </ng-container>
               <ng-template #emptyGroup>
-                <div class="hd-cat-empty">لا توجد بنود</div>
+                <div class="hd-cat-empty">{{ emptyGroupText(group) }}</div>
               </ng-template>
             </div>
 
@@ -1068,7 +1069,7 @@
                       class="hd-inline-files"
                       *ngIf="getEntryAttachments(work) as workFiles"
                     >
-                      <app-award-file-row *ngFor="let file of workFiles; trackBy: trackByIndex" [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
+                      <app-award-file-row *ngFor="let file of workFiles; trackBy: trackByIndex" [label]="'مؤلف علمي'" [file]="{ url: file.url, name: file.name }" [count]="workFiles.length" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
                     </span>
                   </div>
                 </div>
@@ -1082,8 +1083,8 @@
       <section
         class="hd-panel"
         id="sec-community"
-        *ngIf="getCommunityActivities().length > 0"
       >
+        <p class="hd-sec-score" *ngIf="sectionScoreHint('communityActivities') as scoreLine">{{ scoreLine }}</p>
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
             ><i class="fa-solid fa-people-group" aria-hidden="true"></i
@@ -1102,6 +1103,7 @@
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-community')">
+          <div class="hd-cat-empty" *ngIf="getCommunityActivities().length === 0">لا توجد أنشطة مجتمعية في هذه المجموعة.</div>
           <div class="hd-community-grid">
             <div
               class="hd-community-item"
@@ -1134,7 +1136,7 @@
                   class="hd-inline-files"
                   *ngIf="getEntryAttachments(item) as communityFiles"
                 >
-                  <app-award-file-row *ngFor="let file of communityFiles; trackBy: trackByIndex" [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
+                  <app-award-file-row *ngFor="let file of communityFiles; trackBy: trackByIndex" [label]="'نشاط مجتمعي'" [file]="{ url: file.url, name: file.name }" [count]="fileCardCount(item.count, communityFiles.length)" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
                 </span>
               </div>
             </div>
@@ -1146,7 +1148,6 @@
       <section
         class="hd-panel"
         id="sec-positions"
-        *ngIf="getAdministrativePositions().length > 0"
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
@@ -1166,6 +1167,7 @@
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-positions')">
+          <div class="hd-cat-empty" *ngIf="getAdministrativePositions().length === 0">لا توجد مناصب إدارية في هذه المجموعة.</div>
           <div class="hd-community-grid">
             <div
               class="hd-community-item hd-community-item--admin"
@@ -1188,7 +1190,7 @@
                   class="hd-inline-files"
                   *ngIf="getEntryAttachments(item) as positionFiles"
                 >
-                  <app-award-file-row *ngFor="let file of positionFiles; trackBy: trackByIndex" [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
+                  <app-award-file-row *ngFor="let file of positionFiles; trackBy: trackByIndex" [label]="'منصب إداري'" [file]="{ url: file.url, name: file.name }" [count]="fileCardCount(item.count, positionFiles.length)" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
                 </span>
               </div>
             </div>

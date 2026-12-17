@@ -1,3 +1,4 @@
+import { ItemFileCard } from '../../core/award-form/item-file-cards';
 import { awardItemMaxOf, awardSectionMaxOf, ENCOURAGING_SCIENCE_QUARTILE_POINTS, ENCOURAGING_SCIENCE_ROLE_POINTS } from '../../core/award-form/award-scoring.config';
 /* ============================================================
    Encouraging - Model (مطابق 100% لوثائق Apidog: encouraging/general-app)
@@ -497,6 +498,8 @@ export interface EncouragingActivityField {
   active: boolean;
   count: number | null;
   file: string | null;
+  /** بطاقة لكل بند فرعي مفعّل وله ملف، بعدده وتسميته. */
+  fileCards: ItemFileCard[];
 }
 
 export interface EncouragingActivityGroup {

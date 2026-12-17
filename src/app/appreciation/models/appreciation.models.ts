@@ -1,3 +1,4 @@
+import { ItemFileCard } from '../../core/award-form/item-file-cards';
 import { awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
 /* ============================================================
    Appreciation - Model (جائزة الجامعة التقديرية — قطاع العلوم)
@@ -441,6 +442,8 @@ export interface AppreciationActivityField {
   active: boolean;
   count: number | null;
   file: string | null;
+  /** بطاقة لكل بند فرعي مفعّل وله ملف، بعدده وتسميته. */
+  fileCards: ItemFileCard[];
 }
 
 export interface AppreciationActivityGroup {

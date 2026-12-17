@@ -29,101 +29,112 @@
   </div>
 
   <div class="hd-sec-body guide-body">
-    <!-- جدول أبحاث المجلس الأعلى -->
-    <article class="hd-card guide-table-card" *ngIf="councilRows.length">
-      <header class="guide-table-card__head">
-        <h3>{{ councilTableTitle }}</h3>
+    <article class="guide-block" *ngFor="let section of sections; trackBy: trackSection">
+      <header class="guide-block__head">
+        <h3 class="guide-block__title">{{ section.title }}</h3>
+        <span class="guide-block__max hd-num">الحد الأقصى {{ section.max }}</span>
       </header>
-      <div class="guide-table-wrap">
-        <table class="hd-table hd-table--dense">
+
+      <div class="guide-block__table">
+        <table class="guide-table" [class.guide-table--no-avg]="!showAverages">
           <thead>
             <tr>
-              <th scope="col">نطاق المجلس</th>
-              <th scope="col">مجلة متخصصة</th>
-              <th scope="col">مجلة غير متخصصة</th>
+              <th scope="col" class="guide-table__th-item">البند</th>
+              <th scope="col" class="guide-table__th-num">الحد الأقصى</th>
+              <th scope="col" class="guide-table__th-num" *ngIf="showAverages">متوسط المحكّمين</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="guide-table__row" *ngFor="let item of section.items; trackBy: trackItem">
+              <td class="guide-table__item">
+                <span class="guide-table__label">{{ item.label }}</span>
+                <span class="guide-table__note" *ngIf="item.note">{{ item.note }}</span>
+                <span class="guide-rules" *ngIf="item.rules.length">
+                  <span class="guide-rule" *ngFor="let rule of item.rules; trackBy: trackRule">
+                    <b class="guide-rule__points hd-num">{{ rule.points }}</b>
+                    <span class="guide-rule__label">{{ rule.label }}</span>
+                  </span>
+                </span>
+              </td>
+              <td class="guide-table__num hd-num">{{ item.max }}</td>
+              <td class="guide-table__num hd-num" *ngIf="showAverages">
+                <ng-container *ngIf="item.average !== null; else noAverage">
+                  <span class="guide-table__avg">{{ item.average }}</span>
+                  <span class="guide-table__bar" aria-hidden="true"><i [style.width.%]="item.percent"></i></span>
+                </ng-container>
+                <ng-template #noAverage><span class="guide-table__empty">—</span></ng-template>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="guide-table__total">
+              <td>المجموع</td>
+              <td class="guide-table__num hd-num">{{ section.max }}</td>
+              <td class="guide-table__num hd-num" *ngIf="showAverages">
+                {{ section.average !== null ? section.average : '—' }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </article>
+
+    <article class="guide-block guide-block--ref" *ngIf="councilRows.length">
+      <header class="guide-block__head">
+        <h3 class="guide-block__title">{{ councilTableTitle }}</h3>
+      </header>
+      <div class="guide-block__table">
+        <table class="guide-table guide-table--ref">
+          <thead>
+            <tr>
+              <th scope="col" class="guide-table__th-item">نطاق المجلس</th>
+              <th scope="col" class="guide-table__th-num">مجلة متخصصة</th>
+              <th scope="col" class="guide-table__th-num">مجلة غير متخصصة</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let row of councilRows; trackBy: trackBand">
-              <td><span class="hd-chip hd-num" dir="ltr">{{ row.band }}</span></td>
-              <td class="hd-num">{{ row.specialized }}</td>
-              <td class="hd-num">{{ row.general }}</td>
+              <td class="guide-table__item"><span class="hd-chip hd-num" dir="ltr">{{ row.band }}</span></td>
+              <td class="guide-table__num hd-num">{{ row.specialized }}</td>
+              <td class="guide-table__num hd-num">{{ row.general }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </article>
 
-    <!-- جدول الأبحاث الدولية: 4 صفوف × 3 أدوار × تخصصين -->
-    <article class="hd-card guide-table-card" *ngIf="internationalRows.length">
-      <header class="guide-table-card__head">
-        <h3>{{ internationalTableTitle }}</h3>
-        <p class="hd-muted" *ngIf="internationalNote">{{ internationalNote }}</p>
+    <article class="guide-block guide-block--ref" *ngIf="internationalRows.length">
+      <header class="guide-block__head">
+        <h3 class="guide-block__title">{{ internationalTableTitle }}</h3>
+        <p class="guide-block__note" *ngIf="internationalNote">{{ internationalNote }}</p>
       </header>
-      <div class="guide-table-wrap">
-        <table class="hd-table hd-table--dense guide-intl-table">
+      <div class="guide-block__table">
+        <table class="guide-table guide-table--ref">
           <thead>
             <tr>
-              <th scope="col" rowspan="2">الربع</th>
+              <th scope="col" rowspan="2" class="guide-table__th-item">الربع</th>
               <th scope="colgroup" colspan="2" *ngFor="let role of roleColumns">{{ role.label }}</th>
             </tr>
             <tr>
               <ng-container *ngFor="let role of roleColumns">
-                <th scope="col">متخصصة</th>
-                <th scope="col">غير متخصصة</th>
+                <th scope="col" class="guide-table__th-num">متخصصة</th>
+                <th scope="col" class="guide-table__th-num">غير متخصصة</th>
               </ng-container>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let row of internationalRows; trackBy: trackQuartile">
-              <td><span class="hd-chip hd-num" dir="ltr">{{ row.quartile }}</span></td>
-              <td class="hd-num">{{ row.single?.[0] ?? '—' }}</td>
-              <td class="hd-num">{{ row.single?.[1] ?? '—' }}</td>
-              <td class="hd-num">{{ row.corresponding?.[0] ?? '—' }}</td>
-              <td class="hd-num">{{ row.corresponding?.[1] ?? '—' }}</td>
-              <td class="hd-num">{{ row.coauthor?.[0] ?? '—' }}</td>
-              <td class="hd-num">{{ row.coauthor?.[1] ?? '—' }}</td>
+              <td class="guide-table__item"><span class="hd-chip hd-num" dir="ltr">{{ row.quartile }}</span></td>
+              <td class="guide-table__num hd-num">{{ row.single[0] }}</td>
+              <td class="guide-table__num hd-num">{{ row.single[1] }}</td>
+              <td class="guide-table__num hd-num">{{ row.corresponding[0] }}</td>
+              <td class="guide-table__num hd-num">{{ row.corresponding[1] }}</td>
+              <td class="guide-table__num hd-num">{{ row.coauthor[0] }}</td>
+              <td class="guide-table__num hd-num">{{ row.coauthor[1] }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </article>
-
-    <!-- بطاقة لكل قسم تقييم -->
-    <article class="hd-card guide-section" *ngFor="let section of sections; trackBy: trackSection">
-      <header class="guide-section__head">
-        <h3 class="guide-section__title">{{ section.title }}</h3>
-        <span class="hd-chip hd-num">الحد الأقصى {{ section.max }}</span>
-      </header>
-
-      <div class="guide-section__body">
-        <section class="guide-item" *ngFor="let item of section.items; trackBy: trackItem">
-          <header class="guide-item__head">
-            <h4 class="guide-item__title">{{ item.label }}</h4>
-            <span class="hd-chip hd-num">الحد الأقصى {{ item.max }}</span>
-          </header>
-
-          <p class="hd-muted guide-item__note" *ngIf="item.note">{{ item.note }}</p>
-
-          <div class="guide-rules" *ngIf="item.rules.length">
-            <div class="guide-rule" *ngFor="let rule of item.rules; trackBy: trackRule">
-              <span class="guide-rule__label">{{ rule.label }}</span>
-              <span class="guide-rule__leader" aria-hidden="true"></span>
-              <span class="guide-rule__points hd-num">{{ rule.points }}</span>
-            </div>
-          </div>
-
-          <div class="hd-kv guide-item__avg" *ngIf="item.average !== null">
-            <span class="hd-kv__k">متوسط المحكّمين</span>
-            <span class="hd-kv__v hd-num">{{ item.average }}</span>
-          </div>
-        </section>
-      </div>
-
-      <footer class="guide-section__foot">
-        <span>المجموع</span>
-        <strong class="hd-num">{{ section.max }}</strong>
-      </footer>
     </article>
 
     <footer class="guide-total">

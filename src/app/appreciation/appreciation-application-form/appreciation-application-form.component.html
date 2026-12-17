@@ -213,7 +213,7 @@
                     <label class="hf-field__label" for="internationalPublishing-hIndex">مؤشر هيرش (H-index) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="hIndex" min="0" step="1"
                       [class.is-invalid]="!!backendError('internationalPublishing.hIndex')"  id="internationalPublishing-hIndex"/>
-                    <span class="hf-field-hint">درجة لكل درجة H-index بحد أقصى 25.</span>
+                    <span class="hf-field-hint">{{ fieldHints.publishingHIndex?.detail }}</span>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.hIndex')">
                       {{ backendError('internationalPublishing.hIndex') }}
                     </span>
@@ -222,7 +222,7 @@
                     <label class="hf-field__label" for="internationalPublishing-citations">مجموع الاستشهادات (Citations) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="citations" min="0" step="1"
                       [class.is-invalid]="!!backendError('internationalPublishing.citations')"  id="internationalPublishing-citations"/>
-                    <span class="hf-field-hint">درجة لكل 100 استشهاد بحد أقصى 15.</span>
+                    <span class="hf-field-hint">{{ fieldHints.publishingCitations?.detail }}</span>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.citations')">
                       {{ backendError('internationalPublishing.citations') }}
                     </span>

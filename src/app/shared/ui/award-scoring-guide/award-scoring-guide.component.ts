@@ -22,14 +22,18 @@ interface GuideItemView {
   max: number;
   note?: string;
   rules: ReadonlyArray<ScoringRule>;
-  /** متوسط المحكّمين كنص جاهز، أو null إذا لم تُسمح رؤيته/لم يوجد. */
+  /** متوسط المحكّمين كما يرسله السيرفر، أو null إذا لم يُسمح برؤيته. */
   average: string | null;
+  /** نسبة المتوسط من الحد الأقصى — عرض فقط. */
+  percent: number;
 }
 
 interface GuideSectionView {
   key: string;
   title: string;
   max: number;
+  /** مجموع متوسطات بنود القسم كما يرسله السيرفر. */
+  average: string | null;
   items: GuideItemView[];
 }
 
@@ -49,9 +53,9 @@ const ROLE_COLUMNS = [
 ] as const;
 
 /**
- * قسم «طريقة احتساب الدرجات» — عرض مرجعي فقط لكل الجوائز.
- * كل الأرقام تأتي من AWARD_SCORING وجداول الدرجات في award-scoring.config،
- * ولا يُكتب أي رقم درجة في هذا المكوّن أو في القالب.
+ * قسم «طريقة احتساب الدرجات» — جدول مرجعي لكل الجوائز.
+ * كل الأرقام تأتي من AWARD_SCORING، والمتوسطات تأتي من summary.scoreAverages
+ * و summary.sectionAverages القادمة من السيرفر. لا يُحسب أي متوسط هنا.
  */
 @Component({
   selector: 'app-award-scoring-guide',
@@ -64,8 +68,12 @@ export class AwardScoringGuideComponent implements OnChanges {
   @Input() compact = false;
   @Input() sectionId = 'sec-scoring';
   @Input() heading = 'طريقة احتساب الدرجات';
-  /** متوسطات درجات المحكّمين لكل بند (بمفتاح البند) — تُعرض داخل بطاقة كل بند. */
+  /** متوسط درجات المحكّمين لكل بند (بمفتاح البند) — من السيرفر. */
   @Input() averageByKey: Record<string, number | string> | null = {};
+  /** مجموع متوسطات بنود كل قسم (بمفتاح القسم) — من السيرفر. */
+  @Input() sectionAverageByKey: Record<string, number | string> | null = {};
+  /** إظهار عمود المتوسطات: يُفتح بعد انتهاء الطلب فقط. */
+  @Input() showAverages = false;
 
   config: AwardScoreConfig | undefined;
   sections: GuideSectionView[] = [];
@@ -97,27 +105,46 @@ export class AwardScoringGuideComponent implements OnChanges {
       key: section.key,
       title: section.title,
       max: section.max,
-      items: section.items.map((item) => ({
-        key: item.key,
-        label: item.label,
-        max: item.max,
-        note: item.note,
-        rules: item.rules ?? [],
-        average: this.averageFor(item.key),
-      })),
+      average: this.sectionAverageFor(section.key),
+      items: section.items.map((item) => {
+        const average = this.averageFor(item.key);
+        const numeric = average === null ? null : Number(average);
+        return {
+          key: item.key,
+          label: item.label,
+          max: item.max,
+          note: item.note,
+          rules: item.rules ?? [],
+          average,
+          percent:
+            numeric !== null && Number.isFinite(numeric) && item.max > 0
+              ? Math.min(100, Math.max(0, Math.round((numeric / item.max) * 100)))
+              : 0,
+        };
+      }),
     }));
 
     this.buildTables();
   }
 
-  private averageFor(key: string): string | null {
-    const source = this.averageByKey;
+  private numberFrom(source: Record<string, number | string> | null, key: string): string | null {
     if (!source || typeof source !== 'object' || !(key in source)) return null;
     const raw = source[key];
     if (raw === null || raw === undefined || raw === '') return null;
     const value = typeof raw === 'number' ? raw : Number(raw);
     if (!Number.isFinite(value)) return null;
-    return String(Math.round(value * 100) / 100);
+    // متوسط بعُشر واحد ثابت في كل الصفحات — عرض فقط، لا حساب.
+    return value.toFixed(1);
+  }
+
+  private averageFor(key: string): string | null {
+    if (!this.showAverages) return null;
+    return this.numberFrom(this.averageByKey, key);
+  }
+
+  private sectionAverageFor(key: string): string | null {
+    if (!this.showAverages) return null;
+    return this.numberFrom(this.sectionAverageByKey, key);
   }
 
   private buildTables(): void {
@@ -165,21 +192,14 @@ export class AwardScoringGuideComponent implements OnChanges {
   }
 
   private rowsFromPairs(table: Record<string, Record<string, Pair>>): InternationalRowView[] {
-    // مفاتيح الأدوار تختلف بين الجداول: إنجليزية في الدولي العام
-    // (single/corresponding/participant) وعربية في جدول التفوق الإنساني
-    // (وحيد/مراسل/مشارك) — أي دور ناقص يرجع [0, 0] بدل undefined حتى لا ينهار القالب.
-    const pairOf = (roles: Record<string, Pair>, keys: string[]): Pair => {
-      for (const key of keys) {
-        const value = roles[key];
-        if (Array.isArray(value)) return value;
-      }
-      return [0, 0];
-    };
+    const pick = (roles: Record<string, Pair>, keys: string[]): Pair =>
+      (keys.map((key) => roles?.[key]).find(Boolean) as Pair) ?? [0, 0];
+
     return Object.entries(table).map(([quartile, roles]) => ({
       quartile: quartile.toUpperCase(),
-      single: pairOf(roles, ['single', 'وحيد']),
-      corresponding: pairOf(roles, ['corresponding', 'مراسل']),
-      coauthor: pairOf(roles, ['coauthor', 'participant', 'مشارك']),
+      single: pick(roles, ['single', 'وحيد']),
+      corresponding: pick(roles, ['corresponding', 'مراسل']),
+      coauthor: pick(roles, ['coauthor', 'participant', 'مشارك']),
     }));
   }
 }

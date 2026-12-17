@@ -12,6 +12,17 @@ export interface AwardResearchGroup {
   entries: ReadonlyArray<any>;
 }
 
+/** نغمة الشريحة: لون واحد من لوحة الصفحة، بلا ألوان جديدة. */
+export type AwardResearchChipTone = 'index' | 'quartile' | 'role' | 'impact' | 'band' | 'score' | 'neutral';
+
+/** شريحة عرض واحدة داخل بطاقة البحث. */
+export interface AwardResearchChip {
+  text: string;
+  tone: AwardResearchChipTone;
+  /** الأرقام والرموز اللاتينية تُعرض LTR داخل سطر عربي. */
+  ltr?: boolean;
+}
+
 /** مرفقات بحث جاهزة للعرض كما تبنيها الصفحة من بيانات الطلب الحالية. */
 export interface AwardResearchAttachment extends AwardFileRef {
   key?: string;
@@ -106,33 +117,53 @@ export class AwardResearchCardComponent {
     return !!this.issn || !!this.doi || !!this.journalUrl;
   }
 
-  /** شرائح البحث من الحقول الموجودة في السجل فقط؛ ما لا قيمة له لا يُعرض. */
-  get chips(): string[] {
+  /**
+   * شرائح الحالة: الفهرسة والتخصص وتقييم المجلس والدرجة.
+   * تُبنى من الحقول الموجودة في السجل فقط؛ ما لا قيمة له لا يُعرض.
+   */
+  get statusChips(): AwardResearchChip[] {
     const entry = this.research ?? {};
-    const chips: string[] = [];
+    const chips: AwardResearchChip[] = [];
 
-    if (entry['isWosIndexed'] === true) chips.push('مصنفة في WOS');
-    else if (entry['isWosIndexed'] === false) chips.push('غير مصنفة في WOS');
+    if (entry['isWosIndexed'] === true) chips.push({ text: 'مصنفة في WOS', tone: 'index', ltr: true });
+    else if (entry['isWosIndexed'] === false) chips.push({ text: 'غير مصنفة في WOS', tone: 'neutral' });
 
-    if (entry['isScopusIndexed'] === true) chips.push('Scopus/WOS');
+    if (entry['isScopusIndexed'] === true) chips.push({ text: 'Scopus', tone: 'index', ltr: true });
 
-    if (entry['quartile']) chips.push(String(entry['quartile']).toUpperCase());
+    if (entry['isSpecialized'] === true) chips.push({ text: 'مجلة متخصصة', tone: 'neutral' });
+    else if (entry['isSpecialized'] === false) chips.push({ text: 'مجلة غير متخصصة', tone: 'neutral' });
 
-    if (entry['councilRatingBand']) chips.push(`تقييم ${entry['councilRatingBand']}`);
+    if (entry['councilRatingBand']) {
+      chips.push({ text: `تقييم ${entry['councilRatingBand']}`, tone: 'band' });
+    }
 
-    if (entry['isSpecialized'] === true) chips.push('مجلة متخصصة');
-    else if (entry['isSpecialized'] === false) chips.push('مجلة غير متخصصة');
+    // لا شريحة مركّبة للتصنيف والدور: الشرائح المفردة أعلاه هي العرض الوحيد.
+    return chips;
+  }
+
+  /** شرائح القياس: التصنيف الربعي ومعامل التأثير ودور الباحث — الأبرز في البطاقة. */
+  get metricChips(): AwardResearchChip[] {
+    const entry = this.research ?? {};
+    const chips: AwardResearchChip[] = [];
+
+    if (entry['quartile']) {
+      chips.push({ text: String(entry['quartile']).toUpperCase(), tone: 'quartile', ltr: true });
+    }
 
     const impact = entry['impactFactor'];
     if (impact !== null && impact !== undefined && impact !== '') {
-      chips.push(`معامل التأثير: ${impact}`);
+      chips.push({ text: `معامل التأثير: ${impact}`, tone: 'impact' });
     }
 
-    if (entry['researcherRole']) chips.push(this.roleLabel(entry['researcherRole']));
-
-    if (this.scoreLabel) chips.push(this.scoreLabel);
+    if (entry['researcherRole']) {
+      chips.push({ text: this.roleLabel(entry['researcherRole']), tone: 'role' });
+    }
 
     return chips;
+  }
+
+  get hasChips(): boolean {
+    return this.statusChips.length > 0 || this.metricChips.length > 0;
   }
 
   private parsedDate(): Date | null {
@@ -147,6 +178,8 @@ export class AwardResearchCardComponent {
     if (!raw) return '';
     const normalized = raw.toLowerCase().replace(/[\s-]+/g, '_');
     const labels: Record<string, string> = {
+      sole_author: 'باحث وحيد',
+      sole: 'باحث وحيد',
       first_author: 'باحث وحيد',
       single: 'باحث وحيد',
       author: 'باحث وحيد',

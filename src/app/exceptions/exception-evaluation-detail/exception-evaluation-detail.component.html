@@ -148,9 +148,10 @@
       <div class="he-content-grid">
         <form class="he-form-column" (ngSubmit)="save()" novalidate>
           <!-- أقسام الاستمارة من الباك -->
+          <!-- بطاقة قسم واحدة: تُستخدم للمجموعتين البحثيتين في الأعلى ولأقسام الاستمارة تحتها -->
+          <ng-template #groupCard let-group="group" let-gi="gi">
           <section class="he-section-card" [ngClass]="'he-section-card--' + accentClass(gi)"
-            [class.exc-research-consumed]="isConsumedResearchKey(group.key)"
-            *ngFor="let group of detail.groups; let gi = index">
+            [class.exc-research-consumed]="isConsumedResearchKey(group.key)">
             <div class="he-section-head">
               <div class="he-section-head__title">
                 <span class="he-section-badge" aria-hidden="true"><i class="fa-solid" [ngClass]="sectionIcon(gi)"></i></span>
@@ -367,6 +368,19 @@
               <strong class="he-num">{{ groupPreviewTotal(group) }}<span *ngIf="groupMax(group) != null"> / {{ groupMax(group) }}</span></strong>
             </div>
           </section>
+          </ng-template>
+
+          <!-- الأبحاث أولًا: مجموعتا صفوف الأبحاث ودرجتاهما المجمّعتان في كتلة واحدة أعلى الاستمارة -->
+          <div class="exc-research-top" *ngIf="researchTopGroups.length">
+            <ng-container *ngFor="let group of researchTopGroups">
+              <ng-container *ngTemplateOutlet="groupCard; context: { group: group, gi: groupIndex(group) }"></ng-container>
+            </ng-container>
+          </div>
+
+          <!-- أقسام الاستمارة -->
+          <ng-container *ngFor="let group of sectionGroups">
+            <ng-container *ngTemplateOutlet="groupCard; context: { group: group, gi: groupIndex(group) }"></ng-container>
+          </ng-container>
         </form>
 
         <!-- محرّر صفوف الأبحاث: بنفس قالب صفوف استمارة تحكيم المحكّم (he-criterion-row)
@@ -498,7 +512,7 @@
 
           <div class="he-sidebar__rows">
             <ng-container *ngFor="let group of detail.groups; let gi = index">
-              <div class="he-sidebar-row" [ngClass]="'he-sidebar-row--' + accentClass(gi)" *ngIf="group.kind !== 'researchRows'">
+              <div class="he-sidebar-row" [ngClass]="'he-sidebar-row--' + accentClass(gi)" *ngIf="group.kind !== 'researchRows' && !isHiddenAggregate(group.key)">
                 <div>
                   <span>{{ group.label }}</span>
                   <strong class="he-num"><bdi dir="ltr">{{ groupPreviewTotal(group) }}<span *ngIf="groupMax(group) != null"> / {{ groupMax(group) }}</span></bdi></strong>
@@ -602,7 +616,7 @@
       <div class="he-bottom-bar__inner">
         <div class="he-total-chips">
           <ng-container *ngFor="let group of detail.groups; let gi = index">
-            <div class="he-total-chip" [ngClass]="'he-total-chip--' + accentClass(gi)" *ngIf="group.kind !== 'researchRows'">
+            <div class="he-total-chip" [ngClass]="'he-total-chip--' + accentClass(gi)" *ngIf="group.kind !== 'researchRows' && !isHiddenAggregate(group.key)">
               <span>{{ group.label }}</span>
               <strong class="he-num"><bdi dir="ltr">{{ groupPreviewTotal(group) }}<span *ngIf="groupMax(group) != null"> / {{ groupMax(group) }}</span></bdi></strong>
             </div>
@@ -657,6 +671,7 @@
     ></app-exc-history-modal>
 
     <app-exc-finish-modal
+      [showReason]="false"
       [visible]="finishVisible"
       [busy]="isSaving"
       [finalScore]="grandPreviewTotal"

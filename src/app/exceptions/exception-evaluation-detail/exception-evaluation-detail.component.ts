@@ -268,8 +268,17 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   }
 
   /** هل مجموعة الأبحاث دي أبحاث مقيمة من المجلس الأعلى (كما في صفوف تحكيم المحكّم)؟ */
-  isCouncilGroup(group: ScoreGroup): boolean {
-    return group.key === 'councilApproved';
+  /**
+   * أبحاث المجلس الأعلى لا تحمل درجة دور باحث في نظام الدرجات (بناة التقارير
+   * يستخدم withRole:false لها، ولا حقل دور في مخططها). نعتمد على الشكل أولًا:
+   * مجموعة صفوف بلا حد لدرجة الدور في rowMaxes ليست لها درجة دور، والمفتاح
+   * المعروف councilApproved يبقى مطابقًا حتى لو جاء rowMaxes فارغًا.
+   */
+  isCouncilGroup(group: ScoreGroup | null | undefined): boolean {
+    if (!group) return false;
+    if (group.key === 'councilApproved') return true;
+    if (group.kind !== 'researchRows') return false;
+    return !Object.prototype.hasOwnProperty.call(group.rowMaxes || {}, 'researcherRoleScore');
   }
 
   /** وسم نوع البحث في صف تحكيم المحكّم — للقطاع الإنساني فقط، وبنفس نصوصه وألوانه. */
@@ -465,6 +474,35 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
     return (this.detail?.groups || []).filter(
       (g) => g.kind === 'researchRows' && keys.includes(g.key),
     );
+  }
+
+  /**
+   * مفاتيح العرض البحثي: مجموعتا صفوف الأبحاث (درجات الأبحاث، درجات أبحاث المجلس
+   * المعتمدة) ودرجتاهما المجمّعتان. تُعرض كلها في كتلة واحدة أعلى الاستمارة،
+   * لا كبنود داخل قائمة الأقسام، والقيم وحدودها تبقى كما هي في الحمولة والحساب.
+   */
+  readonly hiddenAggregateKeys = ['councilApprovedResearchScore', 'internationalResearchScore'];
+
+  /** الدرجة المجمّعة لكل الأبحاث: لا تُعرض لأن الدرجة تُدخل لكل بحث في صفوفه. */
+  isHiddenAggregate(key: string): boolean {
+    return this.hiddenAggregateKeys.includes(key);
+  }
+
+  /** كتلة الأبحاث أعلى الاستمارة: صفوف الأبحاث فقط، بترتيب الباك نفسه. */
+  get researchTopGroups(): ScoreGroup[] {
+    return (this.detail?.groups || []).filter((group) => group.kind === 'researchRows');
+  }
+
+  /** أقسام الاستمارة: كل ما ليس صفوف أبحاث ولا درجة بحث مجمّعة. */
+  get sectionGroups(): ScoreGroup[] {
+    return (this.detail?.groups || []).filter(
+      (group) => group.kind !== 'researchRows' && !this.isHiddenAggregate(group.key),
+    );
+  }
+
+  /** موضع المجموعة في ترتيب الباك، لتثبيت لون القسم وحرفه بعد إعادة الترتيب. */
+  groupIndex(group: ScoreGroup): number {
+    return (this.detail?.groups || []).indexOf(group);
   }
 
   /** قسم صفوف أبحاث يُعرض داخل قسمه المشتق — يُخفى كقسم مستقل حتى لا يتكرر محرّره مرتين. */
