@@ -22,6 +22,7 @@ import { Report, ReportsResponse } from '../../core/models/reports';
 import { Prize } from '../../core/models/prize';
 import { User } from '../../core/models/auth';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { getReportViewNotice, REPORT_NOT_CREATED_NOTICE } from '../../core/utils/report-view-message';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
@@ -733,8 +734,20 @@ export class ReportsComponent implements OnInit, OnDestroy {
   private getAwardId(report: Report): string | null { return this.extractRefId(this.extractAwardRef(report)); }
   private getCategoryId(report: Report): string | null { return this.extractRefId(this.extractCategoryRef(report)); }
 
+  private handleReportViewError(err: unknown): void {
+    this.error = null;
+    const notice = getReportViewNotice(err);
+    this.notificationService.showWarning(notice.message, notice.title);
+  }
+
   viewReport(report: Report): void {
-    if (!report?.filename) { this.error = 'لا يوجد ملف تقرير'; return; }
+    if (!report?.filename) {
+      this.notificationService.showWarning(
+        REPORT_NOT_CREATED_NOTICE.message,
+        REPORT_NOT_CREATED_NOTICE.title,
+      );
+      return;
+    }
     if (this.fileLoading[report._id]) return;
 
     this.fileLoading[report._id] = true;
@@ -745,9 +758,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
       finalize(() => { this.fileLoading[report._id] = false; this.cdr.markForCheck(); })
     ).subscribe({
       next: (blob) => this.previewService.open(blob, report.filename),
-      error: async (err) => {
-        const msg = await this.fileService.parseBlobError(err);
-        this.error = getComponentErrorMessage(err, msg);
+      error: (err) => {
+        this.handleReportViewError(err);
       },
     });
   }

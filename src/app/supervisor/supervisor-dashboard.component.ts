@@ -317,7 +317,6 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
       judgmentIds: [],
       referenceCode: app.referenceCode ?? null,
       status: (app.effectiveStatus || app.status) as ApplicationStatus,
-      statusReason: app.statusReason ?? null,
       internationalResearchEvaluation: app.internationalResearchEvaluation || [],
       createdAt: app.createdAt,
       updatedAt: app.updatedAt,

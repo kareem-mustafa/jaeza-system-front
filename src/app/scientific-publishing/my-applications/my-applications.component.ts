@@ -658,13 +658,6 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
           }
         : null;
     }
-    if (this.getStatusReason(app)) {
-      return {
-        tone: 'neutral',
-        icon: 'fa-circle-info',
-        text: `سبب تغيير الحالة: ${this.getStatusReason(app)}`,
-      };
-    }
     if (this.hasGrievance(app)) {
       const gReason = this.getGrievanceReason(app);
       return {
@@ -1030,11 +1023,6 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
   getAttachmentsCount(app: Application): number {
     return Array.isArray(app.attachments) ? app.attachments.length : 0;
-  }
-
-  getStatusReason(app: Application): string | null {
-    const reason = (app as any)?.statusReason;
-    return typeof reason === 'string' ? reason.trim() || null : null;
   }
 
   /* ============================================================

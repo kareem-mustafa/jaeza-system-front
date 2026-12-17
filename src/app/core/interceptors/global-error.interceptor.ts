@@ -76,6 +76,21 @@ export class GlobalErrorInterceptor implements HttpInterceptor {
     );
   }
 
+  /**
+   * طلبات عرض/تنزيل تقرير التقييم (PDF) — أخطاؤها تصل للكومبوننت ليعرض
+   * رسالة لطيفة موحّدة (`getReportViewNotice`) بدل إيرور عام مكرر من هنا.
+   */
+  private isReportPdfRequest(url: string): boolean {
+    const path = url.toLowerCase().split('?')[0];
+    return (
+      path.includes('/judge-pdf') ||
+      path.includes('/supervisor-pdf') ||
+      path.includes('/report/view') ||
+      path.includes('/report/download') ||
+      path.endsWith('/report')
+    );
+  }
+
   private rethrow(
     request: HttpRequest<unknown>,
     error: unknown
@@ -84,6 +99,13 @@ export class GlobalErrorInterceptor implements HttpInterceptor {
       method: request.method,
       url: request.url,
     };
+
+    if (this.isReportPdfRequest(request.url)) {
+      if (!isErrorPresented(error)) {
+        markErrorPresentationOwner(error, 'suppressed', context);
+      }
+      return throwError(() => error);
+    }
 
     const status = Number((error as any)?.status || 0);
     if (status === 404 && !request.headers.has('X-Silent-Error')) {

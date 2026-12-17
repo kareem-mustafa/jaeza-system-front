@@ -77,12 +77,12 @@
           <tbody>
             <tr *ngFor="let row of internationalRows; trackBy: trackQuartile">
               <td><span class="hd-chip hd-num" dir="ltr">{{ row.quartile }}</span></td>
-              <td class="hd-num">{{ row.single[0] }}</td>
-              <td class="hd-num">{{ row.single[1] }}</td>
-              <td class="hd-num">{{ row.corresponding[0] }}</td>
-              <td class="hd-num">{{ row.corresponding[1] }}</td>
-              <td class="hd-num">{{ row.coauthor[0] }}</td>
-              <td class="hd-num">{{ row.coauthor[1] }}</td>
+              <td class="hd-num">{{ row.single?.[0] ?? '—' }}</td>
+              <td class="hd-num">{{ row.single?.[1] ?? '—' }}</td>
+              <td class="hd-num">{{ row.corresponding?.[0] ?? '—' }}</td>
+              <td class="hd-num">{{ row.corresponding?.[1] ?? '—' }}</td>
+              <td class="hd-num">{{ row.coauthor?.[0] ?? '—' }}</td>
+              <td class="hd-num">{{ row.coauthor?.[1] ?? '—' }}</td>
             </tr>
           </tbody>
         </table>

@@ -114,6 +114,20 @@ body .modal-card.judge-modal {
 body .hd-modal-card { border-radius: var(--pm-radius); border-block-start: 4px solid var(--pm-navy); }
 body .hd-modal-card .hd-modal-footer { position: sticky; bottom: 0; z-index: 3; }
 
+/* ── هيدر وفوتر ثابتان في مودالات التفاصيل: السكرول على الـ body بس، مش على الكارت كله ── */
+body .hd-modal-card.hd-modal-card {
+  display: flex; flex-direction: column;
+  max-block-size: min(88dvh, 760px);
+  overflow: hidden;
+}
+body .hd-modal-overlay .hd-modal-header { flex: 0 0 auto; }
+body .hd-modal-overlay .hd-modal-body {
+  flex: 1 1 auto; min-block-size: 0;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+body .hd-modal-overlay .hd-modal-footer { flex: 0 0 auto; }
+body .grievance-modal-overlay .grievance-modal-footer { flex: none; }
+
 /* ── زر الإغلاق الموحّد: 40px على الأقل، مكان ثابت، hover/focus واضح ── */
 body app-modal .modal-scroll > .modal-header :is(.close-btn, .icon-btn, .btn--close),
 body .modal-overlay .modal-card .modal-header :is(.modal-close, .close-btn, .icon-btn, .btn--close),

@@ -2183,3 +2183,32 @@
     font-size: 22px !important;
   }
 }
+
+/* ═══════════════════════ صفوف الملفات وبطاقات الأبحاث المشتركة ═══════════════════════
+   قواعد تخطيط للمضيف فقط؛ مركّبات app-award-file-row / app-award-research-card
+   تحمل أنماطها الداخلية. بلا تعديل لأي قاعدة خاصة بالبانر/الهيرو أعلاه. */
+
+/* صف الملف داخل بطاقة مقياس أو صف بند: سطر كامل تحت المحتوى */
+.hd-metric app-award-file-row,
+.hd-cat-row app-award-file-row,
+.hd-item-card__foot app-award-file-row,
+.hd-community-item app-award-file-row {
+  flex: 1 1 100%;
+}
+
+/* صف الملف داخل مقال التقرير: يكبر لملء السطر بجانب زر الحذف القائم */
+.hd-file app-award-file-row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ملف الإثبات المشترك للنشر الدولي: صف كامل بعرض شبكة المقاييس */
+.hd-metrics > app-award-file-row {
+  grid-column: 1 / -1;
+}
+
+/* بطاقة البحث المشتركة داخل مكدّس البنود */
+app-award-research-card {
+  display: block;
+  min-width: 0;
+}

@@ -20,6 +20,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, finalize, combineLatest, of, forkJoin } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { loadAllUsers } from '../../core/utils/load-all-users';
+import { getReportViewNotice } from '../../core/utils/report-view-message';
 
 import {
   Application,
@@ -586,7 +587,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
           }
           if (this.showStatusModal) {
             this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
-            this.statusReason = bundle.app.statusReason || '';
           }
 
           const fetchId = this.pendingApplicantFetchId;
@@ -733,7 +733,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
           }
           if (this.showStatusModal) {
             this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
-            this.statusReason = app.statusReason || '';
           }
 
           this.cdr.markForCheck();
@@ -1250,7 +1249,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     if (!this.canChangeApplicationStatus) return;
 
     this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
-    this.statusReason = this.application?.statusReason || '';
     this.showStatusModal = true;
   }
 
@@ -1457,6 +1455,12 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
+  private handleReportViewError(err: unknown): void {
+    this.attachmentError = null;
+    const notice = getReportViewNotice(err);
+    this.notificationService.showWarning(notice.message, notice.title);
+  }
+
   viewReport(): void {
     if (
       !this.applicationId ||
@@ -1483,14 +1487,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
           this.previewService.open(blob, this.buildReportFileName());
           this.cdr.markForCheck();
         },
-        error: async (err) => {
-          if (isErrorPresentedGlobally(err)) {
-            this.attachmentError = null;
-            this.cdr.markForCheck();
-            return;
-          }
-
-          this.attachmentError = await this.fileService.parseBlobError(err);
+        error: (err) => {
+          this.handleReportViewError(err);
           this.cdr.markForCheck();
         },
       });
@@ -2239,7 +2237,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     this.editForm.patchValue({
       referenceCode: this.application.referenceCode || '',
       status: this.application.status || 'pending',
-      statusReason: this.application.statusReason || '',
     });
 
     this.editErrorMessage = null;
@@ -2599,7 +2596,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       updatedApplication.status = 'pending';
     } else {
       delete updatedApplication.status;
-      delete updatedApplication.statusReason;
     }
 
     this.service

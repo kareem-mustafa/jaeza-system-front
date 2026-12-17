@@ -487,10 +487,6 @@
     font-size: 17px;
   }
 
-  .lp-footer__blurb {
-    flex-basis: 100%;
-    max-width: none;
-  }
 }
 
 @media (max-width: 680px) {

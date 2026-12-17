@@ -1495,14 +1495,13 @@ body.app-confirm-open {
 
 .app-confirm-dialog {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(470px, 100%);
   padding: 30px 28px 26px;
 
-  /* ✅ كان `overflow: hidden` → الرسالة الطويلة كانت بتتقص
-     ومفيش أي scroll. دلوقتي بيتعمل scroll + max-height. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  /* ✅ الهيكل والفوتر ثابتان، والسكرول على الرسالة بس — الهيدر مبيسكروولش */
+  overflow: hidden;
   max-height: calc(100dvh - 40px);
   margin: auto;
 
@@ -1587,7 +1586,14 @@ body.app-confirm-open {
   line-height: 1.5;
 }
 
+.app-confirm-dialog > * { flex: none; }
+
 .app-confirm-message {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   margin: 0 auto;
   max-width: 46ch;
   color: var(--text-body);

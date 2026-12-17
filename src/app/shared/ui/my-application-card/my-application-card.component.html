@@ -12,7 +12,7 @@
       <button
         type="button"
         class="sup-note-toggle"
-        *ngIf="application?.statusReason || hasNote"
+        *ngIf="hasNote"
         [attr.aria-expanded]="noteOpen"
         title="ملاحظة على هذا الطلب"
         (click)="noteToggled.emit($event)"
@@ -30,10 +30,6 @@
 
   <!-- بوب-أب سبب الحالة -->
   <div class="sup-note-pop" *ngIf="noteOpen" (click)="$event.stopPropagation()">
-    <ng-container *ngIf="application?.statusReason">
-      <strong class="sup-note-pop__title">سبب الحالة</strong>
-      <p class="sup-note-pop__text">{{ application.statusReason }}</p>
-    </ng-container>
     <ng-container *ngIf="hasNote">
       <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
       <ng-container *ngFor="let note of notes; trackBy: trackNote">

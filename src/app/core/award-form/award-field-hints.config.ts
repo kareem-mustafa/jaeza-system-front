@@ -8,12 +8,14 @@
  */
 import { AwardKindKey } from './award-kinds.config';
 import {
-  AWARD_SCORING,
-  COUNCIL_SCORE_TABLE,
-  INTERNATIONAL_SCORE_TABLE,
-  SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE,
-  awardItemMaxOf,
-} from './award-scoring.config';
+  awardHintForCategory,
+  awardHintItem,
+  awardHintMax,
+  awardHintSection,
+  awardHintText,
+  awardHintsOf,
+} from './award-hints.config';
+import { AWARD_SCORING, awardItemMaxOf } from './award-scoring.config';
 
 export interface ScoreHint {
   /** شارة الدرجات الظاهرة في سطر الطي، مثال: «حتى 6 درجات». */
@@ -41,7 +43,7 @@ export interface AwardFieldHints {
 
 /** الحد الأقصى لبند تصحيح مجدول — يُشتق من المصدر المركزي في award-scoring.config مباشرة. */
 export const scoreMaxOf = (kind: AwardKindKey, scoringKey: string): number | undefined =>
-  awardItemMaxOf(kind, scoringKey);
+  awardHintMax(kind, scoringKey) ?? awardItemMaxOf(kind, scoringKey);
 
 /** ماذا يرفع المتقدم — نصوص عامة حسب نوع البند (لا تتغير بالجائزة). */
 const UPLOAD_TEXT: Readonly<Record<string, string>> = {
@@ -90,109 +92,6 @@ const PERSONAL_HINT: ScoreHint = {
   upload: 'لا يوجد رفع ملفات في هذه الخطوة.',
 };
 
-/** كيف تُحتسب درجة كل بند — لكل جائزة ومفتاح تصحيح. */
-const DETAIL_TEXT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  superiority: {
-    hindexScore: 'درجة واحدة لكل درجة H-index، بحد أقصى 20 درجة.',
-    citationsScore: 'درجة واحدة لكل 50 استشهاداً كاملاً، بحد أقصى 15 درجة.',
-    awardsGrantsPatents:
-      'دولي=درجتان لكل عنصر، إقليمي=درجة، محلي=نصف درجة؛ لا تُحتسب جوائز النشر العلمي الجامعية، وتُستبعد براءات الاختراع بلا جهة إصدار. بحد أقصى 6 درجات.',
-    scientificBodyMembership:
-      'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS=درجة، عضوية جمعية علمية متخصصة=درجة، هيئة تحرير مجلة محلية=نصف درجة. بحد أقصى 4 درجات.',
-    conferenceParticipation:
-      'حضور مؤتمر دولي=درجة، حضور مؤتمر محلي=نصف درجة، تنظيم مؤتمر/ورشة أو رئاسة جلسات=نصف درجة. بحد أقصى 4 درجات.',
-    thesisSupervision: 'درجة لكل 3 رسائل ماجستير أو دكتوراه. بحد أقصى 4 درجات.',
-    publishedWorks:
-      'كتاب دولي=درجتان، كتاب محلي=درجة، فصل من كتاب=نصف درجة، بحث مرجعي (Review)=نصف درجة. بحد أقصى 3 درجات.',
-    reviewActivities:
-      'نصف درجة لكل تحكيم في مجلة مفهرسة في Scopus/WOS، ونصف درجة لكل تحكيم رسالة علمية أو كتاب. بحد أقصى 3 درجات.',
-    fundedResearch:
-      'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=درجة، باحث مشارك=نصف درجة، إنشاء مركز أو معمل بحثي متخصص=درجتان لكل واحد. بحد أقصى 6 درجات.',
-    communityActivities:
-      'درجة لكل نشاط مختلف (برامج دراسية، مشاريع قومية، قوافل، عضوية لجان، استشارات وخدمات مجتمعية، جمعيات خيرية، أعمال إنشائية، جودة، أنشطة جامعية، ومناصب إدارية). بحد أقصى 5 درجات للبند كله.',
-  },
-  encouraging: {
-    hindexScore: 'درجة ونصف لكل درجة H-index، بحد أقصى 20 درجة.',
-    citationsScore: 'درجة واحدة لكل 25 استشهاداً كاملاً، بحد أقصى 15 درجة.',
-    awardsGrantsPatents:
-      'دولي=درجتان لكل عنصر، إقليمي=درجة، محلي=نصف درجة؛ لا تُحتسب جوائز النشر العلمي الجامعية، وتُستبعد براءات الاختراع بلا جهة إصدار. بحد أقصى 5 درجات.',
-    scientificBodyMembership:
-      'هيئة تحرير دولية مفهرسة في Scopus/WOS=درجة، عضوية جمعية علمية متخصصة=نصف درجة، هيئة نشر/تحرير محلية=نصف درجة. بحد أقصى 5 درجات.',
-    conferenceParticipation:
-      'حضور مؤتمر دولي بإلقاء بحث=درجة، محلي=نصف درجة، تنظيم مؤتمر/ورشة أو رئاسة جلسات=نصف درجة (آخر 5 سنوات). بحد أقصى 5 درجات.',
-    academicActivities:
-      'بند مجمّع (إشراف + مؤلفات + تحكيم): مؤلف دولي=درجتان ومحلي=درجة وفصل من كتاب=نصف درجة وبحث مرجعي=نصف درجة؛ الإشراف=درجة لكل رسالتين؛ تحكيم مجلة مفهرسة في Scopus/WOS=نصف درجة لكل تحكيم. بحد أقصى 5 درجات للبند كله.',
-    fundedResearch:
-      'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=درجة ونصف، باحث مشارك=درجة، إنشاء مركز أو معمل بحثي متخصص=درجة لكل واحد. بحد أقصى 5 درجات.',
-    communityActivities:
-      'درجة لكل نشاط مختلف (برامج دراسية، مشاريع قومية، برامج ذات مردود مجتمعي، قوافل، استشارات وخدمات مجتمعية، جمعيات خيرية ومنظمات مجتمع مدني، أعمال إنشائية، جودة، أنشطة جامعية، ومناصب إدارية). بحد أقصى 5 درجات للبند كله.',
-  },
-  appreciation: {
-    hindexScore: 'درجة واحدة لكل درجة H-index، بحد أقصى 25 درجة.',
-    citationsScore: 'درجة واحدة لكل 100 استشهاد، بحد أقصى 15 درجة.',
-    awardsGrantsPatents:
-      'دولي=درجتان لكل عنصر، إقليمي=درجة، محلي=نصف درجة؛ لا تُحتسب جوائز النشر العلمي الجامعية، وتُستبعد براءات الاختراع بلا جهة إصدار. بحد أقصى 5 درجات.',
-    scientificBodyMembership:
-      'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS=درجة، عضوية جمعية علمية متخصصة=درجة، هيئة تحرير مجلة محلية=نصف درجة. بحد أقصى 5 درجات.',
-    conferenceParticipation:
-      'حضور مؤتمر دولي=درجة، حضور مؤتمر محلي=نصف درجة، تنظيم مؤتمر/ورشة أو رئاسة جلسات=نصف درجة. بحد أقصى 5 درجات.',
-    thesisSupervision: 'درجة لكل 3 رسائل ماجستير أو دكتوراه. بحد أقصى 5 درجات.',
-    publishedWorks:
-      'كتاب دولي=درجتان، كتاب محلي=درجة، فصل من كتاب=نصف درجة، بحث مرجعي (Review)=نصف درجة. بحد أقصى 5 درجات.',
-    reviewActivities:
-      'نصف درجة لكل تحكيم في مجلة مفهرسة في Scopus/WOS، ونصف درجة لكل تحكيم رسالة علمية أو كتاب أو لجنة علمية. بحد أقصى 5 درجات.',
-    fundedResearch:
-      'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=درجة ونصف، باحث مشارك=درجة، مشروع ممول من الجامعة=نصف درجة، إنشاء معمل أو مركز بحثي متخصص=درجتان لكل واحد. بحد أقصى 10 درجات.',
-    communityActivitySub:
-      'درجة واحدة عن كل نشاط مختلف (برامج دراسية، مشاريع قومية، قوافل، استشارات وخدمات مجتمعية، جمعيات خيرية، أعمال إنشائية، جودة، أنشطة جامعية...). بحد أقصى 15 درجة ضمن قسم الأنشطة الإدارية والمجتمعية (20 درجة).',
-    administrativePositions:
-      'حسب المنصب: رئيس/نائب رئيس جامعة أو منصب مرموق خارج الجامعة=5 درجات، عميد كلية أو وكيل=4 درجات، رئيس قسم أو مدير برنامج أكاديمي=3 درجات. بحد أقصى 5 درجات.',
-  },
-  superiorityHuman: {
-    awardsGrantsPatents:
-      'دولي=درجتان لكل عنصر، إقليمي=درجة، محلي=نصف درجة. بحد أقصى 7 درجات.',
-    scientificBodyMembership:
-      'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS=درجة، عضوية جمعية علمية متخصصة=نصف درجة، هيئة نشر/تحرير محلية=نصف درجة. بحد أقصى 7 درجات.',
-    conferenceParticipation:
-      'حضور مؤتمر دولي بإلقاء بحث=درجة، مؤتمر محلي=نصف درجة، تنظيم مؤتمر/ورشة أو رئاسة جلسات=نصف درجة، معرض فني (دولي/محلي)=نصف درجة للعنصر. بحد أقصى 7 درجات.',
-    thesisSupervision: 'درجة لكل رسالة ماجستير أو دكتوراه مُشرَف عليها. بحد أقصى 7 درجات.',
-    combinedGroupScore:
-      'بند مجمّع (مؤلفات + تحكيم + مشروعات ممولة + تحقيق وترجمة): كتاب دولي=درجتان ومحلي=درجة وفصل من كتاب=درجة؛ تحكيم دولي أو لجان ترقيات=درجة وتحكيم محلي/رسالة/كتاب=نصف درجة؛ تحقيق وترجمة كتاب=3 درجات للكتاب؛ مشروع ممول: رئيسي=درجتان ومشارك=درجة ومشروع جامعي=نصف درجة. بحد أقصى 7 درجات للبند كله.',
-    block6:
-      'بند مجمّع مجتمعي/إداري: إعداد وتنفيذ البرامج الدراسية=درجتان، المشاريع القومية=3 درجات، استشارات وخدمات مجتمعية وثقافية=درجتان، برامج ذات مردود مجتمعي=درجتان، الاشتراك في جمعيات خيرية=درجتان، الأعمال الإنشائية=درجتان، مدير وحدة الجودة=3 درجات، رئيس معيار=درجتان، عضو بأحد المعايير=درجة، أنشطة طلابية ومجتمعية=درجتان؛ سلّم المناصب الإدارية: 5 درجات: رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة — 4 درجات: عميد كلية / وكيل كلية — 3 درجات: رئيس قسم / مدير برنامج أكاديمي. بحد أقصى 10 درجات للبند كله.',
-  },
-  encouragingHuman: {
-    awardsGrantsPatents:
-      'دولي=درجتان لكل عنصر، إقليمي=درجة، محلي=نصف درجة؛ لا تُحتسب جوائز النشر العلمي الجامعية. بحد أقصى 5 درجات.',
-    scientificBodyMembership:
-      'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS=درجة، عضوية جمعية علمية متخصصة=نصف درجة، هيئة نشر محلية=نصف درجة. بحد أقصى 5 درجات.',
-    conferenceParticipation:
-      'مؤتمر دولي بإلقاء بحث=درجة، مؤتمر محلي=نصف درجة، تنظيم مؤتمر/ورشة أو رئاسة جلسات=نصف درجة، معرض فني=نصف درجة (آخر 5 سنوات). بحد أقصى 10 درجات.',
-    academicActivities:
-      'بند مجمّع (إشراف + مؤلفات + تحكيم + تحقيق وترجمة): إشراف=درجة لكل رسالة؛ كتاب دولي=درجتان ومحلي=درجة وفصل=درجة؛ تحكيم دولي Scopus/WOS=درجة ومحلي متخصصة=نصف درجة ورسالة/كتاب=نصف درجة ولجان ترقيات=درجة؛ تحقيق وترجمة كتاب=3 درجات. بحد أقصى 10 درجات للبند كله (آخر 5 سنوات).',
-    fundedResearch:
-      'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=درجتان، باحث مشارك=درجة، مشارك في مشروع ممول من الجامعة=نصف درجة، إنشاء مركز/معمل بحثي=درجتان لكل واحد. بحد أقصى 5 درجات.',
-    communityActivities:
-      'حسب نوع النشاط: إعداد وتنفيذ البرامج الدراسية=درجتان، المشاريع القومية=3 درجات، استشارات وخدمات مجتمعية وثقافية=درجتان، برامج ذات مردود مجتمعي=درجتان، الاشتراك في جمعيات خيرية=درجتان، الأعمال الإنشائية=درجتان، مدير وحدة الجودة=3 درجات، رئيس معيار=درجتان، عضو بأحد المعايير=درجة، أنشطة طلابية ومجتمعية=درجتان؛ سلّم المناصب الإدارية: 5 درجات: رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة — 4 درجات: عميد كلية / وكيل كلية — 3 درجات: رئيس قسم / مدير برنامج أكاديمي. بحد أقصى 5 درجات للبند كله.',
-  },
-  appreciationHuman: {
-    awardsGrantsPatents:
-      'جائزة/منحة عالمية أو براءة اختراع=درجتان، إقليمية=درجة، محلية=نصف درجة (لا تُحتسب جوائز الجامعة للنشر العلمي). بحد أقصى 5 درجات.',
-    scientificBodyMembership:
-      'هيئة تحرير مجلة دولية مفهرسة في Scopus/WOS=درجة، عضوية جمعية علمية متخصصة=نصف درجة. بحد أقصى 5 درجات.',
-    conferenceParticipation:
-      'حضور مؤتمر دولي بإلقاء بحث=درجة، مؤتمر محلي بإلقاء بحث=نصف درجة، تنظيم مؤتمر/ورشة أو رئاسة جلسات=نصف درجة، معرض فني=نصف درجة. بحد أقصى 5 درجات.',
-    thesisSupervision:
-      'درجة لكل رسالة علمية (ماجستير أو دكتوراه). بحد أقصى 15 درجة.',
-    combinedGroupScore:
-      'بند مجمّع (مؤلفات + تحكيم + مشروعات ممولة + تحقيق وترجمة): كتاب دولي=درجتان ومحلي=درجة وفصل من كتاب=درجة وبحث مرجعي (Review)=نصف درجة؛ تحكيم دولي Scopus/WOS=درجة ومحلي متخصصة=نصف درجة ورسالة/كتاب=نصف درجة ولجان ترقيات=درجة؛ مشروع ممول: رئيسي=درجتان ومشارك=درجة وجامعي=نصف درجة؛ تحقيق وترجمة كتاب=3 درجات. بحد أقصى 10 درجات للبند كله.',
-    communityActivities:
-      'حسب نوع النشاط: إعداد وتنفيذ برامج دراسية=درجتان، مشاريع قومية=3 درجات، استشارات وخدمات مجتمعية=درجتان، برامج ذات مردود مجتمعي=درجتان، جمعيات خيرية والمجتمع المدني=درجتان، أعمال إنشائية=درجتان، رئيس معيار=درجتان، عضو معيار=درجة، أنشطة طلابية ومجتمعية=درجتان، مدير وحدة الجودة بالكلية=3 درجات. بحد أقصى 20 درجة.',
-    administrativePositions:
-      'سلّم المناصب الإدارية: 5 درجات: رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة — 4 درجات: عميد كلية / وكيل كلية — 3 درجات: رئيس قسم / مدير برنامج أكاديمي. بحد أقصى 5 درجات.',
-  },
-};
-
 /** تحويل مفتاح كاتيجوري الاستمارة إلى مفتاح بند التصحيح في AWARD_SCORING. */
 const CATEGORY_ALIASES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   superiority: {
@@ -219,23 +118,25 @@ const CATEGORY_ALIASES: Readonly<Record<string, Readonly<Record<string, string>>
     administrativePositions: 'block6',
   },
   encouragingHuman: {
-    thesisSupervision: 'academicActivities',
-    reviewActivities: 'academicActivities',
-    publishedWorks: 'academicActivities',
-    bookTranslations: 'academicActivities',
+    thesisSupervision: 'publishedWorks_reviewActivities_thesisSupervision',
+    reviewActivities: 'publishedWorks_reviewActivities_thesisSupervision',
+    publishedWorks: 'publishedWorks_reviewActivities_thesisSupervision',
+    bookTranslations: 'publishedWorks_reviewActivities_thesisSupervision',
     administrativePositions: 'communityActivities',
   },
   appreciationHuman: {
-    reviewActivities: 'combinedGroupScore',
-    fundedResearch: 'combinedGroupScore',
-    publishedWorks: 'combinedGroupScore',
-    bookTranslations: 'combinedGroupScore',
+    communityActivities: 'communityActivitiesSub',
+    reviewActivities: 'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
+    fundedResearch: 'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
+    publishedWorks: 'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
+    bookTranslations: 'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
   },
   scientificPublishing: {},
 };
 
+/** نص التلميح الرسمي من المصدر الواحد (لا نصوص محلية). */
 const detailOf = (kind: AwardKindKey, scoringKey: string): string =>
-  DETAIL_TEXT[kind]?.[scoringKey] ?? '';
+  awardHintText(kind, scoringKey);
 
 const uploadOf = (scoringKey: string): string =>
   UPLOAD_TEXT[scoringKey] ?? UPLOAD_TEXT['default'];
@@ -254,113 +155,62 @@ export const categoryScoreHint = (kind: AwardKindKey, categoryKey: string): Scor
   const scoringKey = CATEGORY_ALIASES[kind]?.[categoryKey] ?? categoryKey;
   const hint = hintForScoringKey(kind, scoringKey);
   if (hint.detail) return hint;
+  const sectionHint = awardHintForCategory(kind, categoryKey);
   return {
-    points: hint.points,
-    detail: detailOf(kind, categoryKey),
+    points: hint.points || pointsBadge(sectionHint?.max),
+    detail: sectionHint?.hint ?? '',
     upload: uploadOf(scoringKey),
   };
 };
 
 /** جدول المجلس الأعلى كنص (من COUNCIL_SCORE_TABLE). */
-const councilTableText = (): string =>
-  COUNCIL_SCORE_TABLE.map(
-    (row) => `نطاق ${row.band}: متخصصة=${row.specialized}، غير متخصصة=${row.general}`,
-  ).join('؛ ');
+const pointsBadge = (max: number | undefined): string =>
+  max === undefined ? '' : `حتى ${max} ${max === 1 ? 'درجة' : 'درجات'}`;
 
-/** جدول الأبحاث الدولية كنص (من INTERNATIONAL_SCORE_TABLE). */
-const internationalTableText = (): string => {
-  const roleLabels: Readonly<Record<string, string>> = {
-    single: 'وحيد',
-    corresponding: 'مراسل',
-    participant: 'مشارك',
-  };
-  return (Object.entries(INTERNATIONAL_SCORE_TABLE) as unknown as Array<[string, Record<string, [number, number]>]>)
-    .map(([quartile, roles]) =>
-      `${quartile.toUpperCase()}: ` +
-      Object.entries(roles)
-        .map(([role, [specialized, general]]) => `${roleLabels[role]} متخصصة=${specialized}/غير متخصصة=${general}`)
-        .join('، '),
-    )
-    .join('؛ ');
-};
+/**
+ * إرشاد قسم النشر: النص الرسمي للبند (أو بنود القسم) من المصدر الواحد،
+ * والشارة من حد البند/القسم نفسه.
+ */
+const researchHints = (
+  kind: AwardKindKey,
+): Pick<AwardFieldHints, 'councilResearch' | 'internationalResearch'> => {
+  const councilItem = awardHintItem(kind, 'councilApprovedResearchScore');
+  const council: ScoreHint | undefined = councilItem
+    ? {
+        points: pointsBadge(councilItem.max),
+        detail: councilItem.hint,
+        upload: UPLOAD_TEXT['research'],
+      }
+    : undefined;
 
-/** جدول الأبحاث الدولية المناسب للجائزة: الكسري للتفوق الإنساني، والصحيح لغيره. */
-const internationalTableTextFor = (kind: AwardKindKey): string =>
-  kind === 'superiorityHuman' ? superiorityHumanInternationalTableText() : internationalTableText();
+  const internationalSection = awardHintSection(kind, 'internationalResearchEvaluationScore');
+  const internationalItem = awardHintItem(kind, 'internationalResearchScore');
+  const international: ScoreHint | undefined = internationalSection
+    ? {
+        points: pointsBadge(internationalSection.max),
+        detail: internationalSection.items.map((item) => item.hint).join(' '),
+        upload: UPLOAD_TEXT['research'],
+      }
+    : internationalItem
+      ? {
+          points: pointsBadge(internationalItem.max),
+          detail: internationalItem.hint,
+          upload: UPLOAD_TEXT['research'],
+        }
+      : undefined;
 
-/** جدول الأبحاث الدولية لاستمارة التفوق الإنساني (القيم الناتجة شاملة دور الباحث). */
-const superiorityHumanInternationalTableText = (): string =>
-  (
-    Object.entries(SUPERIORITY_HUMAN_INTERNATIONAL_SCORE_TABLE) as unknown as Array<
-      [string, Record<string, [number, number]>]
-    >
-  )
-    .map(([quartile, roles]) =>
-      `${quartile.toUpperCase()}: ` +
-      Object.entries(roles)
-        .map(
-          ([role, [specialized, general]]) =>
-            `${role} متخصصة=${specialized}/غير متخصصة=${general}`,
-        )
-        .join('، '),
-    )
-    .join('؛ ');
-
-const researchHints = (kind: AwardKindKey): Pick<AwardFieldHints, 'councilResearch' | 'internationalResearch'> => {
-  const council: ScoreHint = {
-    points:
-      kind === 'superiorityHuman'
-        ? 'حتى 20 درجة (بحد أقصى 4 أبحاث)'
-        : kind === 'encouragingHuman'
-          ? 'ضمن حتى 60 درجة للنشر العلمي'
-          : kind === 'appreciationHuman'
-            ? 'ضمن حتى 35 درجة للنشر العلمي (بحد أقصى 7 أبحاث إجمالًا)'
-            : 'ضمن حتى 40 درجة للنشر العلمي',
-    detail:
-      kind === 'superiorityHuman'
-        ? `درجة كل بحث من جدول المجلس الأعلى (${councilTableText()})، لأبحاث آخر 5 سنوات، بحد أقصى 4 أبحاث ويُطبَّق حد القسم 20 درجة.`
-        : kind === 'appreciationHuman'
-          ? `درجة كل بحث من جدول المجلس الأعلى (${councilTableText()})، لأبحاث آخر 5 سنوات، بحد أقصى 7 أبحاث إجمالًا (مجلس + دولي) وبحد قسم 35 درجة.`
-          : `درجة كل بحث من جدول المجلس الأعلى (${councilTableText()})، لأبحاث آخر 5 سنوات، ويُطبَّق حد القسم الموضح في الشارة.`,
-    upload: UPLOAD_TEXT['research'],
-  };
-
-  const international: ScoreHint = {
-    points:
-      kind === 'superiority'
-        ? 'حتى 30 درجة (بحد أقصى 5 أبحاث)'
-        : kind === 'encouraging'
-          ? 'حتى 35 درجة (آخر 5 سنوات، بحد أقصى 5 أبحاث)'
-          : kind === 'superiorityHuman'
-            ? 'حتى 35 درجة (آخر 5 سنوات، بحد أقصى 5 أبحاث)'
-            : kind === 'encouragingHuman'
-              ? 'ضمن حتى 60 درجة للنشر العلمي (آخر 5 سنوات)'
-              : kind === 'appreciationHuman'
-                ? 'ضمن حتى 35 درجة للنشر العلمي (آخر 5 سنوات، بحد أقصى 7 أبحاث إجمالًا)'
-                : 'ضمن حتى 40 درجة للنشر العلمي (آخر 5 سنوات)',
-    detail:
-      kind === 'superiority'
-        ? 'درجة الربع لكل بحث: Q1=4، Q2=3، Q3=2، Q4=1 لأول 5 أبحاث (بحد أقصى 20) + درجة الدور: الباحث الوحيد=2، الباحث المراسل=1، الباحث المشارك=0.5 (بحد أقصى 10).'
-        : kind === 'encouraging'
-          ? 'درجة الربع لكل بحث: Q1=5، Q2=4، Q3=3، Q4=2 (بحد أقصى 25 لأول 5 أبحاث) + درجة الدور: وحيد=2، مراسل=1، مشارك=0.5 (بحد أقصى 10).'
-          : kind === 'superiorityHuman'
-            ? `درجة كل بحث من جدول الأبحاث الدولية (الربع × الدور × التخصص، والقيم الناتجة شاملة درجة الدور): ${internationalTableTextFor(kind)}، ودرجة دور الباحث: وحيد=2، مراسل=1، مشارك=0.5، لأبحاث آخر 5 سنوات بحد أقصى 5 أبحاث وبحد قسم 35 درجة.`
-            : kind === 'appreciationHuman'
-              ? `درجة كل بحث من جدول الأبحاث الدولية (الربع × الدور × التخصص): ${internationalTableTextFor(kind)}، وتُحتسب درجة البحث = درجة الجدول − درجة الدور ودرجة الدور منفصلة: وحيد=2، مراسل=1، مشارك=0.5، فيكون مجموع البحث مساويًا لدرجة الجدول. لأبحاث آخر 5 سنوات، بحد أقصى 7 أبحاث إجمالًا (مجلس + دولي) وبحد قسم 35 درجة.`
-              : `درجة كل بحث من جدول الأبحاث الدولية (الربع × الدور × التخصص): ${internationalTableTextFor(kind)}، بالإضافة لدرجة دور الباحث (وحيد=درجتان، مراسل=درجة، مشارك=0.5)، لأبحاث آخر 5 سنوات وبحد القسم الموضح في الشارة.`,
-    upload: UPLOAD_TEXT['research'],
-  };
-
-  return {
-    councilResearch: kind.endsWith('Human') ? council : undefined,
-    internationalResearch: kind === 'appreciation' ? undefined : international,
-  };
+  return { councilResearch: council, internationalResearch: international };
 };
 
 /** إرشادات الجائزة كاملة لاستخدامها في الاستمارة. */
 export const awardFieldHints = (kind: AwardKindKey): AwardFieldHints => {
   const scoring = AWARD_SCORING[kind];
-  const categoryKeys = new Set<string>(Object.keys(DETAIL_TEXT[kind] ?? {}));
+  const categoryKeys = new Set<string>(
+    (awardHintsOf(kind)?.sections ?? []).flatMap((section) => [
+      section.key,
+      ...section.items.map((item) => item.key),
+    ]),
+  );
   Object.keys(CATEGORY_ALIASES[kind] ?? {}).forEach((key) => categoryKeys.add(key));
   const byCategory: Record<string, ScoreHint> = {};
   categoryKeys.forEach((key) => {
@@ -369,11 +219,15 @@ export const awardFieldHints = (kind: AwardKindKey): AwardFieldHints => {
 
   const hasPublishing = scoring?.sections.some((section) => section.key === 'internationalPublication');
   const publishedScoringKey =
-    kind === 'superiorityHuman' || kind === 'appreciationHuman'
+    kind === 'superiorityHuman'
       ? 'combinedGroupScore'
-      : kind === 'encouraging' || kind === 'encouragingHuman'
-        ? 'academicActivities'
-        : 'publishedWorks';
+      : kind === 'appreciationHuman'
+        ? 'publishedWorks_reviewActivities_fundedResearch_bookTranslation'
+        : kind === 'encouragingHuman'
+          ? 'publishedWorks_reviewActivities_thesisSupervision'
+          : kind === 'encouraging'
+            ? 'academicActivities'
+            : 'publishedWorks';
 
   return {
     personal: PERSONAL_HINT,

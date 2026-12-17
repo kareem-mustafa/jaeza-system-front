@@ -346,8 +346,11 @@
           </p>
 
           <div class="role-cards">
-            <div *ngFor="let r of createRoles" class="card card--entity" [ngClass]="'role-' + r.value"
-              (click)="chooseRole(r.value)">
+            <div *ngFor="let r of createRoles" class="card card--entity role-card" [ngClass]="'role-' + r.value"
+              tabindex="0" role="button" [attr.aria-label]="'اختيار دور ' + r.label"
+              (click)="chooseRole(r.value)"
+              (keydown.enter)="chooseRole(r.value)"
+              (keydown.space)="$event.preventDefault(); chooseRole(r.value)">
               <div class="role-card-icon">
                 <i class="fas" [ngClass]="r.icon"></i>
               </div>

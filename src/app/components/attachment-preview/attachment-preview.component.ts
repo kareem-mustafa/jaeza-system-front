@@ -66,6 +66,9 @@ export class AttachmentPreviewComponent implements OnInit, OnDestroy {
         this.unregisterEscape = this.stack.register(() => this.close());
       }
       this.cdr.markForCheck();
+      // ضمان رسم فوري عند الفتح حتى لو انبعاث الـstate حصل بره أي zone task
+      // (markForCheck لوحده بيستنى tick جاي من بره وممكن ميجيش أبدًا).
+      if (url) this.cdr.detectChanges();
     });
   }
 

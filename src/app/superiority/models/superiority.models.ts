@@ -285,7 +285,7 @@ export interface SuperiorityApplication {
   /** تقدّم كل محكّم (من الباك: not_started / started / finished). */
   judgeProgress?: SuperiorityJudgeProgress[];
   status: SuperiorityStatus;
-  statusReason: string | null;
+  statusReason?: string | null;
   statusHistory: SuperiorityStatusHistoryItem[];
   internationalPublishing: SuperiorityInternationalPublishing;
   scientificActivity: SuperiorityScientificActivity;

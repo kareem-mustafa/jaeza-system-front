@@ -1,0 +1,195 @@
+/* بطاقة بحث موحّدة — كحلي/ذهبي/أبيض فقط، ومقاسات نسبية بلا أبعاد ثابتة للعناصر */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.awr-card {
+  border: 1px solid #dfe5ee;
+  border-radius: 1rem;
+  background: #ffffff;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.awr-head {
+  display: flex;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem;
+  background: #f5f8fc;
+  border-inline-start: 3px solid #b98a1e;
+}
+
+.awr-index {
+  flex: none;
+  align-self: flex-start;
+  padding: 0.15rem 0.6rem;
+  border-radius: 0.5rem;
+  background: #fdf6e3;
+  border: 1px solid #ecd9a0;
+  color: #7c5200;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.awr-head__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.awr-title {
+  margin: 0;
+  color: #122033;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.awr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.awr-meta i {
+  color: #b98a1e;
+}
+
+.awr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.awr-chip {
+  padding: 0.12rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid #dfe5ee;
+  background: #ffffff;
+  color: #14324b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.awr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+}
+
+.awr-block {
+  border: 1px solid #dfe5ee;
+  border-radius: 0.8rem;
+  padding: 0.7rem 0.9rem;
+  background: #fbfcfe;
+  min-width: 0;
+}
+
+.awr-block__title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.55rem;
+  color: #14324b;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.awr-block__title i {
+  color: #b98a1e;
+}
+
+.awr-fields {
+  margin: 0;
+}
+
+.awr-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem 1.2rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px dashed #e3e8ef;
+  font-size: 0.8rem;
+}
+
+.awr-field:last-child {
+  border-bottom: 0;
+}
+
+.awr-field dt {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.awr-field dd {
+  margin: 0;
+  color: #122033;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.awr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #14324b;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.awr-link:hover {
+  color: #b98a1e;
+  text-decoration: underline;
+}
+
+.awr-foot {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.8rem;
+  padding: 0.6rem 1rem 0.85rem;
+  border-top: 1px dashed #e3e8ef;
+}
+
+.awr-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.6rem;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.awr-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+  min-height: 2.1rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.55rem;
+  border: 1px solid #fecaca;
+  background: #ffffff;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.awr-delete:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #b91c1c;
+}
+
+.awr-delete:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}

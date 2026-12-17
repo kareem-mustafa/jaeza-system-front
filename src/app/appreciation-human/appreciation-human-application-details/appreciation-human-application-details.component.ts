@@ -9,6 +9,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, takeUntil, finalize } from 'rxjs';
 import { loadAllUsers } from '../../core/utils/load-all-users';
+import { getReportViewNotice, REPORT_NOT_CREATED_NOTICE } from '../../core/utils/report-view-message';
 import { forkJoin, map, switchMap, catchError, of } from 'rxjs';
 
 import { HumanAppreciationService } from '../services/appreciation-human.service';
@@ -68,12 +69,15 @@ import {
   isApplicationSubmitted,
 } from '../../core/utils/award-kind';
 import { AWARD_SCORING, awardItemMaxOf, awardSectionMaxOf } from '../../core/award-form/award-scoring.config';
+import { awardHintSections, awardHintTableLines, awardHintText, awardHintsOf } from '../../core/award-form/award-hints.config';
 import { cleanAwardSectionTitle } from '../../shared/ui/award-form/award-section-title';
+import { isFinalScoreVisible } from '../../core/utils/score-visibility';
 
 /** مرفق إثبات (ملف) مرتبط ببند أو بحث. */
 interface ActivityAttachment {
   name: string;
   url: string;
+  loading?: boolean;
 }
 
 /** بند نشاط مع مرفقاته (إثبات). */
@@ -109,6 +113,7 @@ const EDITABLE_STATUSES: ReadonlyArray<HumanAppreciationStatus> = [
   'pending',
 ];
 
+import { AwardResearchGroup } from '../../shared/ui/award-research-card/award-research-card.component';
 @Component({
   selector: 'app-appreciation-human-application-details',
   templateUrl: './appreciation-human-application-details.component.html',
@@ -162,7 +167,6 @@ export class HumanAppreciationApplicationDetailsComponent
   // Status modal
   showStatusModal = false;
   newStatus: HumanAppreciationStatus = 'pending';
-  statusReason = '';
   savingStatus = false;
 
   // Judges modal
@@ -422,6 +426,12 @@ export class HumanAppreciationApplicationDetailsComponent
   /** الملخص ومتوسطات البنود يُجلبان لكل الأدوار (المتوسطات في جدول الدرجات لأي دور). */
   get shouldFetchSummary(): boolean {
     return true;
+  }
+
+  /** متوسطات البنود: للإدارة دائمًا، وللمحكّم والمتقدّم بعد انتهاء الطلب فقط. */
+  get canViewScoringAverages(): boolean {
+    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') return true;
+    return isFinalScoreVisible((this.application as any)?.status);
   }
 
   get canViewEvaluationSummary(): boolean {
@@ -1243,7 +1253,9 @@ export class HumanAppreciationApplicationDetailsComponent
   }
 
   loadEvaluationSummary(): void {
-    if (!this.applicationId || !this.canViewEvaluationSummary) return;
+    // الملخّص يُجلب أيضًا للمحكّم والمتقدّم بعد انتهاء الطلب، لأن قسم
+    // «طريقة احتساب الدرجات» وحده يعرض متوسطات البنود لهما.
+    if (!this.applicationId || !this.canViewScoringAverages) return;
     this.summaryLoading = true;
     this.summaryError = null;
     this.service
@@ -1464,20 +1476,13 @@ private loadApplicationReports(): void {
       });
   }
 
-  private reportOpenErrorMessage(err: unknown): string {
-    const source = err as { status?: number; statusCode?: number; code?: string; error?: { code?: string } } | null;
-    const code = source?.code ?? source?.error?.code;
-    const status = Number(source?.status ?? source?.statusCode);
-    if (status === 404 || code === 'FILE_NOT_FOUND') {
-      return 'التقرير غير موجود على الخادم. أعد إنشاء التقرير ثم حاول مرة أخرى.';
-    }
-    return 'تعذّر فتح التقرير. أعد المحاولة.';
-  }
-
   viewStoredReport(report: Report): void {
     if (!this.canSeeReports) return;
     if (!report?._id) {
-      this.notificationService.showError('عذرًا، يجب إنشاء تقرير قبل العرض.');
+      this.notificationService.showWarning(
+        REPORT_NOT_CREATED_NOTICE.message,
+        REPORT_NOT_CREATED_NOTICE.title,
+      );
       this.cdr.markForCheck();
       return;
     }
@@ -1488,11 +1493,7 @@ private loadApplicationReports(): void {
         next: (blob) =>
           this.previewService.open(blob, report.filename || 'report.pdf'),
         error: (err) => {
-          if (!isErrorPresentedGlobally(err)) {
-            this.notificationService.showError(
-              this.reportOpenErrorMessage(err),
-            );
-          }
+          this.handleReportViewError(err);
           this.cdr.markForCheck();
         },
       });
@@ -1589,7 +1590,7 @@ private loadApplicationReports(): void {
       },
       error: (err) => {
         this.reportViewLoading = false;
-        this.handleReportError(err);
+        this.handleReportViewError(err);
         this.cdr.markForCheck();
       },
     });
@@ -1613,16 +1614,22 @@ private loadApplicationReports(): void {
    */
   private reportPreconditionMessage(): string | null {
     if (this.currentRole === 'judge' && !this.hasMyEvaluation) {
-      return 'لم تقم بإدخال تقييم لهذا الطلب بعد، لذا لا يوجد تقرير لعرضه. أكمل التقييم أولًا ثم أعد المحاولة.';
+      return 'عذرًا، لم يتم إنشاء تقرير لهذا الطلب بعد لأنه لم يتم حفظ تقييمك. يُرجى إكمال التقييم وحفظه ثم الضغط على «إنشاء التقرير»، وبعدها ستتمكن من عرضه.';
     }
     if (
       this.currentRole === 'supervisor' &&
       this.evaluationSummary &&
       !this.evaluationSummary.evaluationsCount
     ) {
-      return 'لا توجد تقييمات محكّمين محفوظة لهذا الطلب بعد، لذا لا يمكن إنشاء التقرير أو عرضه.';
+      return 'عذرًا، لم يتم إنشاء تقرير لهذا الطلب بعد لعدم وجود تقييمات محكّمين محفوظة. يُرجى انتظار حفظ التقييمات ثم الضغط على «إنشاء التقرير»، وبعدها ستتمكن من عرضه.';
     }
     return null;
+  }
+
+  private handleReportViewError(err: unknown): void {
+    this.error = null;
+    const notice = getReportViewNotice(err);
+    this.notificationService.showWarning(notice.message, notice.title);
   }
 
   private handleReportError(err: unknown): void {
@@ -1964,8 +1971,12 @@ private loadApplicationReports(): void {
   }
 
   getResearchCount(): number {
-    const entries = (this.application as any)?.internationalResearchEvaluation;
-    return Array.isArray(entries) ? entries.length : 0;
+    const international = (this.application as any)?.internationalResearchEvaluation;
+    const council = (this.application as any)?.councilApprovedResearch;
+    return (
+      (Array.isArray(international) ? international.length : 0) +
+      (Array.isArray(council) ? council.length : 0)
+    );
   }
 
   getJudgesCount(): number {
@@ -1990,7 +2001,7 @@ private loadApplicationReports(): void {
     // المتقدم لا يرى الدرجة النهائية قبل اعتماد رئيس اللجنة (evaluated / finished)
     if (this.currentRole === 'applicant' || this.isJudgeOwner) {
       const appStatus = String((this.application as any)?.status || '');
-      if (!['evaluated', 'finished', 'grievance', 'grievance_editing'].includes(appStatus)) {
+      if (!isFinalScoreVisible(appStatus)) {
         return null;
       }
     }
@@ -2124,9 +2135,6 @@ private loadApplicationReports(): void {
     return value === null || value === undefined ? '—' : String(value);
   }
 
-  getStatusReason(): string {
-    return String((this.application as any)?.statusReason || '').trim();
-  }
 
   /** بطاقات لوحة النتيجة والملخص أعلى الصفحة. */
   get overviewStats(): Array<{
@@ -2600,6 +2608,7 @@ private loadApplicationReports(): void {
       seen.add(url);
       result.push({
         url,
+        loading: this.isFileLoading(url),
         name:
           typeof name === 'string' && name.trim()
             ? name
@@ -2699,16 +2708,24 @@ private loadApplicationReports(): void {
     return String(judgeId) === myId || (!!myEmail && String(judge?.email || '').toLowerCase() === myEmail);
   }
 
+  /** المحكّم لا يرى درجات المحكّمين الآخرين — بطاقة «نتيجة كل محكّم» لا تُعرض أبدًا. */
   get judgeFinalScoreRows(): Array<{ judgeId: string; judgeName: string; finalScore: number | string | null; status: string }> {
-    if (this.currentRole !== 'judge' || !this.isJudgingFinished) return [];
-    const rows = (this.evaluationSummary as any)?.judgeFinalScores;
-    return Array.isArray(rows) ? rows : [];
+    return [];
   }
 
+  /** حقل الدرجة النهائية أمام المحكّم: رقمه هو فقط، وبعد انتهاء الطلب. */
   judgeFinalScoreFor(judgeId?: string | null): string {
-    const row = this.judgeFinalScoreRows.find((r) => String(r.judgeId) === String(judgeId));
-    if (!row || row.finalScore === null || row.finalScore === undefined) return '—';
-    return String(row.finalScore);
+    if (
+      this.currentRole === 'judge' &&
+      this.isOwnJudge(judgeId) &&
+      isFinalScoreVisible((this.application as any)?.status)
+    ) {
+      const own = this.myEvaluationView?.finalScore;
+      if (own !== null && own !== undefined && Number.isFinite(Number(own))) {
+        return String(this.round2(Number(own)));
+      }
+    }
+    return '—';
   }
 
   get navLinks(): Array<{
@@ -3105,107 +3122,77 @@ cleanLabel(label: string | null | undefined): string {
       key: 'councilApprovedResearchScore',
       max: awardItemMaxOf('appreciationHuman', 'scientificPublishing') ?? 35,
       method: [
-        'أبحاث منشورة في مجلات متخصصة مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات).',
-        'أبحاث منشورة في مجلات إقليمية أو دولية متخصصة (آخر 5 سنوات).',
-        'أبحاث منشورة في مجلات دولية متخصصة ومفهرسة في Scopus.',
-        'أبحاث منشورة في مجلات دولية متخصصة ومفهرسة في WOS.',
-        'تقييم أبحاث المجلس الأعلى: تقييم 7 = 5 درجات للمجلة المتخصصة و4 لغير المتخصصة، تقييم 5-6 = 4 و3، تقييم 3-4 = 3 و2، تقييم 1-2 = 2 و1.',
-        'الأبحاث الدولية حسب الربع (Q1–Q4) ودور الباحث (باحث وحيد / مراسل / مشارك) والتخصص، ودرجة دور الباحث: وحيد=2، مراسل=1، مشارك=0.5.',
-        'بحد أقصى 7 أبحاث إجمالًا و35 درجة للقسم.',
-      ],
+          awardHintText('appreciationHuman', 'councilApprovedResearchScore'),
+          ...awardHintTableLines('appreciationHuman', 'councilApprovedResearchScore'),
+        ],
     },
     {
       key: 'scientificActivity.awardsGrantsPatents',
       max: awardItemMaxOf('appreciationHuman', 'awardsGrantsPatents') ?? 5,
       method: [
-        'درجان للجوائز والمنح العامة وبراءات الاختراع.',
-        'درجة للجوائز والمنح الخاصة.',
-        'تمنح درجة الجوائز المحلية (لا تحتسب جوائز الجامعة للنشر العلمي).',
-        'بحد أقصى 5 درجات',
-      ],
+          awardHintText('appreciationHuman', 'awardsGrantsPatents'),
+          ...awardHintTableLines('appreciationHuman', 'awardsGrantsPatents'),
+        ],
     },
     {
       key: 'scientificActivity.scientificBodyMembership',
       max: awardItemMaxOf('appreciationHuman', 'scientificBodyMembership') ?? 5,
       method: [
-        'درجة في حالة الانضمام لهيئة تجيز مجلة دولية مفهرسة في قاعدة بيانات Scopus/WOS.',
-        'نصف درجة في حالة الانضمام إلى جمعية علمية متخصصة.',
-        'بحد أقصى 5 درجات',
-      ],
+          awardHintText('appreciationHuman', 'scientificBodyMembership'),
+          ...awardHintTableLines('appreciationHuman', 'scientificBodyMembership'),
+        ],
     },
     {
       key: 'scientificActivity.conferenceParticipation',
       max: awardItemMaxOf('appreciationHuman', 'conferenceParticipation') ?? 5,
       method: [
-        'حضور مؤتمر دولي بإلقاء بحث: درجة.',
-        'حضور مؤتمر محلي بإلقاء بحث: نصف درجة.',
-        'المشاركة في تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات: نصف درجة.',
-        'المشاركة في المعارض الفنية: نصف درجة.',
-        'بحد أقصى 5 درجات',
-      ],
+          awardHintText('appreciationHuman', 'conferenceParticipation'),
+          ...awardHintTableLines('appreciationHuman', 'conferenceParticipation'),
+        ],
     },
     {
       key: 'scientificActivity.thesisSupervision',
       max: awardItemMaxOf('appreciationHuman', 'thesisSupervision') ?? 15,
       method: [
-        'درجة واحدة لكل رسالة علمية (ماجستير أو دكتوراه).',
-        'بحد أقصى 15 درجة',
-      ],
+          awardHintText('appreciationHuman', 'thesisSupervision'),
+          ...awardHintTableLines('appreciationHuman', 'thesisSupervision'),
+        ],
     },
     {
       key: 'scientificActivity.publishedWorks_reviewActivities_fundedResearch_bookTranslation',
       max: awardItemMaxOf('appreciationHuman', 'combinedGroupScore') ?? 10,
       method: [
-        'كتاب منشور في دور نشر دولية: درجتان.',
-        'كتاب منشور محلي: درجة.',
-        'نشر فصل في كتاب: درجة.',
-        'نشر بحث Review: نصف درجة.',
-        'التحكيم: درجة لكل مجلة دولية مفهرسة في Scopus/WOS، ونصف درجة للمجلات المحلية المتخصصة، ونصف درجة لتحكيم رسالة علمية أو كتاب منشور، ودرجة للتحكيم للجان الترقيات.',
-        'تحقيق وترجمة كتب: 3 درجات.',
-        'المشروعات البحثية الممولة: باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي درجتان، باحث مشارك في مشروع ممول من الأكاديمية درجة، مشارك في المشاريع الممولة من الجامعة نصف درجة.',
-        'بحد أقصى 10 درجات',
+        awardHintText(
+          'appreciationHuman',
+          'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
+        ),
       ],
     },
     {
       key: 'communityActivities.communityActivitiesSub',
       max: awardItemMaxOf('appreciationHuman', 'communityActivities') ?? 20,
       method: [
-        'المشاركة في إعداد وتنفيذ البرامج الدراسية: درجتان.',
-        'المشاركة في المشاريع القومية: 3 درجات.',
-        'الاستشارات والخدمات المجتمعية والثقافية: درجتان.',
-        'برامج ذات مردود مجتمعي: درجتان.',
-        'الجمعيات الخيرية أو منظمات المجتمع المدني: درجتان.',
-        'المشاركة في الأعمال الإنشائية: درجتان.',
-        'رئيس معيار: درجتان — عضو بأحد المعايير: درجة.',
-        'أنشطة طلابية ومجتمعية: درجتان.',
-        'مدير وحدة الجودة بالكلية: 3 درجات.',
-        'بحد أقصى 20 درجة',
-      ],
+          awardHintText('appreciationHuman', 'communityActivitiesSub'),
+          ...awardHintTableLines('appreciationHuman', 'communityActivitiesSub'),
+        ],
     },
     {
       key: 'communityActivities.administrativePositions',
       max: awardItemMaxOf('appreciationHuman', 'administrativePositions') ?? 5,
       method: [
-        '5 درجات: رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة.',
-        '4 درجات: عميد كلية / وكيل كلية.',
-        '3 درجات: رئيس قسم / مدير برنامج أكاديمي.',
-        'بحد أقصى 5 درجات',
-      ],
+          awardHintText('appreciationHuman', 'administrativePositions'),
+          ...awardHintTableLines('appreciationHuman', 'administrativePositions'),
+        ],
     },
   ];
 
-  private readonly totalMethods: Record<string, string[]> = {
-    councilApprovedResearchScore: ['إجمالي النشر العلمي الدولي — بحد أقصى 35 درجة'],
-    'scientificActivity.total': [
-      'إجمالي الأنشطة العلمية والمجتمعية — بحد أقصى 40 درجة',
-    ],
-    'communityActivities.total': [
-      'إجمالي الأنشطة الإدارية والمجتمعية — الأنشطة المجتمعية (20) + مناصب إدارية (5) — بحد أقصى 25 درجة',
-    ],
-    finalScore: [
-      'الإجمالي: النشر العلمي الدولي (35) + الأنشطة العلمية والمجتمعية (40) + الأنشطة الإدارية والمجتمعية (25) — بحد أقصى 100 درجة',
-    ],
-  };
+  private readonly totalMethods: Record<string, string[]> = Object.fromEntries([
+    ...awardHintSections('appreciationHuman').map((section) => [
+      `${section.key}.total`,
+      [`${section.label} — إجمالي بحد أقصى ${section.max} درجة`],
+    ]),
+    ['finalScore', [`الدرجة النهائية — مجموع الأقسام بحد أقصى ${awardHintsOf('appreciationHuman')?.total ?? 100} درجة`]],
+  ]);
 
   isTotalKey(key?: string | null): boolean {
     return !!key && (key === 'finalScore' || key.endsWith('.total'));
@@ -3223,7 +3210,7 @@ cleanLabel(label: string | null | undefined): string {
 
   /** متوسطات المحكمين بمفاتيح بنود دليل الدرجات (للعرض داخل بطاقات البنود لكل الأدوار). */
   get scoringAverageByItem(): Record<string, number | string> {
-    if (!this.canViewEvaluationSummary) return {};
+    if (!this.canViewScoringAverages) return {};
     const map: Record<string, number | string> = {};
     const scoringRowKeys: string[] = ["communityActivities.total", "councilApprovedResearchScore", "finalScore", "scientificActivity.awardsGrantsPatents", "scientificActivity.conferenceParticipation", "scientificActivity.publishedWorks_reviewActivities_fundedResearch_bookTranslation", "scientificActivity.scientificBodyMembership", "scientificActivity.thesisSupervision", "scientificActivity.total"];
     const specials: Record<string, string> = {
@@ -3281,7 +3268,8 @@ cleanLabel(label: string | null | undefined): string {
 
     if (count > 0) return this.round2(sum / count);
 
-    // عند عدم توفر التقييمات كاملة (متقدم/محكّم): من متوسطات الملخص من الباك
+    // متوسطات البنود متاحة للمحكّم والمتقدّم بعد انتهاء الطلب فقط،
+    // وتُعرض في قسم «طريقة احتساب الدرجات» وحده.
     const avgs = (this.evaluationSummary as any)?.scoreAverages;
     if (avgs && key) {
       let cur: any = avgs;
@@ -3295,6 +3283,133 @@ cleanLabel(label: string | null | undefined): string {
       if (typeof cur === 'number' && Number.isFinite(cur)) return this.round2(cur);
     }
     return '—';
+  }
+
+
+  /** مجموعات قسم الأبحاث مشتقة من مصدر كل بحث في بيانات الطلب؛ الحدود من award-scoring.config.ts. */
+  researchGroups(): AwardResearchGroup[] {
+    return [
+      {
+        key: 'council',
+        title: this.councilResearchSectionTitle,
+        max: null,
+        cap: null,
+        entries: this.getCouncilResearch(),
+      },
+      {
+        key: 'international',
+        title: this.internationalResearchSectionTitle,
+        max: null,
+        cap: null,
+        entries: this.getJournals(),
+      },
+    ];
+  }
+
+
+  /** إجمالي الأبحاث من طول القوائم الفعلية (يتحدّث بعد أي حذف لأن البيانات تُستبدل). */
+  totalResearchCount(): number {
+    return this.researchGroups().reduce((total, group) => total + group.entries.length, 0);
+  }
+
+
+  /** تمرير حدث حذف البطاقة المشتركة إلى منطق الحذف الحالي بالحرف (الصلاحية داخل الدالة الأصلية). */
+  confirmDeleteResearch(entry: any): void {
+    const id = entry?._id || '';
+    const sources = [this.getCouncilResearch(), this.getJournals()];
+    let index = 0;
+    for (const source of sources) {
+      const found = source.findIndex((row: any) => row?._id === id);
+      if (found >= 0) {
+        index = found;
+        break;
+      }
+    }
+    void this.openDeleteResearchConfirm(index, id);
+  }
+
+
+  /** قيم النشر الدولي إن وُجدت في بيانات الطلب (تُقرأ فقط؛ لا حقول جديدة). */
+  getHIndex(): string {
+    const value = (this.application as any)?.internationalPublishing?.hIndex;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getCitations(): string {
+    const value = (this.application as any)?.internationalPublishing?.citations;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  hasInternationalPublishingMetrics(): boolean {
+    const publishing = (this.application as any)?.internationalPublishing;
+    return !!publishing && typeof publishing === 'object';
+  }
+
+  hIndexProofFile(): string | null {
+    return this.publishingFileForMetric('hIndex');
+  }
+
+  citationsProofFile(): string | null {
+    return this.publishingFileForMetric('citations');
+  }
+
+  sharedPublishingProofFile(): string | null {
+    const file = (this.application as any)?.internationalPublishing?.file;
+    if (typeof file !== 'string' || !file) return null;
+    return file !== this.hIndexProofFile() && file !== this.citationsProofFile() ? file : null;
+  }
+
+  private publishingFileForMetric(metric: 'hIndex' | 'citations'): string | null {
+    const publishing = (this.application as any)?.internationalPublishing;
+    if (!publishing || typeof publishing !== 'object') return null;
+    const direct = publishing[`${metric}File`];
+    if (typeof direct === 'string' && direct) return direct;
+    const attachments = publishing.attachments;
+    if (attachments && typeof attachments === 'object' && !Array.isArray(attachments)) {
+      const value = attachments[metric];
+      if (typeof value === 'string' && value) return value;
+    }
+    return null;
+  }
+
+
+  /** تحميل تقرير مخزّن بنفس صلاحية المعاينة الحالية (canSeeReports) — العرض فقط يتغيّر. */
+  downloadStoredReport(report: Report): void {
+    if (!this.canSeeReports) return;
+    if (!report?._id) {
+      this.notificationService.showWarning(
+        REPORT_NOT_CREATED_NOTICE.message,
+        REPORT_NOT_CREATED_NOTICE.title,
+      );
+      this.cdr.markForCheck();
+      return;
+    }
+    this.fileService
+      .downloadReport({ id: report._id }, report.filename || 'report.pdf')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        error: (err) => {
+          this.handleReportViewError(err);
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+
+  /** عدد ملفات مجموعة نشاط فعلية (من مرفقات بنودها الحالية). */
+  activityGroupFilesCount(group: any): number {
+    return (group?.fields ?? []).reduce(
+      (sum: number, field: any) => sum + (Array.isArray(field?.attachments) ? field.attachments.length : 0),
+      0,
+    );
+  }
+
+  /** عدد ملفات المؤلفات المنشورة الفعلية. */
+  publishedWorksFilesCount(): number {
+    return this.getPublishedWorks().reduce(
+      (sum: number, work: any) => sum + this.getEntryAttachments(work).length,
+      0,
+    );
   }
 
   // ─────────────────────────────── Helpers ─────────────────────────

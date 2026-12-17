@@ -83,6 +83,8 @@ import { AwardCardComponent } from './shared/ui/award-card/award-card.component'
 import { ApplicantInfoCardComponent } from './shared/ui/applicant-info-card/applicant-info-card.component';
 import { JudgeApplicationCardComponent } from './shared/ui/judge-application-card/judge-application-card.component';
 import { AttachmentCardComponent } from './shared/ui/attachment-card/attachment-card.component';
+import { AwardFileRowComponent } from './shared/ui/award-file-row/award-file-row.component';
+import { AwardResearchCardComponent } from './shared/ui/award-research-card/award-research-card.component';
 import { ReferenceCodeComponent } from './shared/ui/reference-code/reference-code.component';
 import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-header.component';
 import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
@@ -221,6 +223,8 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     ApplicantInfoCardComponent,
     JudgeApplicationCardComponent,
     AttachmentCardComponent,
+    AwardFileRowComponent,
+    AwardResearchCardComponent,
     ReferenceCodeComponent,
     AwardFormHeaderComponent,
     AwardFormSectionComponent,

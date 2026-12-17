@@ -134,7 +134,7 @@ export interface Application {
   judgmentIds: string[];
   referenceCode: string | null;
   status: ApplicationStatus;
-  statusReason: string | null;
+  statusReason?: string | null;
   /** الدرجة النهائية (متوسط درجات المحكّمين) كما يحسبها الباك — تُعرض إن وُجدت */
   finalAvgScore?: number | null;
   /** أثناء التظلم: الحالة قبل دخوله (`back-end/models/.../Application.js:63`) */

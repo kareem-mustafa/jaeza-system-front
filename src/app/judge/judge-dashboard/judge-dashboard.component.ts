@@ -361,7 +361,6 @@ getMyApplicationsRoute(): string {
       judgmentIds: app.judgmentIds || [],
       referenceCode: app.referenceCode ?? null,
       status: (app.effectiveStatus || app.status) as ApplicationStatus,
-      statusReason: app.statusReason ?? null,
       internationalResearchEvaluation: app.internationalResearchEvaluation || [],
       createdAt: app.createdAt,
       updatedAt: app.updatedAt,

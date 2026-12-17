@@ -9,6 +9,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, takeUntil, finalize } from 'rxjs';
 import { loadAllUsers } from '../../core/utils/load-all-users';
+import { getReportViewNotice, REPORT_NOT_CREATED_NOTICE } from '../../core/utils/report-view-message';
 import { forkJoin, map, switchMap, catchError, of } from 'rxjs';
 
 import { HumanEncouragingService } from '../services/encouraging-human.service';
@@ -69,11 +70,13 @@ import {
 } from '../../core/utils/award-kind';
 import { cleanAwardSectionTitle } from '../../shared/ui/award-form/award-section-title';
 import { ENCOURAGING_HUMAN_SCORING_DEFINITION } from '../../core/award-form/award-scoring.config';
+import { isFinalScoreVisible } from '../../core/utils/score-visibility';
 
 /** مرفق إثبات (ملف) مرتبط ببند أو بحث. */
 interface ActivityAttachment {
   name: string;
   url: string;
+  loading?: boolean;
 }
 
 /** بند نشاط مع مرفقاته (إثبات). */
@@ -109,6 +112,7 @@ const EDITABLE_STATUSES: ReadonlyArray<HumanEncouragingStatus> = [
   'pending',
 ];
 
+import { AwardResearchGroup } from '../../shared/ui/award-research-card/award-research-card.component';
 @Component({
   selector: 'app-encouraging-human-application-details',
   templateUrl: './encouraging-human-application-details.component.html',
@@ -180,7 +184,6 @@ export class HumanEncouragingApplicationDetailsComponent
   // Status modal
   showStatusModal = false;
   newStatus: HumanEncouragingStatus = 'pending';
-  statusReason = '';
   savingStatus = false;
 
   // Judges modal
@@ -441,6 +444,12 @@ export class HumanEncouragingApplicationDetailsComponent
   /** الملخص ومتوسطات البنود يُجلبان لكل الأدوار (المتوسطات في جدول الدرجات لأي دور). */
   get shouldFetchSummary(): boolean {
     return true;
+  }
+
+  /** متوسطات البنود: للإدارة دائمًا، وللمحكّم والمتقدّم بعد انتهاء الطلب فقط. */
+  get canViewScoringAverages(): boolean {
+    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') return true;
+    return isFinalScoreVisible((this.application as any)?.status);
   }
 
   get canViewEvaluationSummary(): boolean {
@@ -1263,7 +1272,9 @@ export class HumanEncouragingApplicationDetailsComponent
   }
 
   loadEvaluationSummary(): void {
-    if (!this.applicationId || !this.canViewEvaluationSummary) return;
+    // الملخّص يُجلب أيضًا للمحكّم والمتقدّم بعد انتهاء الطلب، لأن قسم
+    // «طريقة احتساب الدرجات» وحده يعرض متوسطات البنود لهما.
+    if (!this.applicationId || !this.canViewScoringAverages) return;
     this.summaryLoading = true;
     this.summaryError = null;
     this.service
@@ -1483,20 +1494,13 @@ export class HumanEncouragingApplicationDetailsComponent
       });
   }
 
-  private reportOpenErrorMessage(err: unknown): string {
-    const source = err as { status?: number; statusCode?: number; code?: string; error?: { code?: string } } | null;
-    const code = source?.code ?? source?.error?.code;
-    const status = Number(source?.status ?? source?.statusCode);
-    if (status === 404 || code === 'FILE_NOT_FOUND') {
-      return 'التقرير غير موجود على الخادم. أعد إنشاء التقرير ثم حاول مرة أخرى.';
-    }
-    return 'تعذّر فتح التقرير. أعد المحاولة.';
-  }
-
   viewStoredReport(report: Report): void {
     if (!this.canSeeReports) return;
     if (!report?._id) {
-      this.notificationService.showError('عذرًا، يجب إنشاء تقرير قبل العرض.');
+      this.notificationService.showWarning(
+        REPORT_NOT_CREATED_NOTICE.message,
+        REPORT_NOT_CREATED_NOTICE.title,
+      );
       this.cdr.markForCheck();
       return;
     }
@@ -1507,11 +1511,7 @@ export class HumanEncouragingApplicationDetailsComponent
         next: (blob) =>
           this.previewService.open(blob, report.filename || 'report.pdf'),
         error: (err) => {
-          if (!isErrorPresentedGlobally(err)) {
-            this.notificationService.showError(
-              this.reportOpenErrorMessage(err),
-            );
-          }
+          this.handleReportViewError(err);
           this.cdr.markForCheck();
         },
       });
@@ -1608,7 +1608,7 @@ export class HumanEncouragingApplicationDetailsComponent
       },
       error: (err) => {
         this.reportViewLoading = false;
-        this.handleReportError(err);
+        this.handleReportViewError(err);
         this.cdr.markForCheck();
       },
     });
@@ -1632,16 +1632,22 @@ export class HumanEncouragingApplicationDetailsComponent
    */
   private reportPreconditionMessage(): string | null {
     if (this.currentRole === 'judge' && !this.hasMyEvaluation) {
-      return 'لم تقم بإدخال تقييم لهذا الطلب بعد، لذا لا يوجد تقرير لعرضه. أكمل التقييم أولًا ثم أعد المحاولة.';
+      return 'عذرًا، لم يتم إنشاء تقرير لهذا الطلب بعد لأنه لم يتم حفظ تقييمك. يُرجى إكمال التقييم وحفظه ثم الضغط على «إنشاء التقرير»، وبعدها ستتمكن من عرضه.';
     }
     if (
       this.currentRole === 'supervisor' &&
       this.evaluationSummary &&
       !this.evaluationSummary.evaluationsCount
     ) {
-      return 'لا توجد تقييمات محكّمين محفوظة لهذا الطلب بعد، لذا لا يمكن إنشاء التقرير أو عرضه.';
+      return 'عذرًا، لم يتم إنشاء تقرير لهذا الطلب بعد لعدم وجود تقييمات محكّمين محفوظة. يُرجى انتظار حفظ التقييمات ثم الضغط على «إنشاء التقرير»، وبعدها ستتمكن من عرضه.';
     }
     return null;
+  }
+
+  private handleReportViewError(err: unknown): void {
+    this.error = null;
+    const notice = getReportViewNotice(err);
+    this.notificationService.showWarning(notice.message, notice.title);
   }
 
   private handleReportError(err: unknown): void {
@@ -1983,8 +1989,12 @@ export class HumanEncouragingApplicationDetailsComponent
   }
 
   getResearchCount(): number {
-    const entries = (this.application as any)?.internationalResearchEvaluation;
-    return Array.isArray(entries) ? entries.length : 0;
+    const international = (this.application as any)?.internationalResearchEvaluation;
+    const council = (this.application as any)?.councilApprovedResearch;
+    return (
+      (Array.isArray(international) ? international.length : 0) +
+      (Array.isArray(council) ? council.length : 0)
+    );
   }
 
   getJudgesCount(): number {
@@ -2009,7 +2019,7 @@ export class HumanEncouragingApplicationDetailsComponent
     // رئيس اللجنة لمرحلة التقييم (evaluated / finished وما بعدها).
     if (this.currentRole === 'applicant' || this.isJudgeOwner) {
       const status = String((this.application as any)?.status || '');
-      if (!['evaluated', 'finished', 'grievance', 'grievance_editing'].includes(status)) {
+      if (!isFinalScoreVisible(status)) {
         return null;
       }
     }
@@ -2144,9 +2154,6 @@ export class HumanEncouragingApplicationDetailsComponent
     return value === null || value === undefined ? '—' : String(value);
   }
 
-  getStatusReason(): string {
-    return String((this.application as any)?.statusReason || '').trim();
-  }
 
   /** بطاقات لوحة النتيجة والملخص أعلى الصفحة. */
   get overviewStats(): Array<{
@@ -2620,6 +2627,7 @@ export class HumanEncouragingApplicationDetailsComponent
       seen.add(url);
       result.push({
         url,
+        loading: this.isFileLoading(url),
         name:
           typeof name === 'string' && name.trim()
             ? name
@@ -2719,16 +2727,24 @@ export class HumanEncouragingApplicationDetailsComponent
     return String(judgeId) === myId || (!!myEmail && String(judge?.email || '').toLowerCase() === myEmail);
   }
 
+  /** المحكّم لا يرى درجات المحكّمين الآخرين — بطاقة «نتيجة كل محكّم» لا تُعرض أبدًا. */
   get judgeFinalScoreRows(): Array<{ judgeId: string; judgeName: string; finalScore: number | string | null; status: string }> {
-    if (this.currentRole !== 'judge' || !this.isJudgingFinished) return [];
-    const rows = (this.evaluationSummary as any)?.judgeFinalScores;
-    return Array.isArray(rows) ? rows : [];
+    return [];
   }
 
+  /** حقل الدرجة النهائية أمام المحكّم: رقمه هو فقط، وبعد انتهاء الطلب. */
   judgeFinalScoreFor(judgeId?: string | null): string {
-    const row = this.judgeFinalScoreRows.find((r) => String(r.judgeId) === String(judgeId));
-    if (!row || row.finalScore === null || row.finalScore === undefined) return '—';
-    return String(row.finalScore);
+    if (
+      this.currentRole === 'judge' &&
+      this.isOwnJudge(judgeId) &&
+      isFinalScoreVisible((this.application as any)?.status)
+    ) {
+      const own = this.myEvaluationView?.finalScore;
+      if (own !== null && own !== undefined && Number.isFinite(Number(own))) {
+        return String(this.round2(Number(own)));
+      }
+    }
+    return '—';
   }
 
   get navLinks(): Array<{
@@ -3148,7 +3164,7 @@ cleanLabel(label: string | null | undefined): string {
 
   /** متوسطات المحكمين بمفاتيح بنود دليل الدرجات (للعرض داخل بطاقات البنود لكل الأدوار). */
   get scoringAverageByItem(): Record<string, number | string> {
-    if (!this.canViewEvaluationSummary) return {};
+    if (!this.canViewScoringAverages) return {};
     const map: Record<string, number | string> = {};
     const scoringRowKeys: string[] = this.scoringAverageRows.map((r) => r.key);
     const specials: Record<string, string> = {
@@ -3205,7 +3221,8 @@ cleanLabel(label: string | null | undefined): string {
 
     if (count > 0) return this.round2(sum / count);
 
-    // عند عدم توفر التقييمات كاملة (متقدم/محكّم): من متوسطات الملخص من الباك
+    // متوسطات البنود متاحة للمحكّم والمتقدّم بعد انتهاء الطلب فقط،
+    // وتُعرض في قسم «طريقة احتساب الدرجات» وحده.
     const avgs = (this.evaluationSummary as any)?.scoreAverages;
     if (avgs && key) {
       let cur: any = avgs;
@@ -3219,6 +3236,133 @@ cleanLabel(label: string | null | undefined): string {
       if (typeof cur === 'number' && Number.isFinite(cur)) return this.round2(cur);
     }
     return '—';
+  }
+
+
+  /** مجموعات قسم الأبحاث مشتقة من مصدر كل بحث في بيانات الطلب؛ الحدود من award-scoring.config.ts. */
+  researchGroups(): AwardResearchGroup[] {
+    return [
+      {
+        key: 'council',
+        title: this.councilResearchSectionTitle,
+        max: this.councilResearchMax ?? null,
+        cap: this.councilResearchCap ?? null,
+        entries: this.getCouncilResearch(),
+      },
+      {
+        key: 'international',
+        title: this.internationalResearchSectionTitle,
+        max: this.internationalResearchMax ?? null,
+        cap: this.internationalResearchCap ?? null,
+        entries: this.getJournals(),
+      },
+    ];
+  }
+
+
+  /** إجمالي الأبحاث من طول القوائم الفعلية (يتحدّث بعد أي حذف لأن البيانات تُستبدل). */
+  totalResearchCount(): number {
+    return this.researchGroups().reduce((total, group) => total + group.entries.length, 0);
+  }
+
+
+  /** تمرير حدث حذف البطاقة المشتركة إلى منطق الحذف الحالي بالحرف (الصلاحية داخل الدالة الأصلية). */
+  confirmDeleteResearch(entry: any): void {
+    const id = entry?._id || '';
+    const sources = [this.getCouncilResearch(), this.getJournals()];
+    let index = 0;
+    for (const source of sources) {
+      const found = source.findIndex((row: any) => row?._id === id);
+      if (found >= 0) {
+        index = found;
+        break;
+      }
+    }
+    void this.openDeleteResearchConfirm(index, id);
+  }
+
+
+  /** قيم النشر الدولي إن وُجدت في بيانات الطلب (تُقرأ فقط؛ لا حقول جديدة). */
+  getHIndex(): string {
+    const value = (this.application as any)?.internationalPublishing?.hIndex;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getCitations(): string {
+    const value = (this.application as any)?.internationalPublishing?.citations;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  hasInternationalPublishingMetrics(): boolean {
+    const publishing = (this.application as any)?.internationalPublishing;
+    return !!publishing && typeof publishing === 'object';
+  }
+
+  hIndexProofFile(): string | null {
+    return this.publishingFileForMetric('hIndex');
+  }
+
+  citationsProofFile(): string | null {
+    return this.publishingFileForMetric('citations');
+  }
+
+  sharedPublishingProofFile(): string | null {
+    const file = (this.application as any)?.internationalPublishing?.file;
+    if (typeof file !== 'string' || !file) return null;
+    return file !== this.hIndexProofFile() && file !== this.citationsProofFile() ? file : null;
+  }
+
+  private publishingFileForMetric(metric: 'hIndex' | 'citations'): string | null {
+    const publishing = (this.application as any)?.internationalPublishing;
+    if (!publishing || typeof publishing !== 'object') return null;
+    const direct = publishing[`${metric}File`];
+    if (typeof direct === 'string' && direct) return direct;
+    const attachments = publishing.attachments;
+    if (attachments && typeof attachments === 'object' && !Array.isArray(attachments)) {
+      const value = attachments[metric];
+      if (typeof value === 'string' && value) return value;
+    }
+    return null;
+  }
+
+
+  /** تحميل تقرير مخزّن بنفس صلاحية المعاينة الحالية (canSeeReports) — العرض فقط يتغيّر. */
+  downloadStoredReport(report: Report): void {
+    if (!this.canSeeReports) return;
+    if (!report?._id) {
+      this.notificationService.showWarning(
+        REPORT_NOT_CREATED_NOTICE.message,
+        REPORT_NOT_CREATED_NOTICE.title,
+      );
+      this.cdr.markForCheck();
+      return;
+    }
+    this.fileService
+      .downloadReport({ id: report._id }, report.filename || 'report.pdf')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        error: (err) => {
+          this.handleReportViewError(err);
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+
+  /** عدد ملفات مجموعة نشاط فعلية (من مرفقات بنودها الحالية). */
+  activityGroupFilesCount(group: any): number {
+    return (group?.fields ?? []).reduce(
+      (sum: number, field: any) => sum + (Array.isArray(field?.attachments) ? field.attachments.length : 0),
+      0,
+    );
+  }
+
+  /** عدد ملفات المؤلفات المنشورة الفعلية. */
+  publishedWorksFilesCount(): number {
+    return this.getPublishedWorks().reduce(
+      (sum: number, work: any) => sum + this.getEntryAttachments(work).length,
+      0,
+    );
   }
 
   // ─────────────────────────────── Helpers ─────────────────────────

@@ -1,0 +1,36 @@
+<article class="awf-card">
+  <div class="awf-head">
+    <span class="awf-icon" aria-hidden="true">
+      <i class="fa-solid" [ngClass]="icon"></i>
+    </span>
+    <span class="awf-text">
+      <span class="awf-label" *ngIf="label">{{ label }}</span>
+      <span class="awf-name" dir="ltr" [title]="fileName">{{ fileName }}</span>
+      <span class="awf-meta" *ngIf="meta">{{ meta }}</span>
+    </span>
+    <span class="awf-chip">{{ typeLabel }}</span>
+  </div>
+  <div class="awf-actions">
+    <button
+      type="button"
+      class="awf-btn awf-btn--primary"
+      [disabled]="busy || disabled"
+      [appDisabledReason]="busy ? 'جارٍ تحميل الملف، انتظر اكتماله' : disabledReason"
+      (click)="preview.emit()"
+    >
+      <i class="fa-solid" [ngClass]="busy ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
+      <span>معاينة</span>
+    </button>
+    <button
+      *ngIf="showDownload"
+      type="button"
+      class="awf-btn awf-btn--secondary"
+      [disabled]="busy || disabled"
+      [appDisabledReason]="busy ? 'جارٍ تحميل الملف، انتظر اكتماله' : disabledReason"
+      (click)="download.emit()"
+    >
+      <i class="fa-solid fa-download" aria-hidden="true"></i>
+      <span>تحميل</span>
+    </button>
+  </div>
+</article>

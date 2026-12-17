@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 /**
@@ -37,9 +37,20 @@ const EMPTY_STATE: AttachmentPreviewState = {
 
 @Injectable({ providedIn: 'root' })
 export class AttachmentPreviewService {
+  constructor(private readonly zone: NgZone) {}
+
   private readonly state$ = new BehaviorSubject<AttachmentPreviewState>(
     EMPTY_STATE
   );
+
+  /**
+   * الانبعاث دايمًا جوه Angular zone — منادي `open()` ممكن يكون بره الـzone
+   * (Promise/FileReader/async callback من مصدر خارجي)، وبدون ده الـstate
+   * بيتحدّث بس مفيش change-detection tick فالمودال مبيترسمش أبدًا.
+   */
+  private emit(state: AttachmentPreviewState): void {
+    this.zone.run(() => this.state$.next(state));
+  }
 
   /** الـObject URL الحالي — نغلق به لعمل revoke */
   private objectUrl: string | null = null;
@@ -63,7 +74,7 @@ export class AttachmentPreviewService {
     this.releaseUrl();
 
     this.objectUrl = URL.createObjectURL(blob);
-    this.state$.next({
+    this.emit({
       url: this.objectUrl,
       name: name || 'attachment',
       mime: blob.type || null,
@@ -75,12 +86,12 @@ export class AttachmentPreviewService {
   openUrl(url: string, name?: string | null, mime?: string | null): void {
     this.releaseUrl();
     this.objectUrl = null;
-    this.state$.next({ url, name: name || 'attachment', mime: mime || null, size: null });
+    this.emit({ url, name: name || 'attachment', mime: mime || null, size: null });
   }
 
   close(): void {
     this.releaseUrl();
-    this.state$.next(EMPTY_STATE);
+    this.emit(EMPTY_STATE);
   }
 
   /** ✅ تحرير الـObject URL (idempotent) */

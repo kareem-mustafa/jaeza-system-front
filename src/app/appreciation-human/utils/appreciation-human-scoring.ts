@@ -420,7 +420,6 @@ const COMMUNITY_ACTIVITY_POINTS: Readonly<Record<string, number>> = {
   'عضوية لجان علمية بالجامعة أو خارجها': 1,
   'المشاركة في أعمال الجودة': 2,
   'الأنشطة الجامعية': 2,
-  'مشاركة في أعمال إنسانية': 2,
 };
 
 const ADMINISTRATIVE_POSITION_POINTS: Readonly<Record<string, number>> = {

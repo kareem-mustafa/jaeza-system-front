@@ -754,22 +754,12 @@
             class="hd-file-group"
           >
             <article class="hd-file" *ngFor="let report of applicationReports; trackBy: trackByReportId">
-              <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid fa-file-pdf"></i></span>
-              <span class="hd-file__text">
-                <span class="hd-file__name" [title]="report.filename || report._id">{{ report.filename || report._id }}</span>
-                <span class="hd-file__meta">{{ (report.fileType === 'upload' ? 'مرفوع وموقّع' : 'مولّد آليًا') + ' — ' + formatDateTime(report.createdAt) }}</span>
-              </span>
-              <span class="hd-file__actions">
-                <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" (click)="viewStoredReport(report)" [disabled]="!report.filename" [appDisabledReason]="!report.filename ? 'التقرير غير متاح حاليًا' : ''">
-                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="hd-file__action hd-file__action--danger" *ngIf="allowedActions.canDeleteReports.allowed" title="حذف التقرير" aria-label="حذف التقرير"
+              <app-award-file-row [file]="{ name: report.filename || report._id }" [meta]="(report.fileType === 'upload' ? 'مرفوع وموقّع' : 'مولّد آليًا') + ' — ' + formatDateTime(report.createdAt)" [disabled]="!report.filename" [disabledReason]="!report.filename ? 'التقرير غير متاح حاليًا' : ''" (preview)="viewStoredReport(report)" (download)="downloadStoredReport(report)"></app-award-file-row>
+              <button type="button" class="hd-file__action hd-file__action--danger" *ngIf="allowedActions.canDeleteReports.allowed" title="حذف التقرير" aria-label="حذف التقرير"
                   [disabled]="deletingReportId === report._id" [appDisabledReason]="deletingReportId === report._id ? 'جارٍ تنفيذ الحذف، انتظر اكتماله' : ''"
                   (click)="deleteStoredReport(report)">
                   <i class="fa-solid" [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'" aria-hidden="true"></i>
                 </button>
-              </span>
-              <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
             </article>
           </div>
         </div>
@@ -785,400 +775,60 @@
 
 <section class="hd-panel" id="sec-research">
         <div class="hd-sec-head">
-          <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-book-open" aria-hidden="true"></i
-          ></span>
+          <span class="hd-sec-head__icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">البحوث والنشر العلمي</h2>
-            <p class="hd-sec-head__hint">
-              أبحاث المجلس الأعلى للجامعات والأبحاث الدولية المفهرسة
-            </p>
+            <p class="hd-sec-head__hint">أبحاث المجلس الأعلى للجامعات والأبحاث الدولية المفهرسة</p>
           </div>
-          <span class="hd-sec-head__count">{{
-            getCouncilResearch().length + getJournals().length
-          }}</span>
-        
-        
-          <button type="button" class="hd-collapse" (click)="toggleSection('sec-research')" [attr.aria-expanded]="!isCollapsed('sec-research')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+          <span class="hd-sec-head__count hd-num" *ngIf="totalResearchCount() > 0">{{ totalResearchCount() }}</span>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-research')"
+            [attr.aria-expanded]="!isCollapsed('sec-research')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
             <i class="fa-solid" [ngClass]="isCollapsed('sec-research') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
-</div>
+        </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-research')">
-          <!-- أبحاث المجلس الأعلى -->
-          <div>
-            <h3 class="hd-sub-head">
-              <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
-              {{ councilResearchSectionTitle }}
-              <span class="hd-sub-head__count">{{
-                getCouncilResearch().length
-              }}</span>
-            </h3>
-            <div *ngIf="getCouncilResearch().length === 0" class="hd-empty">
-              <i class="fa-solid fa-inbox" aria-hidden="true"></i>
-              <p>لم تُضف أبحاث لهذا الطلب.</p>
+          <div class="hd-metrics" *ngIf="hasInternationalPublishingMetrics()">
+            <div class="hd-metric">
+              <span class="hd-metric__icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span>
+              <div class="hd-metric__text">
+                <span class="hd-metric__label">مؤشر هيرش (H-index)</span>
+                <span class="hd-metric__value hd-num">{{ getHIndex() }}</span>
+              </div>
+              <app-award-file-row *ngIf="hIndexProofFile() as metricFile" [file]="metricFile" [loading]="isFileLoading(metricFile)" (preview)="viewFile(metricFile, fileNameFromUrl(metricFile))" (download)="downloadFile(metricFile, fileNameFromUrl(metricFile))"></app-award-file-row>
             </div>
-            <div
-              class="hd-items-stack"
-              *ngIf="getCouncilResearch().length > 0"
-            >
-              <article
-                class="hd-item-card"
-                *ngFor="
-                  let entry of getCouncilResearch();
-                  let i = index;
-                  trackBy: trackByIndex
-                "
-              >
-                <div class="hd-item-card__head">
-                  <span class="hd-item-card__index hd-num">{{ i + 1 }}</span>
-                  <div class="hd-item-card__title-wrap">
-                    <h4 class="hd-item-card__title">
-                      {{ entry.researchTitle || "بدون عنوان" }}
-                    </h4>
-                    <div class="hd-item-card__meta">
-                      <span *ngIf="entry.journalTitle"
-                        ><i class="fa-solid fa-book" aria-hidden="true"></i>
-                        {{ entry.journalTitle }}</span
-                      >
-                      <span *ngIf="yearOf(entry.publishDate)"
-                        ><i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                        {{ yearOf(entry.publishDate) }}</span
-                      >
-                    </div>
-                    <div class="hd-chips hd-item-card__badges">
-                      <span
-                        class="hd-badge hd-badge--warning"
-                        *ngIf="entry.isScopusIndexed"
-                        >Scopus/WOS</span
-                      >
-                      <span
-                        class="hd-badge hd-badge--success"
-                        *ngIf="entry.quartile"
-                        >{{ quartileBadge(entry.quartile) }}</span
-                      >
-                      <span
-                        class="hd-badge hd-badge--info"
-                        *ngIf="entry.impactFactor"
-                        >معامل التأثير: {{ entry.impactFactor }}</span
-                      >
-                      <span
-                        class="hd-badge hd-badge--warning"
-                        *ngIf="entry.councilRatingBand"
-                        >{{ councilBandLabel(entry.councilRatingBand) }}</span
-                      >
-                      <span
-                        class="hd-badge hd-badge--gold"
-                        *ngIf="entry.isSpecialized === true"
-                        >{{ specializedLabel(entry) }}</span
-                      >
-                    </div>
-                  </div>
-                </div>
-                <div class="hd-item-card__body">
-                  <div class="hd-rb-grid">
-                    <div class="hd-rb-block">
-                      <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-file-lines" aria-hidden="true"></i> بيانات البحث
-                      </h5>
-                      <dl class="hd-rb-list">
-                        <div class="hd-rb-row" *ngIf="entry.publishDate">
-                          <dt>تاريخ النشر</dt>
-                          <dd dir="ltr" class="hd-num">{{ formatDate(entry.publishDate) }}</dd>
-                        </div>
-                        <div
-                          class="hd-rb-row"
-                          *ngIf="entry.pageCountFrom || entry.pageCountTo"
-                        >
-                          <dt>الصفحات</dt>
-                          <dd dir="ltr" class="hd-num">
-                            {{ entry.pageCountFrom || "—" }} –
-                            {{ entry.pageCountTo || "—" }}
-                          </dd>
-                        </div>
-                        <div class="hd-rb-row" *ngIf="entry.researchUrl">
-                          <dt>رابط البحث</dt>
-                          <dd>
-                            <a
-                              class="hd-link-btn"
-                              [href]="entry.researchUrl"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              [title]="entry.researchUrl"
-                              ><i
-                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                              فتح الرابط</a
-                            >
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                    <div class="hd-rb-block">
-                      <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-book-open" aria-hidden="true"></i> بيانات المجلة
-                      </h5>
-                      <dl class="hd-rb-list">
-                        <div class="hd-rb-row" *ngIf="entry.journal_ISSN">
-                          <dt>ISSN</dt>
-                          <dd dir="ltr" class="hd-num">{{ entry.journal_ISSN }}</dd>
-                        </div>
-                        <div class="hd-rb-row" *ngIf="entry.DOIFactor">
-                          <dt>DOI</dt>
-                          <dd dir="ltr" class="hd-num">{{ entry.DOIFactor }}</dd>
-                        </div>
-                        <div class="hd-rb-row" *ngIf="entry.journalUrl">
-                          <dt>رابط المجلة</dt>
-                          <dd>
-                            <a
-                              class="hd-link-btn"
-                              [href]="entry.journalUrl"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              [title]="entry.journalUrl"
-                              ><i
-                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                              فتح الرابط</a
-                            >
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                  </div>
-                </div>
-                <div
-                  class="hd-item-card__foot"
-                  *ngIf="
-                    canDeleteResearch ||
-                    getEntryAttachments(entry).length > 0
-                  "
-                >
-                  <span
-                    class="hd-item-card__files"
-                    *ngIf="getEntryAttachments(entry) as entryFiles"
-                  >
-                    <span class="hd-file" *ngFor="let file of entryFiles; trackBy: trackByIndex">
-  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
-                            isImageFile(file.url)
-                              ? 'fa-file-image'
-                              : 'fa-file-pdf'
-                          "></i></span>
-  <span class="hd-file__text">
-    <span class="hd-file__name">{{
-                          file.name
-                        }}</span>
-    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
-  </span>
-  <span class="hd-file__actions">
-    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
-  </span>
-  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-</span>
-                  </span>
-                  <button
-                    *ngIf="canDeleteResearch"
-                    type="button"
-                    class="hd-btn hd-btn--outline hd-btn--sm hd-btn-delete"
-                    (click)="openDeleteResearchConfirm(i, entry._id || '')"
-                  >
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i> حذف البحث
-                  </button>
-                </div>
-              </article>
+            <div class="hd-metric">
+              <span class="hd-metric__icon"><i class="fa-solid fa-quote-right" aria-hidden="true"></i></span>
+              <div class="hd-metric__text">
+                <span class="hd-metric__label">مجموع الاستشهادات (Citations)</span>
+                <span class="hd-metric__value hd-num">{{ getCitations() }}</span>
+              </div>
+              <app-award-file-row *ngIf="citationsProofFile() as metricFile" [file]="metricFile" [loading]="isFileLoading(metricFile)" (preview)="viewFile(metricFile, fileNameFromUrl(metricFile))" (download)="downloadFile(metricFile, fileNameFromUrl(metricFile))"></app-award-file-row>
             </div>
+            <app-award-file-row *ngIf="sharedPublishingProofFile() as proofFile" label="ملف الإثبات" [file]="proofFile" [loading]="isFileLoading(proofFile)" (preview)="viewFile(proofFile, fileNameFromUrl(proofFile))" (download)="downloadFile(proofFile, fileNameFromUrl(proofFile))"></app-award-file-row>
           </div>
 
-          <!-- الأبحاث الدولية -->
-          <div>
-            <h3 class="hd-sub-head">
-              <i class="fa-solid fa-globe" aria-hidden="true"></i>
-              {{ internationalResearchSectionTitle }}
-              <span class="hd-sub-head__count">{{
-                getJournals().length
-              }}</span>
-            </h3>
-            <div *ngIf="getJournals().length === 0" class="hd-empty">
+          <div class="hd-file-group" *ngFor="let group of researchGroups(); trackBy: trackByIndex">
+            <div class="hd-file-group__head">
+              <span class="hd-file-group__label">{{ group.title }}</span>
+              <span class="hd-chip hd-file-group__count hd-num">{{ group.entries.length }}<ng-container *ngIf="group.cap"> من {{ group.cap }}</ng-container></span>
+              <span class="hd-chip hd-badge hd-badge--gold hd-num" *ngIf="group.max">الحد الأقصى {{ group.max }} درجة</span>
+            </div>
+            <div *ngIf="group.entries.length === 0" class="hd-empty">
               <i class="fa-solid fa-inbox" aria-hidden="true"></i>
               <p>لم تُضف أبحاث لهذا الطلب.</p>
             </div>
-            <div class="hd-items-stack" *ngIf="getJournals().length > 0">
-              <article
-                class="hd-item-card"
-                *ngFor="
-                  let journal of getJournals();
-                  let i = index;
-                  trackBy: trackByIndex
-                "
-              >
-                <div class="hd-item-card__head">
-                  <span class="hd-item-card__index hd-num">{{ i + 1 }}</span>
-                  <div class="hd-item-card__title-wrap">
-                    <h4 class="hd-item-card__title">
-                      {{ journal.researchTitle || "بدون عنوان" }}
-                    </h4>
-                    <div class="hd-item-card__meta">
-                      <span *ngIf="journal.journalTitle"
-                        ><i class="fa-solid fa-book" aria-hidden="true"></i>
-                        {{ journal.journalTitle }}</span
-                      >
-                      <span *ngIf="yearOf(journal.publishDate)"
-                        ><i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                        {{ yearOf(journal.publishDate) }}</span
-                      >
-                    </div>
-                    <div class="hd-chips hd-item-card__badges">
-                      <span
-                        class="hd-badge hd-badge--warning"
-                        *ngIf="journal.isScopusIndexed"
-                        >Scopus/WOS</span
-                      >
-                      <span
-                        class="hd-badge hd-badge--success"
-                        *ngIf="journal.quartile"
-                        >{{ quartileBadge(journal.quartile) }}</span
-                      >
-                      <span
-                        class="hd-badge hd-badge--info"
-                        *ngIf="journal.impactFactor"
-                        >معامل التأثير: {{ journal.impactFactor }}</span
-                      >
-                      <span
-                        class="hd-badge hd-badge--gold"
-                        *ngIf="journal.isSpecialized === true"
-                        >{{ specializedLabel(journal) }}</span
-                      >
-                    </div>
-                  </div>
-                </div>
-                <div class="hd-item-card__body">
-                  <div class="hd-rb-grid">
-                    <div class="hd-rb-block">
-                      <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-file-lines" aria-hidden="true"></i> بيانات البحث
-                      </h5>
-                      <dl class="hd-rb-list">
-                        <div class="hd-rb-row" *ngIf="journal.publishDate">
-                          <dt>تاريخ النشر</dt>
-                          <dd dir="ltr" class="hd-num">{{ formatDate(journal.publishDate) }}</dd>
-                        </div>
-                        <div
-                          class="hd-rb-row"
-                          *ngIf="journal.pageCountFrom || journal.pageCountTo"
-                        >
-                          <dt>الصفحات</dt>
-                          <dd dir="ltr" class="hd-num">
-                            {{ journal.pageCountFrom || "—" }} –
-                            {{ journal.pageCountTo || "—" }}
-                          </dd>
-                        </div>
-                        <div class="hd-rb-row" *ngIf="journal.researchUrl">
-                          <dt>رابط البحث</dt>
-                          <dd>
-                            <a
-                              class="hd-link-btn"
-                              [href]="journal.researchUrl"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              [title]="journal.researchUrl"
-                              ><i
-                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                              فتح الرابط</a
-                            >
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                    <div class="hd-rb-block">
-                      <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-book-open" aria-hidden="true"></i> بيانات المجلة
-                      </h5>
-                      <dl class="hd-rb-list">
-                        <div class="hd-rb-row" *ngIf="journal.journal_ISSN">
-                          <dt>ISSN</dt>
-                          <dd dir="ltr" class="hd-num">{{ journal.journal_ISSN }}</dd>
-                        </div>
-                        <div class="hd-rb-row" *ngIf="journal.DOIFactor">
-                          <dt>DOI</dt>
-                          <dd dir="ltr" class="hd-num">{{ journal.DOIFactor }}</dd>
-                        </div>
-                        <div class="hd-rb-row" *ngIf="journal.journalUrl">
-                          <dt>رابط المجلة</dt>
-                          <dd>
-                            <a
-                              class="hd-link-btn"
-                              [href]="journal.journalUrl"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              [title]="journal.journalUrl"
-                              ><i
-                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                              فتح الرابط</a
-                            >
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                    <div
-                      class="hd-rb-block"
-                      *ngIf="journal.researcherRole"
-                    >
-                      <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-ranking-star" aria-hidden="true"></i> دور الباحث
-                      </h5>
-                      <dl class="hd-rb-list">
-                        <div class="hd-rb-row">
-                          <dt>دور الباحث</dt>
-                          <dd>
-                            {{
-                              researcherRoleLabel(
-                                journal.researcherRole
-                              )
-                            }}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                  </div>
-                </div>
-                <div
-                  class="hd-item-card__foot"
-                  *ngIf="
-                    canDeleteResearch ||
-                    getEntryAttachments(journal).length > 0
-                  "
-                >
-                  <span
-                    class="hd-item-card__files"
-                    *ngIf="getEntryAttachments(journal) as journalFiles"
-                  >
-                    <span class="hd-file" *ngFor="let file of journalFiles; trackBy: trackByIndex">
-  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
-                            isImageFile(file.url)
-                              ? 'fa-file-image'
-                              : 'fa-file-pdf'
-                          "></i></span>
-  <span class="hd-file__text">
-    <span class="hd-file__name">{{
-                          file.name
-                        }}</span>
-    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
-  </span>
-  <span class="hd-file__actions">
-    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
-  </span>
-  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-</span>
-                  </span>
-                  <button
-                    *ngIf="canDeleteResearch"
-                    type="button"
-                    class="hd-btn hd-btn--outline hd-btn--sm hd-btn-delete"
-                    (click)="openDeleteResearchConfirm(i, journal._id || '')"
-                  >
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i> حذف البحث
-                  </button>
-                </div>
-              </article>
+            <div class="hd-items-stack" *ngIf="group.entries.length > 0">
+              <app-award-research-card
+                *ngFor="let entry of group.entries; let i = index; trackBy: trackByIndex"
+                [research]="entry"
+                [index]="i"
+                [attachments]="getEntryAttachments(entry)"
+                [canDelete]="canDeleteResearch"
+                [deleting]="deletingResearch"
+                (previewFile)="viewFile($event.url, $event.name || $event.label || fileNameFromUrl($event.url))"
+                (downloadFile)="downloadFile($event.url, $event.name || $event.label || fileNameFromUrl($event.url))"
+                (deleteResearch)="confirmDeleteResearch($event)"
+              ></app-award-research-card>
             </div>
           </div>
         </div>
@@ -1252,6 +902,7 @@
                   }}<span class="hd-cat-head__count-sep">/</span
                   >{{ group.fields.length }}
                 </span>
+                              <span class="hd-cat-head__count hd-num" *ngIf="activityGroupFilesCount(group) > 0" [title]="activityGroupFilesCount(group) + ' ملفات'">{{ activityGroupFilesCount(group) }} ملفات</span>
               </div>
               <ng-container
                 *ngIf="visibleFields(group).length > 0; else emptyGroup"
@@ -1290,27 +941,10 @@
                         class="hd-inline-files"
                         *ngIf="field.attachments.length > 0"
                       >
-                        <span class="hd-file" *ngFor="
+                        <app-award-file-row *ngFor="
                             let file of field.attachments;
                             trackBy: trackByIndex
-                          ">
-  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
-                                isImageFile(file.url)
-                                  ? 'fa-file-image'
-                                  : 'fa-file-pdf'
-                              "></i></span>
-  <span class="hd-file__text">
-    <span class="hd-file__name">{{
-                              file.name
-                            }}</span>
-    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
-  </span>
-  <span class="hd-file__actions">
-    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
-  </span>
-  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-</span>
+                          " [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
                       </span>
                     </div>
                   </div>
@@ -1331,6 +965,7 @@
                 <span class="hd-cat-head__count hd-num">{{
                   getPublishedWorks().length
                 }}</span>
+                <span class="hd-cat-head__count hd-num" *ngIf="publishedWorksFilesCount() > 0" [title]="publishedWorksFilesCount() + ' ملفات'">{{ publishedWorksFilesCount() }} ملفات</span>
               </div>
               <div class="hd-cat-rows">
                 <div
@@ -1390,24 +1025,7 @@
                       class="hd-inline-files"
                       *ngIf="getEntryAttachments(work) as workFiles"
                     >
-                      <span class="hd-file" *ngFor="let file of workFiles; trackBy: trackByIndex">
-  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
-                              isImageFile(file.url)
-                                ? 'fa-file-image'
-                                : 'fa-file-pdf'
-                            "></i></span>
-  <span class="hd-file__text">
-    <span class="hd-file__name">{{
-                            file.name
-                          }}</span>
-    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
-  </span>
-  <span class="hd-file__actions">
-    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
-  </span>
-  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-</span>
+                      <app-award-file-row *ngFor="let file of workFiles; trackBy: trackByIndex" [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
                     </span>
                   </div>
                 </div>
@@ -1473,22 +1091,7 @@
                   class="hd-inline-files"
                   *ngIf="getEntryAttachments(item) as communityFiles"
                 >
-                  <span class="hd-file" *ngFor="let file of communityFiles; trackBy: trackByIndex">
-  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
-                          isImageFile(file.url)
-                            ? 'fa-file-image'
-                            : 'fa-file-pdf'
-                        "></i></span>
-  <span class="hd-file__text">
-    <span class="hd-file__name">{{ file.name }}</span>
-    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
-  </span>
-  <span class="hd-file__actions">
-    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
-  </span>
-  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-</span>
+                  <app-award-file-row *ngFor="let file of communityFiles; trackBy: trackByIndex" [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
                 </span>
               </div>
             </div>
@@ -1542,22 +1145,7 @@
                   class="hd-inline-files"
                   *ngIf="getEntryAttachments(item) as positionFiles"
                 >
-                  <span class="hd-file" *ngFor="let file of positionFiles; trackBy: trackByIndex">
-  <span class="hd-file__icon" aria-hidden="true"><i class="fa-solid" [ngClass]="
-                          isImageFile(file.url)
-                            ? 'fa-file-image'
-                            : 'fa-file-pdf'
-                        "></i></span>
-  <span class="hd-file__text">
-    <span class="hd-file__name">{{ file.name }}</span>
-    <span class="hd-file__meta">{{ isImageFile(file.url) ? 'صورة' : 'ملف PDF' }}</span>
-  </span>
-  <span class="hd-file__actions">
-    <button type="button" class="hd-file__action" title="معاينة" aria-label="معاينة" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="viewFile(file.url, file.name)"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-    <button type="button" class="hd-file__action" title="تنزيل" aria-label="تنزيل" [disabled]="isFileLoading(file.url)" [appDisabledReason]="isFileLoading(file.url) ? 'جارٍ تحميل الملف، انتظر اكتماله' : ''" (click)="downloadFile(file.url, file.name)"><i class="fa-solid fa-download" aria-hidden="true"></i></button>
-  </span>
-  <span class="hd-file__state" aria-label="الملف مرفوع" title="الملف مرفوع"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-</span>
+                  <app-award-file-row *ngFor="let file of positionFiles; trackBy: trackByIndex" [file]="{ url: file.url, name: file.name }" [loading]="isFileLoading(file.url)" (preview)="viewFile(file.url, file.name)" (download)="downloadFile(file.url, file.name)"></app-award-file-row>
                 </span>
               </div>
             </div>

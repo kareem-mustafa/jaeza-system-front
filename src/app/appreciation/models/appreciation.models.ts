@@ -239,7 +239,7 @@ export interface AppreciationApplication {
   /** هل الطلب أهل لتعيين محكّم رابع (حقل منطقي من الباك). */
   fourthJudgeEligible: boolean;
   status: AppreciationStatus;
-  statusReason: string | null;
+  statusReason?: string | null;
   statusHistory: AppreciationStatusHistoryItem[];
   internationalPublishing: AppreciationInternationalPublishing;
   scientificActivity: AppreciationScientificActivity;

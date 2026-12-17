@@ -1,0 +1,126 @@
+/* صف ملف موحّد — كحلي/ذهبي/أبيض فقط، ومقاسات نسبية بلا أبعاد ثابتة للعناصر */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.awf-card {
+  border: 1px solid #dfe5ee;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  padding: 0.7rem 0.8rem;
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.awf-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.awf-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0.55rem;
+  border-radius: 0.6rem;
+  border: 1px solid #dfe5ee;
+  background: #f4f7fb;
+  color: #b98a1e;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.awf-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.awf-label {
+  color: #7c5200;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.awf-name {
+  color: #14324b;
+  font-size: 0.8rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.awf-meta {
+  color: #64748b;
+  font-size: 0.7rem;
+  overflow-wrap: anywhere;
+}
+
+.awf-chip {
+  flex: none;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid #ecd9a0;
+  background: #fdf6e3;
+  color: #7c5200;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.awf-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.awf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.55rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.awf-btn--primary {
+  border: 1px solid #14324b;
+  background: #14324b;
+  color: #ffffff;
+}
+
+.awf-btn--primary:hover:not(:disabled) {
+  background: #1f4168;
+  border-color: #1f4168;
+}
+
+.awf-btn--secondary {
+  border: 1px solid #b98a1e;
+  background: #ffffff;
+  color: #7c5200;
+}
+
+.awf-btn--secondary:hover:not(:disabled) {
+  background: #fdf6e3;
+  border-color: #14324b;
+  color: #14324b;
+}
+
+.awf-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}

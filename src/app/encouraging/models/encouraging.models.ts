@@ -318,7 +318,7 @@ export interface EncouragingApplication {
   /** تقدّم كل محكّم (من الباك: not_started / started / finished). */
   judgeProgress?: EncouragingJudgeProgress[];
   status: EncouragingStatus;
-  statusReason: string | null;
+  statusReason?: string | null;
   statusHistory: EncouragingStatusHistoryItem[];
   internationalPublishing: EncouragingInternationalPublishing;
   scientificActivity: EncouragingScientificActivity;

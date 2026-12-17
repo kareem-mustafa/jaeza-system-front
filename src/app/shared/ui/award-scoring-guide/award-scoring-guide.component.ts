@@ -165,11 +165,21 @@ export class AwardScoringGuideComponent implements OnChanges {
   }
 
   private rowsFromPairs(table: Record<string, Record<string, Pair>>): InternationalRowView[] {
+    // مفاتيح الأدوار تختلف بين الجداول: إنجليزية في الدولي العام
+    // (single/corresponding/participant) وعربية في جدول التفوق الإنساني
+    // (وحيد/مراسل/مشارك) — أي دور ناقص يرجع [0, 0] بدل undefined حتى لا ينهار القالب.
+    const pairOf = (roles: Record<string, Pair>, keys: string[]): Pair => {
+      for (const key of keys) {
+        const value = roles[key];
+        if (Array.isArray(value)) return value;
+      }
+      return [0, 0];
+    };
     return Object.entries(table).map(([quartile, roles]) => ({
       quartile: quartile.toUpperCase(),
-      single: roles['single'],
-      corresponding: roles['corresponding'],
-      coauthor: roles['coauthor'] ?? roles['participant'],
+      single: pairOf(roles, ['single', 'وحيد']),
+      corresponding: pairOf(roles, ['corresponding', 'مراسل']),
+      coauthor: pairOf(roles, ['coauthor', 'participant', 'مشارك']),
     }));
   }
 }
